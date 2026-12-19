@@ -38,10 +38,19 @@ import { createClient } from '@traderspost/sdk'
 
 const client = createClient({ token: process.env.TRADERSPOST_TOKEN! })
 
-for await (const strategy of client.paginate(client.strategies.list, { owned: true })) {
-    console.log(strategy.id, strategy.name)
+async function main(): Promise<void> {
+    for await (const strategy of client.paginate(client.strategies.list, { owned: true })) {
+        console.log(strategy.id, strategy.name)
+    }
 }
+
+main().catch(error => {
+    console.error(error)
+    process.exit(1)
+})
 ```
+
+[`examples/quickstart.ts`](examples/quickstart.ts) is this snippet, and CI compiles it.
 
 [`examples/dry-run-order.ts`](examples/dry-run-order.ts) lists strategies, then previews an order with `dryRun: true`.
 

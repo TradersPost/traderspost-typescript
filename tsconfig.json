@@ -15,7 +15,12 @@
         "types": [
             "node"
         ],
-        "esModuleInterop": true
+        "esModuleInterop": true,
+        "paths": {
+            "@traderspost/sdk": [
+                "./src/index.ts"
+            ]
+        }
     },
     "include": [
         "src",

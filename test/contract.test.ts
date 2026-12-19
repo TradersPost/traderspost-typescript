@@ -6,6 +6,7 @@ import {
     Configuration,
     ResponseError,
     StrategiesApi,
+    instanceOfStrategiesEnablePreviewed,
 } from '../generated/src'
 
 // Contract tests: the generated client and the createClient facade against the shared mock of the API (contract/server.js).
@@ -21,6 +22,7 @@ const key = 'key-123'
 interface Seen {
     method: string
     path: string
+    query: unknown
     headers: Record<string, string>
 }
 
@@ -98,6 +100,32 @@ test(
         )
         assert.equal(requests[0].headers['idempotency-key'], key)
         assert.equal(requests[0].headers.authorization, `Bearer ${token}`)
+    },
+)
+
+test(
+    'generated: strategies enable with dry_run answers the previewed branch',
+    { skip },
+    async () => {
+        const outcome = await new StrategiesApi(
+            generated(token),
+        ).strategiesEnable({ id: strategyId, dryRun: true })
+
+        assert.ok(instanceOfStrategiesEnablePreviewed(outcome))
+        assert.equal(outcome.dryRun, true)
+        assert.equal(outcome.result, null)
+        assert.equal(outcome.preview.wouldChange.length, 1)
+        assert.equal(
+            outcome.preview.wouldChange[0].id,
+            'b80bb774-0288-4fda-81f2-01890375a60c',
+        )
+        assert.equal(outcome.preview.wouldChange[0].name, 'Momentum')
+        const requests = await seen()
+        assert.deepEqual(
+            requests.map(r => `${r.method} ${r.path}`),
+            ['POST /v1/strategies/strat-1/enable'],
+        )
+        assert.deepEqual(requests[0].query, { dry_run: 'true' })
     },
 )
 

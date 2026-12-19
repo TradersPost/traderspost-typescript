@@ -48,3 +48,7 @@ jobs:
           npm test
       - name: The package contains what it should
         run: npm pack --dry-run
+      - name: The README quick start is the example, and the example compiles (npm test ran tsc over examples)
+        run: |
+          node contract/check-readme.js README.md examples/quickstart.ts ts
+          npx tsc -p tsconfig.json --noEmit
