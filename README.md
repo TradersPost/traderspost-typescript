@@ -66,6 +66,7 @@ and does not say `outcome_unknown`, because that answer may mean the change was 
 ## Safe trading
 
 - Preview a write before you send it: operations that can be previewed take `dry_run=true` and answer `{ "dry_run", "result", "preview" }`.
+  The generated union type of such an answer cannot tell the two shapes apart by its own type guards (they only check that the fields exist), so tell a write from a preview by `answer.dryRun`: `false` means `result` is filled and `preview` is `null`, `true` the other way round.
 - Send an `Idempotency-Key` on every order you may repeat: the same key and request answers the first result and places nothing twice.
 - Decimal amounts (quantities, prices) are **strings**, so nothing is rounded on the way.
 - Errors are `application/problem+json` (RFC 9457) with a stable `code`.
