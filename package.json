@@ -1,0 +1,19 @@
+{
+    "name": "@traderspost/sdk",
+    "version": "0.1.0",
+    "license": "Apache-2.0",
+    "description": "The TradersPost API client for TypeScript and JavaScript.",
+    "main": "dist/src/index.js",
+    "types": "dist/src/index.d.ts",
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "test": "tsc -p tsconfig.json && node --test dist/test/client.test.js dist/test/contract.test.js"
+    },
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "typescript": "^5.6.0"
+    }
+}
