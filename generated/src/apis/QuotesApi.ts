@@ -39,7 +39,7 @@ import {
     TradingModeToJSON,
 } from '../models/TradingMode';
 
-export interface ConnectionAccountsQuotesGetRequest {
+export interface GetConnectionAccountQuoteRequest {
     /**
      * The id of the connection account.
      */
@@ -58,7 +58,7 @@ export interface ConnectionAccountsQuotesGetRequest {
     mode?: TradingMode;
 }
 
-export interface ConnectionAccountsQuotesListRequest {
+export interface ListConnectionAccountQuotesRequest {
     /**
      * The id of the connection account.
      */
@@ -85,7 +85,7 @@ export interface ConnectionAccountsQuotesListRequest {
  */
 export interface QuotesApiInterface {
     /**
-     * Creates request options for connectionAccountsQuotesGet without sending the request
+     * Creates request options for getConnectionAccountQuote without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} symbol The symbol, in the formats a signal ticker accepts: a stock or ETF (AAPL), an OCC option contract (TSLA260831C00340000 or TSLA 260831C00340000), a futures root or dated contract (ES, ESZ2026), a crypto pair (BTC-USD) or a forex pair. Names come from &#x60;GET /v1/tickers&#x60;.
      * @param {TickerAssetClass} [assetClass] Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
@@ -93,7 +93,7 @@ export interface QuotesApiInterface {
      * @throws {RequiredError}
      * @memberof QuotesApiInterface
      */
-    connectionAccountsQuotesGetRequestOpts(requestParameters: ConnectionAccountsQuotesGetRequest): Promise<runtime.RequestOpts>;
+    getConnectionAccountQuoteRequestOpts(requestParameters: GetConnectionAccountQuoteRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The broker\'s own current quote of one symbol, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). `symbol` is a query parameter, so a space, a slash or a `!` in it is allowed once the URL is encoded. It works for stocks, OCC options, index options, futures and crypto. `bid`, `ask`, `last` and `mark` are decimal strings, null when the broker sent none; a broker that reports only a last price repeats it as bid and ask. `time` is when the broker says the quote was made and `status` says whether it is `realtime` or `delayed` (`unknown` when the broker does not say): compare `time` with the clock to judge how fresh it is. A broker without a quote API is a 422 and a symbol it has no quote for a 404, never a guessed price.  Needs the `read:trading` scope.
@@ -106,16 +106,16 @@ export interface QuotesApiInterface {
      * @throws {RequiredError}
      * @memberof QuotesApiInterface
      */
-    connectionAccountsQuotesGetRaw(requestParameters: ConnectionAccountsQuotesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Quote>>;
+    getConnectionAccountQuoteRaw(requestParameters: GetConnectionAccountQuoteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Quote>>;
 
     /**
      * The broker\'s own current quote of one symbol, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). `symbol` is a query parameter, so a space, a slash or a `!` in it is allowed once the URL is encoded. It works for stocks, OCC options, index options, futures and crypto. `bid`, `ask`, `last` and `mark` are decimal strings, null when the broker sent none; a broker that reports only a last price repeats it as bid and ask. `time` is when the broker says the quote was made and `status` says whether it is `realtime` or `delayed` (`unknown` when the broker does not say): compare `time` with the clock to judge how fresh it is. A broker without a quote API is a 422 and a symbol it has no quote for a 404, never a guessed price.  Needs the `read:trading` scope.
      * Get a quote
      */
-    connectionAccountsQuotesGet(requestParameters: ConnectionAccountsQuotesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Quote>;
+    getConnectionAccountQuote(requestParameters: GetConnectionAccountQuoteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Quote>;
 
     /**
-     * Creates request options for connectionAccountsQuotesList without sending the request
+     * Creates request options for listConnectionAccountQuotes without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} symbols The symbols to quote: a comma separated list of at most 25, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 25, is a 422 on &#x60;symbols&#x60;.
      * @param {TickerAssetClass} [assetClass] Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index (the index itself, such as SPX), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
@@ -123,7 +123,7 @@ export interface QuotesApiInterface {
      * @throws {RequiredError}
      * @memberof QuotesApiInterface
      */
-    connectionAccountsQuotesListRequestOpts(requestParameters: ConnectionAccountsQuotesListRequest): Promise<runtime.RequestOpts>;
+    listConnectionAccountQuotesRequestOpts(requestParameters: ListConnectionAccountQuotesRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
@@ -136,13 +136,13 @@ export interface QuotesApiInterface {
      * @throws {RequiredError}
      * @memberof QuotesApiInterface
      */
-    connectionAccountsQuotesListRaw(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<QuoteList>>;
+    listConnectionAccountQuotesRaw(requestParameters: ListConnectionAccountQuotesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<QuoteList>>;
 
     /**
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
      * Get quotes
      */
-    connectionAccountsQuotesList(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<QuoteList>;
+    listConnectionAccountQuotes(requestParameters: ListConnectionAccountQuotesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<QuoteList>;
 
 }
 
@@ -152,20 +152,20 @@ export interface QuotesApiInterface {
 export class QuotesApi extends runtime.BaseAPI implements QuotesApiInterface {
 
     /**
-     * Creates request options for connectionAccountsQuotesGet without sending the request
+     * Creates request options for getConnectionAccountQuote without sending the request
      */
-    async connectionAccountsQuotesGetRequestOpts(requestParameters: ConnectionAccountsQuotesGetRequest): Promise<runtime.RequestOpts> {
+    async getConnectionAccountQuoteRequestOpts(requestParameters: GetConnectionAccountQuoteRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsQuotesGet().'
+                'Required parameter "id" was null or undefined when calling getConnectionAccountQuote().'
             );
         }
 
         if (requestParameters['symbol'] == null) {
             throw new runtime.RequiredError(
                 'symbol',
-                'Required parameter "symbol" was null or undefined when calling connectionAccountsQuotesGet().'
+                'Required parameter "symbol" was null or undefined when calling getConnectionAccountQuote().'
             );
         }
 
@@ -214,8 +214,8 @@ export class QuotesApi extends runtime.BaseAPI implements QuotesApiInterface {
      * The broker\'s own current quote of one symbol, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). `symbol` is a query parameter, so a space, a slash or a `!` in it is allowed once the URL is encoded. It works for stocks, OCC options, index options, futures and crypto. `bid`, `ask`, `last` and `mark` are decimal strings, null when the broker sent none; a broker that reports only a last price repeats it as bid and ask. `time` is when the broker says the quote was made and `status` says whether it is `realtime` or `delayed` (`unknown` when the broker does not say): compare `time` with the clock to judge how fresh it is. A broker without a quote API is a 422 and a symbol it has no quote for a 404, never a guessed price.  Needs the `read:trading` scope.
      * Get a quote
      */
-    async connectionAccountsQuotesGetRaw(requestParameters: ConnectionAccountsQuotesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Quote>> {
-        const requestOptions = await this.connectionAccountsQuotesGetRequestOpts(requestParameters);
+    async getConnectionAccountQuoteRaw(requestParameters: GetConnectionAccountQuoteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Quote>> {
+        const requestOptions = await this.getConnectionAccountQuoteRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => QuoteFromJSON(jsonValue));
@@ -225,26 +225,26 @@ export class QuotesApi extends runtime.BaseAPI implements QuotesApiInterface {
      * The broker\'s own current quote of one symbol, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). `symbol` is a query parameter, so a space, a slash or a `!` in it is allowed once the URL is encoded. It works for stocks, OCC options, index options, futures and crypto. `bid`, `ask`, `last` and `mark` are decimal strings, null when the broker sent none; a broker that reports only a last price repeats it as bid and ask. `time` is when the broker says the quote was made and `status` says whether it is `realtime` or `delayed` (`unknown` when the broker does not say): compare `time` with the clock to judge how fresh it is. A broker without a quote API is a 422 and a symbol it has no quote for a 404, never a guessed price.  Needs the `read:trading` scope.
      * Get a quote
      */
-    async connectionAccountsQuotesGet(requestParameters: ConnectionAccountsQuotesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Quote> {
-        const response = await this.connectionAccountsQuotesGetRaw(requestParameters, initOverrides);
+    async getConnectionAccountQuote(requestParameters: GetConnectionAccountQuoteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Quote> {
+        const response = await this.getConnectionAccountQuoteRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsQuotesList without sending the request
+     * Creates request options for listConnectionAccountQuotes without sending the request
      */
-    async connectionAccountsQuotesListRequestOpts(requestParameters: ConnectionAccountsQuotesListRequest): Promise<runtime.RequestOpts> {
+    async listConnectionAccountQuotesRequestOpts(requestParameters: ListConnectionAccountQuotesRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsQuotesList().'
+                'Required parameter "id" was null or undefined when calling listConnectionAccountQuotes().'
             );
         }
 
         if (requestParameters['symbols'] == null) {
             throw new runtime.RequiredError(
                 'symbols',
-                'Required parameter "symbols" was null or undefined when calling connectionAccountsQuotesList().'
+                'Required parameter "symbols" was null or undefined when calling listConnectionAccountQuotes().'
             );
         }
 
@@ -293,8 +293,8 @@ export class QuotesApi extends runtime.BaseAPI implements QuotesApiInterface {
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
      * Get quotes
      */
-    async connectionAccountsQuotesListRaw(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<QuoteList>> {
-        const requestOptions = await this.connectionAccountsQuotesListRequestOpts(requestParameters);
+    async listConnectionAccountQuotesRaw(requestParameters: ListConnectionAccountQuotesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<QuoteList>> {
+        const requestOptions = await this.listConnectionAccountQuotesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => QuoteListFromJSON(jsonValue));
@@ -304,8 +304,8 @@ export class QuotesApi extends runtime.BaseAPI implements QuotesApiInterface {
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
      * Get quotes
      */
-    async connectionAccountsQuotesList(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<QuoteList> {
-        const response = await this.connectionAccountsQuotesListRaw(requestParameters, initOverrides);
+    async listConnectionAccountQuotes(requestParameters: ListConnectionAccountQuotesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<QuoteList> {
+        const response = await this.listConnectionAccountQuotesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

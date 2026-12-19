@@ -74,30 +74,7 @@ import {
     TradingModeToJSON,
 } from '../models/TradingMode';
 
-export interface ConnectionAccountsOrdersCancelRequest {
-    /**
-     * The id of the connection account.
-     */
-    id: string;
-    /**
-     * The id of the order.
-     */
-    orderId: string;
-    /**
-     * Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-     */
-    mode?: TradingMode;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface ConnectionAccountsOrdersCancelAllRequest {
+export interface CancelAllConnectionAccountOrdersRequest {
     /**
      * The id of the connection account.
      */
@@ -124,7 +101,30 @@ export interface ConnectionAccountsOrdersCancelAllRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsOrdersCreateRequest {
+export interface CancelConnectionAccountOrderRequest {
+    /**
+     * The id of the connection account.
+     */
+    id: string;
+    /**
+     * The id of the order.
+     */
+    orderId: string;
+    /**
+     * Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+     */
+    mode?: TradingMode;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface CreateConnectionAccountOrderRequest {
     /**
      * The id of the connection account.
      */
@@ -143,7 +143,7 @@ export interface ConnectionAccountsOrdersCreateRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsOrdersGetRequest {
+export interface GetConnectionAccountOrderRequest {
     /**
      * The id of the connection account.
      */
@@ -158,7 +158,7 @@ export interface ConnectionAccountsOrdersGetRequest {
     mode?: TradingMode;
 }
 
-export interface ConnectionAccountsOrdersListRequest {
+export interface ListConnectionAccountOrdersRequest {
     /**
      * The id of the connection account.
      */
@@ -189,7 +189,7 @@ export interface ConnectionAccountsOrdersListRequest {
     cursor?: string;
 }
 
-export interface ConnectionAccountsOrdersModifyRequest {
+export interface ModifyConnectionAccountOrderRequest {
     /**
      * The id of the connection account.
      */
@@ -220,39 +220,7 @@ export interface ConnectionAccountsOrdersModifyRequest {
  */
 export interface OrdersApiInterface {
     /**
-     * Creates request options for connectionAccountsOrdersCancel without sending the request
-     * @param {string} id The id of the connection account.
-     * @param {string} orderId The id of the order.
-     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof OrdersApiInterface
-     */
-    connectionAccountsOrdersCancelRequestOpts(requestParameters: ConnectionAccountsOrdersCancelRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-     * @summary Cancel an order of a connection account
-     * @param {string} id The id of the connection account.
-     * @param {string} orderId The id of the order.
-     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof OrdersApiInterface
-     */
-    connectionAccountsOrdersCancelRaw(requestParameters: ConnectionAccountsOrdersCancelRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelOutcome>>;
-
-    /**
-     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-     * Cancel an order of a connection account
-     */
-    connectionAccountsOrdersCancel(requestParameters: ConnectionAccountsOrdersCancelRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelOutcome>;
-
-    /**
-     * Creates request options for connectionAccountsOrdersCancelAll without sending the request
+     * Creates request options for cancelAllConnectionAccountOrders without sending the request
      * @param {string} id The id of the connection account.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {string} [symbols] Only the open orders in these symbols: a comma separated list of at most 50, each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
@@ -262,7 +230,7 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersCancelAllRequestOpts(requestParameters: ConnectionAccountsOrdersCancelAllRequest): Promise<runtime.RequestOpts>;
+    cancelAllConnectionAccountOrdersRequestOpts(requestParameters: CancelAllConnectionAccountOrdersRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -277,16 +245,48 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersCancelAllRaw(requestParameters: ConnectionAccountsOrdersCancelAllRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelAllOutcome>>;
+    cancelAllConnectionAccountOrdersRaw(requestParameters: CancelAllConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelAllOutcome>>;
 
     /**
      * Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Cancel the open orders of a connection account
      */
-    connectionAccountsOrdersCancelAll(requestParameters: ConnectionAccountsOrdersCancelAllRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelAllOutcome>;
+    cancelAllConnectionAccountOrders(requestParameters: CancelAllConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelAllOutcome>;
 
     /**
-     * Creates request options for connectionAccountsOrdersCreate without sending the request
+     * Creates request options for cancelConnectionAccountOrder without sending the request
+     * @param {string} id The id of the connection account.
+     * @param {string} orderId The id of the order.
+     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof OrdersApiInterface
+     */
+    cancelConnectionAccountOrderRequestOpts(requestParameters: CancelConnectionAccountOrderRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+     * @summary Cancel an order of a connection account
+     * @param {string} id The id of the connection account.
+     * @param {string} orderId The id of the order.
+     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof OrdersApiInterface
+     */
+    cancelConnectionAccountOrderRaw(requestParameters: CancelConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelOutcome>>;
+
+    /**
+     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+     * Cancel an order of a connection account
+     */
+    cancelConnectionAccountOrder(requestParameters: CancelConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelOutcome>;
+
+    /**
+     * Creates request options for createConnectionAccountOrder without sending the request
      * @param {string} id The id of the connection account.
      * @param {CreateOrderInput} createOrderInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
@@ -294,7 +294,7 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersCreateRequestOpts(requestParameters: ConnectionAccountsOrdersCreateRequest): Promise<runtime.RequestOpts>;
+    createConnectionAccountOrderRequestOpts(requestParameters: CreateConnectionAccountOrderRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Sends one new order to the broker of the connection account, paper or live, and only to it: the order is never copied onto another account. It takes the same checks as the manual order ticket (an active TradersPost account, no new entry while the account is entry-locked, the ticker quantity limits, and only what the broker supports; see `GET /v1/brokers/{id}/capabilities`) and plans again from the broker\'s current state, so preview it first with `dry_run=true`. It needs the write scope of the side the order goes to: `write:trading:paper` for a paper account and `write:trading:live` for a live one. The `result` of the answer is `{ order, warnings }`: `order` is the order as the broker returned it, the same object as `GET .../orders/{order_id}`, and `warnings` the warnings the planner produced (a reduced quantity, a side swap, a delayed quote), the same words as in the dry run plan, empty when there are none. A broker that rejects the order is a 422 `order_rejected` with its reasons, never a 2xx. An order the broker accepted is always a 201, never an error. The order is not read back: `order` is the order as it was sent, with the id the broker gave it, `status` is `submitted` and its fill fields are empty until you read it; do not send it again. With `dry_run=true` it sends nothing and reserves no key: it answers 200 with the plan as the `preview`, what the order would do with every check of the real one (the order as the broker would receive it with its exit legs, the estimated price, quantity and amount, the `warnings` and `blocked_by`, the reasons it cannot be sent; a blocked order is still a 200). The preview reads the broker (positions and the quote), so it counts against the broker read rate limit, and it needs the same write scope as the real call. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started, whatever the failure was, keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the orders and positions first, and only if the order was not placed send it again with a new key. TradersPost names the order itself: with a key the `client_order_id` is derived from it, so a broker that refuses a repeated client order id is a second wall behind the key (Tradier, Schwab and Moomoo refuse none).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -307,23 +307,23 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersCreateRaw(requestParameters: ConnectionAccountsOrdersCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCreatePreviewed>>;
+    createConnectionAccountOrderRaw(requestParameters: CreateConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCreatePreviewed>>;
 
     /**
      * Sends one new order to the broker of the connection account, paper or live, and only to it: the order is never copied onto another account. It takes the same checks as the manual order ticket (an active TradersPost account, no new entry while the account is entry-locked, the ticker quantity limits, and only what the broker supports; see `GET /v1/brokers/{id}/capabilities`) and plans again from the broker\'s current state, so preview it first with `dry_run=true`. It needs the write scope of the side the order goes to: `write:trading:paper` for a paper account and `write:trading:live` for a live one. The `result` of the answer is `{ order, warnings }`: `order` is the order as the broker returned it, the same object as `GET .../orders/{order_id}`, and `warnings` the warnings the planner produced (a reduced quantity, a side swap, a delayed quote), the same words as in the dry run plan, empty when there are none. A broker that rejects the order is a 422 `order_rejected` with its reasons, never a 2xx. An order the broker accepted is always a 201, never an error. The order is not read back: `order` is the order as it was sent, with the id the broker gave it, `status` is `submitted` and its fill fields are empty until you read it; do not send it again. With `dry_run=true` it sends nothing and reserves no key: it answers 200 with the plan as the `preview`, what the order would do with every check of the real one (the order as the broker would receive it with its exit legs, the estimated price, quantity and amount, the `warnings` and `blocked_by`, the reasons it cannot be sent; a blocked order is still a 200). The preview reads the broker (positions and the quote), so it counts against the broker read rate limit, and it needs the same write scope as the real call. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started, whatever the failure was, keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the orders and positions first, and only if the order was not placed send it again with a new key. TradersPost names the order itself: with a key the `client_order_id` is derived from it, so a broker that refuses a repeated client order id is a second wall behind the key (Tradier, Schwab and Moomoo refuse none).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Create an order
      */
-    connectionAccountsOrdersCreate(requestParameters: ConnectionAccountsOrdersCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCreatePreviewed>;
+    createConnectionAccountOrder(requestParameters: CreateConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCreatePreviewed>;
 
     /**
-     * Creates request options for connectionAccountsOrdersGet without sending the request
+     * Creates request options for getConnectionAccountOrder without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} orderId The id of the order.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersGetRequestOpts(requestParameters: ConnectionAccountsOrdersGetRequest): Promise<runtime.RequestOpts>;
+    getConnectionAccountOrderRequestOpts(requestParameters: GetConnectionAccountOrderRequest): Promise<runtime.RequestOpts>;
 
     /**
      * One order of the account, open or not, by the id the broker gave it, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). An order the broker does not know is a 404 `order_not_found`.  Needs the `read:trading` scope.
@@ -335,16 +335,16 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersGetRaw(requestParameters: ConnectionAccountsOrdersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Order>>;
+    getConnectionAccountOrderRaw(requestParameters: GetConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Order>>;
 
     /**
      * One order of the account, open or not, by the id the broker gave it, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). An order the broker does not know is a 404 `order_not_found`.  Needs the `read:trading` scope.
      * Get an order of a connection account
      */
-    connectionAccountsOrdersGet(requestParameters: ConnectionAccountsOrdersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Order>;
+    getConnectionAccountOrder(requestParameters: GetConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Order>;
 
     /**
-     * Creates request options for connectionAccountsOrdersList without sending the request
+     * Creates request options for listConnectionAccountOrders without sending the request
      * @param {string} id The id of the connection account.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {OrderStatusFilter} [status] &#x60;open&#x60; (the default) lists the orders the broker still works. &#x60;closed&#x60; lists the orders that are filled, canceled, rejected or expired. &#x60;all&#x60; lists both.
@@ -355,7 +355,7 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersListRequestOpts(requestParameters: ConnectionAccountsOrdersListRequest): Promise<runtime.RequestOpts>;
+    listConnectionAccountOrdersRequestOpts(requestParameters: ListConnectionAccountOrdersRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The orders the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Choose with `status`: `open` (the default) the orders the broker still works, `closed` the orders that are filled, canceled, rejected or expired, or `all` both. `symbols` and `asset_classes` narrow the list (both given: an order must match both) before it is cut into pages, so the pages are those of the narrowed list. The broker answers with one list, which is cut into pages: `next_cursor` goes to the next cut of that list, so a page read later is cut from a fresh list and orders that changed in between can move between pages. Quantities and prices are decimal strings.  Needs the `read:trading` scope.
@@ -371,16 +371,16 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersListRaw(requestParameters: ConnectionAccountsOrdersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrderList>>;
+    listConnectionAccountOrdersRaw(requestParameters: ListConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrderList>>;
 
     /**
      * The orders the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Choose with `status`: `open` (the default) the orders the broker still works, `closed` the orders that are filled, canceled, rejected or expired, or `all` both. `symbols` and `asset_classes` narrow the list (both given: an order must match both) before it is cut into pages, so the pages are those of the narrowed list. The broker answers with one list, which is cut into pages: `next_cursor` goes to the next cut of that list, so a page read later is cut from a fresh list and orders that changed in between can move between pages. Quantities and prices are decimal strings.  Needs the `read:trading` scope.
      * List the orders of a connection account
      */
-    connectionAccountsOrdersList(requestParameters: ConnectionAccountsOrdersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrderList>;
+    listConnectionAccountOrders(requestParameters: ListConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrderList>;
 
     /**
-     * Creates request options for connectionAccountsOrdersModify without sending the request
+     * Creates request options for modifyConnectionAccountOrder without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} orderId The id of the order.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure of this call, whatever it says, keeps the key, and the same key is then refused with 409: the call may have reached the broker. Read the state, and only then send the change again with a new key.
@@ -389,7 +389,7 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersModifyRequestOpts(requestParameters: ConnectionAccountsOrdersModifyRequest): Promise<runtime.RequestOpts>;
+    modifyConnectionAccountOrderRequestOpts(requestParameters: ModifyConnectionAccountOrderRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Changes one open order of the connection account at its broker, by the id the broker gave it. Send only the fields to change (`quantity`, `limit_price`, `stop_price`, `trail_amount`, `trail_percent` and `time_in_force`); an omitted field stays as it is. A field the broker does not support is a 422 `unsupported_modify_field` (see `supported_modify_fields` of `GET /v1/brokers/{id}/capabilities`), and so is a field that does not belong on the order type: a limit price only on a limit order, a stop price only on a stop order, a trail only on a trailing stop. An order that is closed, a draft or not modifiable is a 409 `order_not_modifiable`, and an id that is not an open order is a 404 `order_not_found`. It needs the write scope of the side the account trades in: `write:trading:paper` or `write:trading:live`. The `result` is `{ previous_order_id, order_id, has_new_order_id, order, warnings }`: a broker that answers a modify with a new order id (`modify_returns_new_order_id` of its capabilities) makes `order_id` differ from `previous_order_id`, and later reads and cancels use the new one; a broker that keeps the id answers the order as it was sent, not the values from before the change. With `dry_run=true` it sends nothing: it answers 200 with the order as it would be sent as the `preview`, and reads the broker, so it counts against the broker read rate limit. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the order first, and only if it was not changed send the change again with a new key.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -403,13 +403,13 @@ export interface OrdersApiInterface {
      * @throws {RequiredError}
      * @memberof OrdersApiInterface
      */
-    connectionAccountsOrdersModifyRaw(requestParameters: ConnectionAccountsOrdersModifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersModifyOutcome>>;
+    modifyConnectionAccountOrderRaw(requestParameters: ModifyConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersModifyOutcome>>;
 
     /**
      * Changes one open order of the connection account at its broker, by the id the broker gave it. Send only the fields to change (`quantity`, `limit_price`, `stop_price`, `trail_amount`, `trail_percent` and `time_in_force`); an omitted field stays as it is. A field the broker does not support is a 422 `unsupported_modify_field` (see `supported_modify_fields` of `GET /v1/brokers/{id}/capabilities`), and so is a field that does not belong on the order type: a limit price only on a limit order, a stop price only on a stop order, a trail only on a trailing stop. An order that is closed, a draft or not modifiable is a 409 `order_not_modifiable`, and an id that is not an open order is a 404 `order_not_found`. It needs the write scope of the side the account trades in: `write:trading:paper` or `write:trading:live`. The `result` is `{ previous_order_id, order_id, has_new_order_id, order, warnings }`: a broker that answers a modify with a new order id (`modify_returns_new_order_id` of its capabilities) makes `order_id` differ from `previous_order_id`, and later reads and cancels use the new one; a broker that keeps the id answers the order as it was sent, not the values from before the change. With `dry_run=true` it sends nothing: it answers 200 with the order as it would be sent as the `preview`, and reads the broker, so it counts against the broker read rate limit. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the order first, and only if it was not changed send the change again with a new key.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Modify an open order
      */
-    connectionAccountsOrdersModify(requestParameters: ConnectionAccountsOrdersModifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersModifyOutcome>;
+    modifyConnectionAccountOrder(requestParameters: ModifyConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersModifyOutcome>;
 
 }
 
@@ -419,93 +419,13 @@ export interface OrdersApiInterface {
 export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
 
     /**
-     * Creates request options for connectionAccountsOrdersCancel without sending the request
+     * Creates request options for cancelAllConnectionAccountOrders without sending the request
      */
-    async connectionAccountsOrdersCancelRequestOpts(requestParameters: ConnectionAccountsOrdersCancelRequest): Promise<runtime.RequestOpts> {
+    async cancelAllConnectionAccountOrdersRequestOpts(requestParameters: CancelAllConnectionAccountOrdersRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOrdersCancel().'
-            );
-        }
-
-        if (requestParameters['orderId'] == null) {
-            throw new runtime.RequiredError(
-                'orderId',
-                'Required parameter "orderId" was null or undefined when calling connectionAccountsOrdersCancel().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['mode'] != null) {
-            queryParameters['mode'] = requestParameters['mode'];
-        }
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/connection-accounts/{id}/orders/{order_id}`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-        urlPath = urlPath.replace('{order_id}', encodeURIComponent(String(requestParameters['orderId'])));
-
-        return {
-            path: urlPath,
-            method: 'DELETE',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-     * Cancel an order of a connection account
-     */
-    async connectionAccountsOrdersCancelRaw(requestParameters: ConnectionAccountsOrdersCancelRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelOutcome>> {
-        const requestOptions = await this.connectionAccountsOrdersCancelRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsOrdersCancelOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
-     * Cancel an order of a connection account
-     */
-    async connectionAccountsOrdersCancel(requestParameters: ConnectionAccountsOrdersCancelRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelOutcome> {
-        const response = await this.connectionAccountsOrdersCancelRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for connectionAccountsOrdersCancelAll without sending the request
-     */
-    async connectionAccountsOrdersCancelAllRequestOpts(requestParameters: ConnectionAccountsOrdersCancelAllRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOrdersCancelAll().'
+                'Required parameter "id" was null or undefined when calling cancelAllConnectionAccountOrders().'
             );
         }
 
@@ -562,8 +482,8 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Cancel the open orders of a connection account
      */
-    async connectionAccountsOrdersCancelAllRaw(requestParameters: ConnectionAccountsOrdersCancelAllRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelAllOutcome>> {
-        const requestOptions = await this.connectionAccountsOrdersCancelAllRequestOpts(requestParameters);
+    async cancelAllConnectionAccountOrdersRaw(requestParameters: CancelAllConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelAllOutcome>> {
+        const requestOptions = await this.cancelAllConnectionAccountOrdersRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsOrdersCancelAllOutcomeFromJSON(jsonValue));
@@ -573,26 +493,106 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock). A list that is sent but empty (`symbols=`) is a 422, never read as every order. A filter that matches no open order cancels nothing and answers `applied`. It needs the write scope of the side the account trades in (`write:trading:paper` or `write:trading:live`). The Idempotency-Key is optional: send one when you may retry. A cancel the broker accepted is not the same as an order that is gone: read the open orders to confirm, and an order in `failed` may still be working at the broker. A cancel is harmless to repeat, so a call that fails does not use its key up (the same key runs again, and cancels only what is still open) except after a lost connection to our database, whose answer says the key is kept. If an error stops the cancel half way the answer is still 200 with `stopped` true: the orders in `canceled_order_ids` were accepted, those in `unknown_order_ids` may have been canceled, those in `not_attempted_order_ids` were not sent, and, as for any 200, the same key replays that answer. Read the open orders, then cancel what remains with a new key. With `dry_run=true` it lists the open orders a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Cancel the open orders of a connection account
      */
-    async connectionAccountsOrdersCancelAll(requestParameters: ConnectionAccountsOrdersCancelAllRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelAllOutcome> {
-        const response = await this.connectionAccountsOrdersCancelAllRaw(requestParameters, initOverrides);
+    async cancelAllConnectionAccountOrders(requestParameters: CancelAllConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelAllOutcome> {
+        const response = await this.cancelAllConnectionAccountOrdersRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsOrdersCreate without sending the request
+     * Creates request options for cancelConnectionAccountOrder without sending the request
      */
-    async connectionAccountsOrdersCreateRequestOpts(requestParameters: ConnectionAccountsOrdersCreateRequest): Promise<runtime.RequestOpts> {
+    async cancelConnectionAccountOrderRequestOpts(requestParameters: CancelConnectionAccountOrderRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOrdersCreate().'
+                'Required parameter "id" was null or undefined when calling cancelConnectionAccountOrder().'
+            );
+        }
+
+        if (requestParameters['orderId'] == null) {
+            throw new runtime.RequiredError(
+                'orderId',
+                'Required parameter "orderId" was null or undefined when calling cancelConnectionAccountOrder().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['mode'] != null) {
+            queryParameters['mode'] = requestParameters['mode'];
+        }
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", []);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/connection-accounts/{id}/orders/{order_id}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+        urlPath = urlPath.replace('{order_id}', encodeURIComponent(String(requestParameters['orderId'])));
+
+        return {
+            path: urlPath,
+            method: 'DELETE',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+     * Cancel an order of a connection account
+     */
+    async cancelConnectionAccountOrderRaw(requestParameters: CancelConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCancelOutcome>> {
+        const requestOptions = await this.cancelConnectionAccountOrderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsOrdersCancelOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry. The broker is asked to cancel by id without reading the order first, so the answer is the id the cancel was accepted for, with the status `submitted`: read the order to see it. An order that is already filled, canceled or unknown is refused by the broker, a 422 `order_cancel_failed`, which does not use the key up. A cancel is harmless to repeat, so no failure uses the key up (the same key runs again) except a lost connection to our database, whose answer says the key is kept. With `dry_run=true` it finds the open order a cancel would act on and cancels nothing; a dry run needs no key and, as it reads the broker, counts against the broker read rate limit.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
+     * Cancel an order of a connection account
+     */
+    async cancelConnectionAccountOrder(requestParameters: CancelConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCancelOutcome> {
+        const response = await this.cancelConnectionAccountOrderRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for createConnectionAccountOrder without sending the request
+     */
+    async createConnectionAccountOrderRequestOpts(requestParameters: CreateConnectionAccountOrderRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling createConnectionAccountOrder().'
             );
         }
 
         if (requestParameters['createOrderInput'] == null) {
             throw new runtime.RequiredError(
                 'createOrderInput',
-                'Required parameter "createOrderInput" was null or undefined when calling connectionAccountsOrdersCreate().'
+                'Required parameter "createOrderInput" was null or undefined when calling createConnectionAccountOrder().'
             );
         }
 
@@ -640,8 +640,8 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * Sends one new order to the broker of the connection account, paper or live, and only to it: the order is never copied onto another account. It takes the same checks as the manual order ticket (an active TradersPost account, no new entry while the account is entry-locked, the ticker quantity limits, and only what the broker supports; see `GET /v1/brokers/{id}/capabilities`) and plans again from the broker\'s current state, so preview it first with `dry_run=true`. It needs the write scope of the side the order goes to: `write:trading:paper` for a paper account and `write:trading:live` for a live one. The `result` of the answer is `{ order, warnings }`: `order` is the order as the broker returned it, the same object as `GET .../orders/{order_id}`, and `warnings` the warnings the planner produced (a reduced quantity, a side swap, a delayed quote), the same words as in the dry run plan, empty when there are none. A broker that rejects the order is a 422 `order_rejected` with its reasons, never a 2xx. An order the broker accepted is always a 201, never an error. The order is not read back: `order` is the order as it was sent, with the id the broker gave it, `status` is `submitted` and its fill fields are empty until you read it; do not send it again. With `dry_run=true` it sends nothing and reserves no key: it answers 200 with the plan as the `preview`, what the order would do with every check of the real one (the order as the broker would receive it with its exit legs, the estimated price, quantity and amount, the `warnings` and `blocked_by`, the reasons it cannot be sent; a blocked order is still a 200). The preview reads the broker (positions and the quote), so it counts against the broker read rate limit, and it needs the same write scope as the real call. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started, whatever the failure was, keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the orders and positions first, and only if the order was not placed send it again with a new key. TradersPost names the order itself: with a key the `client_order_id` is derived from it, so a broker that refuses a repeated client order id is a second wall behind the key (Tradier, Schwab and Moomoo refuse none).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Create an order
      */
-    async connectionAccountsOrdersCreateRaw(requestParameters: ConnectionAccountsOrdersCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCreatePreviewed>> {
-        const requestOptions = await this.connectionAccountsOrdersCreateRequestOpts(requestParameters);
+    async createConnectionAccountOrderRaw(requestParameters: CreateConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersCreatePreviewed>> {
+        const requestOptions = await this.createConnectionAccountOrderRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsOrdersCreatePreviewedFromJSON(jsonValue));
@@ -651,26 +651,26 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * Sends one new order to the broker of the connection account, paper or live, and only to it: the order is never copied onto another account. It takes the same checks as the manual order ticket (an active TradersPost account, no new entry while the account is entry-locked, the ticker quantity limits, and only what the broker supports; see `GET /v1/brokers/{id}/capabilities`) and plans again from the broker\'s current state, so preview it first with `dry_run=true`. It needs the write scope of the side the order goes to: `write:trading:paper` for a paper account and `write:trading:live` for a live one. The `result` of the answer is `{ order, warnings }`: `order` is the order as the broker returned it, the same object as `GET .../orders/{order_id}`, and `warnings` the warnings the planner produced (a reduced quantity, a side swap, a delayed quote), the same words as in the dry run plan, empty when there are none. A broker that rejects the order is a 422 `order_rejected` with its reasons, never a 2xx. An order the broker accepted is always a 201, never an error. The order is not read back: `order` is the order as it was sent, with the id the broker gave it, `status` is `submitted` and its fill fields are empty until you read it; do not send it again. With `dry_run=true` it sends nothing and reserves no key: it answers 200 with the plan as the `preview`, what the order would do with every check of the real one (the order as the broker would receive it with its exit legs, the estimated price, quantity and amount, the `warnings` and `blocked_by`, the reasons it cannot be sent; a blocked order is still a 200). The preview reads the broker (positions and the quote), so it counts against the broker read rate limit, and it needs the same write scope as the real call. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started, whatever the failure was, keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the orders and positions first, and only if the order was not placed send it again with a new key. TradersPost names the order itself: with a key the `client_order_id` is derived from it, so a broker that refuses a repeated client order id is a second wall behind the key (Tradier, Schwab and Moomoo refuse none).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Create an order
      */
-    async connectionAccountsOrdersCreate(requestParameters: ConnectionAccountsOrdersCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCreatePreviewed> {
-        const response = await this.connectionAccountsOrdersCreateRaw(requestParameters, initOverrides);
+    async createConnectionAccountOrder(requestParameters: CreateConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersCreatePreviewed> {
+        const response = await this.createConnectionAccountOrderRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsOrdersGet without sending the request
+     * Creates request options for getConnectionAccountOrder without sending the request
      */
-    async connectionAccountsOrdersGetRequestOpts(requestParameters: ConnectionAccountsOrdersGetRequest): Promise<runtime.RequestOpts> {
+    async getConnectionAccountOrderRequestOpts(requestParameters: GetConnectionAccountOrderRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOrdersGet().'
+                'Required parameter "id" was null or undefined when calling getConnectionAccountOrder().'
             );
         }
 
         if (requestParameters['orderId'] == null) {
             throw new runtime.RequiredError(
                 'orderId',
-                'Required parameter "orderId" was null or undefined when calling connectionAccountsOrdersGet().'
+                'Required parameter "orderId" was null or undefined when calling getConnectionAccountOrder().'
             );
         }
 
@@ -712,8 +712,8 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * One order of the account, open or not, by the id the broker gave it, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). An order the broker does not know is a 404 `order_not_found`.  Needs the `read:trading` scope.
      * Get an order of a connection account
      */
-    async connectionAccountsOrdersGetRaw(requestParameters: ConnectionAccountsOrdersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Order>> {
-        const requestOptions = await this.connectionAccountsOrdersGetRequestOpts(requestParameters);
+    async getConnectionAccountOrderRaw(requestParameters: GetConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Order>> {
+        const requestOptions = await this.getConnectionAccountOrderRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => OrderFromJSON(jsonValue));
@@ -723,19 +723,19 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * One order of the account, open or not, by the id the broker gave it, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). An order the broker does not know is a 404 `order_not_found`.  Needs the `read:trading` scope.
      * Get an order of a connection account
      */
-    async connectionAccountsOrdersGet(requestParameters: ConnectionAccountsOrdersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Order> {
-        const response = await this.connectionAccountsOrdersGetRaw(requestParameters, initOverrides);
+    async getConnectionAccountOrder(requestParameters: GetConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Order> {
+        const response = await this.getConnectionAccountOrderRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsOrdersList without sending the request
+     * Creates request options for listConnectionAccountOrders without sending the request
      */
-    async connectionAccountsOrdersListRequestOpts(requestParameters: ConnectionAccountsOrdersListRequest): Promise<runtime.RequestOpts> {
+    async listConnectionAccountOrdersRequestOpts(requestParameters: ListConnectionAccountOrdersRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOrdersList().'
+                'Required parameter "id" was null or undefined when calling listConnectionAccountOrders().'
             );
         }
 
@@ -796,8 +796,8 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * The orders the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Choose with `status`: `open` (the default) the orders the broker still works, `closed` the orders that are filled, canceled, rejected or expired, or `all` both. `symbols` and `asset_classes` narrow the list (both given: an order must match both) before it is cut into pages, so the pages are those of the narrowed list. The broker answers with one list, which is cut into pages: `next_cursor` goes to the next cut of that list, so a page read later is cut from a fresh list and orders that changed in between can move between pages. Quantities and prices are decimal strings.  Needs the `read:trading` scope.
      * List the orders of a connection account
      */
-    async connectionAccountsOrdersListRaw(requestParameters: ConnectionAccountsOrdersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrderList>> {
-        const requestOptions = await this.connectionAccountsOrdersListRequestOpts(requestParameters);
+    async listConnectionAccountOrdersRaw(requestParameters: ListConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrderList>> {
+        const requestOptions = await this.listConnectionAccountOrdersRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => OrderListFromJSON(jsonValue));
@@ -807,26 +807,26 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * The orders the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Choose with `status`: `open` (the default) the orders the broker still works, `closed` the orders that are filled, canceled, rejected or expired, or `all` both. `symbols` and `asset_classes` narrow the list (both given: an order must match both) before it is cut into pages, so the pages are those of the narrowed list. The broker answers with one list, which is cut into pages: `next_cursor` goes to the next cut of that list, so a page read later is cut from a fresh list and orders that changed in between can move between pages. Quantities and prices are decimal strings.  Needs the `read:trading` scope.
      * List the orders of a connection account
      */
-    async connectionAccountsOrdersList(requestParameters: ConnectionAccountsOrdersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrderList> {
-        const response = await this.connectionAccountsOrdersListRaw(requestParameters, initOverrides);
+    async listConnectionAccountOrders(requestParameters: ListConnectionAccountOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrderList> {
+        const response = await this.listConnectionAccountOrdersRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsOrdersModify without sending the request
+     * Creates request options for modifyConnectionAccountOrder without sending the request
      */
-    async connectionAccountsOrdersModifyRequestOpts(requestParameters: ConnectionAccountsOrdersModifyRequest): Promise<runtime.RequestOpts> {
+    async modifyConnectionAccountOrderRequestOpts(requestParameters: ModifyConnectionAccountOrderRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOrdersModify().'
+                'Required parameter "id" was null or undefined when calling modifyConnectionAccountOrder().'
             );
         }
 
         if (requestParameters['orderId'] == null) {
             throw new runtime.RequiredError(
                 'orderId',
-                'Required parameter "orderId" was null or undefined when calling connectionAccountsOrdersModify().'
+                'Required parameter "orderId" was null or undefined when calling modifyConnectionAccountOrder().'
             );
         }
 
@@ -875,8 +875,8 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * Changes one open order of the connection account at its broker, by the id the broker gave it. Send only the fields to change (`quantity`, `limit_price`, `stop_price`, `trail_amount`, `trail_percent` and `time_in_force`); an omitted field stays as it is. A field the broker does not support is a 422 `unsupported_modify_field` (see `supported_modify_fields` of `GET /v1/brokers/{id}/capabilities`), and so is a field that does not belong on the order type: a limit price only on a limit order, a stop price only on a stop order, a trail only on a trailing stop. An order that is closed, a draft or not modifiable is a 409 `order_not_modifiable`, and an id that is not an open order is a 404 `order_not_found`. It needs the write scope of the side the account trades in: `write:trading:paper` or `write:trading:live`. The `result` is `{ previous_order_id, order_id, has_new_order_id, order, warnings }`: a broker that answers a modify with a new order id (`modify_returns_new_order_id` of its capabilities) makes `order_id` differ from `previous_order_id`, and later reads and cancels use the new one; a broker that keeps the id answers the order as it was sent, not the values from before the change. With `dry_run=true` it sends nothing: it answers 200 with the order as it would be sent as the `preview`, and reads the broker, so it counts against the broker read rate limit. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the order first, and only if it was not changed send the change again with a new key.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Modify an open order
      */
-    async connectionAccountsOrdersModifyRaw(requestParameters: ConnectionAccountsOrdersModifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersModifyOutcome>> {
-        const requestOptions = await this.connectionAccountsOrdersModifyRequestOpts(requestParameters);
+    async modifyConnectionAccountOrderRaw(requestParameters: ModifyConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsOrdersModifyOutcome>> {
+        const requestOptions = await this.modifyConnectionAccountOrderRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsOrdersModifyOutcomeFromJSON(jsonValue));
@@ -886,8 +886,8 @@ export class OrdersApi extends runtime.BaseAPI implements OrdersApiInterface {
      * Changes one open order of the connection account at its broker, by the id the broker gave it. Send only the fields to change (`quantity`, `limit_price`, `stop_price`, `trail_amount`, `trail_percent` and `time_in_force`); an omitted field stays as it is. A field the broker does not support is a 422 `unsupported_modify_field` (see `supported_modify_fields` of `GET /v1/brokers/{id}/capabilities`), and so is a field that does not belong on the order type: a limit price only on a limit order, a stop price only on a stop order, a trail only on a trailing stop. An order that is closed, a draft or not modifiable is a 409 `order_not_modifiable`, and an id that is not an open order is a 404 `order_not_found`. It needs the write scope of the side the account trades in: `write:trading:paper` or `write:trading:live`. The `result` is `{ previous_order_id, order_id, has_new_order_id, order, warnings }`: a broker that answers a modify with a new order id (`modify_returns_new_order_id` of its capabilities) makes `order_id` differ from `previous_order_id`, and later reads and cancels use the new one; a broker that keeps the id answers the order as it was sent, not the values from before the change. With `dry_run=true` it sends nothing: it answers 200 with the order as it would be sent as the `preview`, and reads the broker, so it counts against the broker read rate limit. **It is never retried.** The Idempotency-Key is optional, and a call with a key that fails after it started keeps its key: the same key is then refused with 409 and the answer says whether anything was sent. Read the order first, and only if it was not changed send the change again with a new key.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Modify an open order
      */
-    async connectionAccountsOrdersModify(requestParameters: ConnectionAccountsOrdersModifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersModifyOutcome> {
-        const response = await this.connectionAccountsOrdersModifyRaw(requestParameters, initOverrides);
+    async modifyConnectionAccountOrder(requestParameters: ModifyConnectionAccountOrderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsOrdersModifyOutcome> {
+        const response = await this.modifyConnectionAccountOrderRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

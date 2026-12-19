@@ -44,14 +44,14 @@ import {
     TradingModeToJSON,
 } from '../models/TradingMode';
 
-export interface TickersGetRequest {
+export interface GetTickerRequest {
     /**
      * The id of the ticker.
      */
     id: string;
 }
 
-export interface TickersListRequest {
+export interface ListTickersRequest {
     /**
      * Only tickers whose name starts with this, whatever the case: `SP` finds SPY and SPX.
      */
@@ -94,12 +94,12 @@ export interface TickersListRequest {
  */
 export interface TickersApiInterface {
     /**
-     * Creates request options for tickersGet without sending the request
+     * Creates request options for getTicker without sending the request
      * @param {string} id The id of the ticker.
      * @throws {RequiredError}
      * @memberof TickersApiInterface
      */
-    tickersGetRequestOpts(requestParameters: TickersGetRequest): Promise<runtime.RequestOpts>;
+    getTickerRequestOpts(requestParameters: GetTickerRequest): Promise<runtime.RequestOpts>;
 
     /**
      * One ticker, a futures root or a dated futures contract. A futures root carries `current_contract` and `next_contract`; a contract carries its `expiration_date`.  Needs the `read:trading` scope.
@@ -109,16 +109,16 @@ export interface TickersApiInterface {
      * @throws {RequiredError}
      * @memberof TickersApiInterface
      */
-    tickersGetRaw(requestParameters: TickersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Ticker>>;
+    getTickerRaw(requestParameters: GetTickerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Ticker>>;
 
     /**
      * One ticker, a futures root or a dated futures contract. A futures root carries `current_contract` and `next_contract`; a contract carries its `expiration_date`.  Needs the `read:trading` scope.
      * Get a ticker
      */
-    tickersGet(requestParameters: TickersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Ticker>;
+    getTicker(requestParameters: GetTickerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Ticker>;
 
     /**
-     * Creates request options for tickersList without sending the request
+     * Creates request options for listTickers without sending the request
      * @param {string} [query] Only tickers whose name starts with this, whatever the case: &#x60;SP&#x60; finds SPY and SPX.
      * @param {Exchange} [exchange] Only tickers of this exchange: AMEX, ARCA, BATS, BELFOX, CBOE, CBOED, CBOEF, CBOT, CDE, CFE, CME, COMEX, COINBASED, CRYPTO, ENDEX, EUREX, FOREX, FTA, FTXU, HKFE, ICE, ICECRYPTO, ICEUS, ICEEU, ICEEUSOFT, IDEM, IPE, KSE, LIFEU, LMEOTC, MATIF, MEFFRV, MGE, MONEP, NASDAQ, NSE, NYBOT, NYMEX, NYSE, NYSELIFFE, OMS, OSE.JPN, OTC, PHLX, SGX, SMALL, SMFE, SNFE.
      * @param {TickerAssetClass} [assetClass] Only tickers of this asset class: us_equity, option, index, index_options, futures, crypto, crypto_futures, forex.
@@ -130,7 +130,7 @@ export interface TickersApiInterface {
      * @throws {RequiredError}
      * @memberof TickersApiInterface
      */
-    tickersListRequestOpts(requestParameters: TickersListRequest): Promise<runtime.RequestOpts>;
+    listTickersRequestOpts(requestParameters: ListTickersRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The symbols TradersPost knows, the ones a signal can name, by name. Narrow them with `query`, `exchange` and `asset_class`, or with `connection_account_id` to keep only what the broker of that connection account can trade (add `mode` only for a legacy connection that holds both a paper and a live account). A futures ticker is its root (ES) with its current and next contract; send `include_contracts=true` to list the dated contracts too. Option contracts are not tickers: a stock option is its underlying ticker plus an option symbol, listed per connection account by `GET /v1/connection-accounts/{id}/options/strikes`.  Needs the `read:trading` scope.
@@ -147,13 +147,13 @@ export interface TickersApiInterface {
      * @throws {RequiredError}
      * @memberof TickersApiInterface
      */
-    tickersListRaw(requestParameters: TickersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerList>>;
+    listTickersRaw(requestParameters: ListTickersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerList>>;
 
     /**
      * The symbols TradersPost knows, the ones a signal can name, by name. Narrow them with `query`, `exchange` and `asset_class`, or with `connection_account_id` to keep only what the broker of that connection account can trade (add `mode` only for a legacy connection that holds both a paper and a live account). A futures ticker is its root (ES) with its current and next contract; send `include_contracts=true` to list the dated contracts too. Option contracts are not tickers: a stock option is its underlying ticker plus an option symbol, listed per connection account by `GET /v1/connection-accounts/{id}/options/strikes`.  Needs the `read:trading` scope.
      * List tickers
      */
-    tickersList(requestParameters: TickersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerList>;
+    listTickers(requestParameters: ListTickersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerList>;
 
 }
 
@@ -163,13 +163,13 @@ export interface TickersApiInterface {
 export class TickersApi extends runtime.BaseAPI implements TickersApiInterface {
 
     /**
-     * Creates request options for tickersGet without sending the request
+     * Creates request options for getTicker without sending the request
      */
-    async tickersGetRequestOpts(requestParameters: TickersGetRequest): Promise<runtime.RequestOpts> {
+    async getTickerRequestOpts(requestParameters: GetTickerRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tickersGet().'
+                'Required parameter "id" was null or undefined when calling getTicker().'
             );
         }
 
@@ -206,8 +206,8 @@ export class TickersApi extends runtime.BaseAPI implements TickersApiInterface {
      * One ticker, a futures root or a dated futures contract. A futures root carries `current_contract` and `next_contract`; a contract carries its `expiration_date`.  Needs the `read:trading` scope.
      * Get a ticker
      */
-    async tickersGetRaw(requestParameters: TickersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Ticker>> {
-        const requestOptions = await this.tickersGetRequestOpts(requestParameters);
+    async getTickerRaw(requestParameters: GetTickerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Ticker>> {
+        const requestOptions = await this.getTickerRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TickerFromJSON(jsonValue));
@@ -217,15 +217,15 @@ export class TickersApi extends runtime.BaseAPI implements TickersApiInterface {
      * One ticker, a futures root or a dated futures contract. A futures root carries `current_contract` and `next_contract`; a contract carries its `expiration_date`.  Needs the `read:trading` scope.
      * Get a ticker
      */
-    async tickersGet(requestParameters: TickersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Ticker> {
-        const response = await this.tickersGetRaw(requestParameters, initOverrides);
+    async getTicker(requestParameters: GetTickerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Ticker> {
+        const response = await this.getTickerRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tickersList without sending the request
+     * Creates request options for listTickers without sending the request
      */
-    async tickersListRequestOpts(requestParameters: TickersListRequest): Promise<runtime.RequestOpts> {
+    async listTickersRequestOpts(requestParameters: ListTickersRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['query'] != null) {
@@ -290,8 +290,8 @@ export class TickersApi extends runtime.BaseAPI implements TickersApiInterface {
      * The symbols TradersPost knows, the ones a signal can name, by name. Narrow them with `query`, `exchange` and `asset_class`, or with `connection_account_id` to keep only what the broker of that connection account can trade (add `mode` only for a legacy connection that holds both a paper and a live account). A futures ticker is its root (ES) with its current and next contract; send `include_contracts=true` to list the dated contracts too. Option contracts are not tickers: a stock option is its underlying ticker plus an option symbol, listed per connection account by `GET /v1/connection-accounts/{id}/options/strikes`.  Needs the `read:trading` scope.
      * List tickers
      */
-    async tickersListRaw(requestParameters: TickersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerList>> {
-        const requestOptions = await this.tickersListRequestOpts(requestParameters);
+    async listTickersRaw(requestParameters: ListTickersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerList>> {
+        const requestOptions = await this.listTickersRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TickerListFromJSON(jsonValue));
@@ -301,8 +301,8 @@ export class TickersApi extends runtime.BaseAPI implements TickersApiInterface {
      * The symbols TradersPost knows, the ones a signal can name, by name. Narrow them with `query`, `exchange` and `asset_class`, or with `connection_account_id` to keep only what the broker of that connection account can trade (add `mode` only for a legacy connection that holds both a paper and a live account). A futures ticker is its root (ES) with its current and next contract; send `include_contracts=true` to list the dated contracts too. Option contracts are not tickers: a stock option is its underlying ticker plus an option symbol, listed per connection account by `GET /v1/connection-accounts/{id}/options/strikes`.  Needs the `read:trading` scope.
      * List tickers
      */
-    async tickersList(requestParameters: TickersListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerList> {
-        const response = await this.tickersListRaw(requestParameters, initOverrides);
+    async listTickers(requestParameters: ListTickersRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerList> {
+        const response = await this.listTickersRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

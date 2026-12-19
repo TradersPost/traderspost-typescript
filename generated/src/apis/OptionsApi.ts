@@ -44,7 +44,7 @@ import {
     TradingModeToJSON,
 } from '../models/TradingMode';
 
-export interface ConnectionAccountsOptionsExpirationsListRequest {
+export interface ListConnectionAccountOptionExpirationsRequest {
     /**
      * The id of the connection account.
      */
@@ -63,7 +63,7 @@ export interface ConnectionAccountsOptionsExpirationsListRequest {
     mode?: TradingMode;
 }
 
-export interface ConnectionAccountsOptionsStrikesListRequest {
+export interface ListConnectionAccountOptionStrikesRequest {
     /**
      * The id of the connection account.
      */
@@ -102,7 +102,7 @@ export interface ConnectionAccountsOptionsStrikesListRequest {
  */
 export interface OptionsApiInterface {
     /**
-     * Creates request options for connectionAccountsOptionsExpirationsList without sending the request
+     * Creates request options for listConnectionAccountOptionExpirations without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} symbol The underlying whose option chain to read: a stock or ETF ticker (SPY) or an index (SPX). A futures, crypto or forex symbol has no option chain here. Write it as the ticker is named (&#x60;AAPL&#x60;, &#x60;SPX&#x60;): &#x60;GET /v1/tickers&#x60; lists the names TradersPost knows, and you only need it to look one up.
      * @param {ExpirationType} [expirationType] Only expirations of this type, judged by calendar: zero_dte expires today; daily is Monday to Thursday; weekly is a Friday that is not the monthly; monthly is the third Friday of the month; end_of_month is the last trading day of a month that does not end a quarter; quarterly is the last trading day of March, June, September or December; leaps expires a year or more from today. Left out, every type (zero_dte, daily, weekly, monthly, end_of_month, quarterly, leaps). A broker that cannot narrow by type returns every date.
@@ -110,7 +110,7 @@ export interface OptionsApiInterface {
      * @throws {RequiredError}
      * @memberof OptionsApiInterface
      */
-    connectionAccountsOptionsExpirationsListRequestOpts(requestParameters: ConnectionAccountsOptionsExpirationsListRequest): Promise<runtime.RequestOpts>;
+    listConnectionAccountOptionExpirationsRequestOpts(requestParameters: ListConnectionAccountOptionExpirationsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The expiration dates the broker of the connection account lists for a stock, an ETF or an index, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account), by ascending date. `type` is the calendar kind of the date and `roots` the option roots listed on it. The answer is one bounded list, not a page: at most 500 dates, with `total` the number the broker listed and `truncated` true when some are left out, in which case narrow with `expiration_type`. A broker without options support, or a symbol with no option chain, is a 422.  Needs the `read:trading` scope.
@@ -123,16 +123,16 @@ export interface OptionsApiInterface {
      * @throws {RequiredError}
      * @memberof OptionsApiInterface
      */
-    connectionAccountsOptionsExpirationsListRaw(requestParameters: ConnectionAccountsOptionsExpirationsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionExpirations>>;
+    listConnectionAccountOptionExpirationsRaw(requestParameters: ListConnectionAccountOptionExpirationsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionExpirations>>;
 
     /**
      * The expiration dates the broker of the connection account lists for a stock, an ETF or an index, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account), by ascending date. `type` is the calendar kind of the date and `roots` the option roots listed on it. The answer is one bounded list, not a page: at most 500 dates, with `total` the number the broker listed and `truncated` true when some are left out, in which case narrow with `expiration_type`. A broker without options support, or a symbol with no option chain, is a 422.  Needs the `read:trading` scope.
      * List the option expirations of an underlying
      */
-    connectionAccountsOptionsExpirationsList(requestParameters: ConnectionAccountsOptionsExpirationsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionExpirations>;
+    listConnectionAccountOptionExpirations(requestParameters: ListConnectionAccountOptionExpirationsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionExpirations>;
 
     /**
-     * Creates request options for connectionAccountsOptionsStrikesList without sending the request
+     * Creates request options for listConnectionAccountOptionStrikes without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} symbol The underlying whose option chain to read: a stock or ETF ticker (SPY) or an index (SPX). A futures, crypto or forex symbol has no option chain here. Write it as the ticker is named (&#x60;AAPL&#x60;, &#x60;SPX&#x60;): &#x60;GET /v1/tickers&#x60; lists the names TradersPost knows, and you only need it to look one up.
      * @param {string} expirationDate The expiration to list strikes for, as YYYY-MM-DD, one of the dates of &#x60;GET /v1/connection-accounts/{id}/options/expirations&#x60;.
@@ -143,7 +143,7 @@ export interface OptionsApiInterface {
      * @throws {RequiredError}
      * @memberof OptionsApiInterface
      */
-    connectionAccountsOptionsStrikesListRequestOpts(requestParameters: ConnectionAccountsOptionsStrikesListRequest): Promise<runtime.RequestOpts>;
+    listConnectionAccountOptionStrikesRequestOpts(requestParameters: ListConnectionAccountOptionStrikesRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The strikes the broker of the connection account lists for one expiration, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). At most `strike_count` rows come back, the ones nearest the current price of the underlying (the middle of the list when there is no quote), by ascending price; an index can list one price under two roots (SPX and SPXW), each is a row. With `option_type`, each row also carries the TradersPost option symbol of that contract, the form a signal accepts as its ticker. The answer is one bounded list, not a page: `total` is how many rows the broker listed and `truncated` is true when `strike_count` left some out. `price` is a decimal string.  Needs the `read:trading` scope.
@@ -159,13 +159,13 @@ export interface OptionsApiInterface {
      * @throws {RequiredError}
      * @memberof OptionsApiInterface
      */
-    connectionAccountsOptionsStrikesListRaw(requestParameters: ConnectionAccountsOptionsStrikesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionStrikes>>;
+    listConnectionAccountOptionStrikesRaw(requestParameters: ListConnectionAccountOptionStrikesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionStrikes>>;
 
     /**
      * The strikes the broker of the connection account lists for one expiration, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). At most `strike_count` rows come back, the ones nearest the current price of the underlying (the middle of the list when there is no quote), by ascending price; an index can list one price under two roots (SPX and SPXW), each is a row. With `option_type`, each row also carries the TradersPost option symbol of that contract, the form a signal accepts as its ticker. The answer is one bounded list, not a page: `total` is how many rows the broker listed and `truncated` is true when `strike_count` left some out. `price` is a decimal string.  Needs the `read:trading` scope.
      * List the option strikes of an expiration
      */
-    connectionAccountsOptionsStrikesList(requestParameters: ConnectionAccountsOptionsStrikesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionStrikes>;
+    listConnectionAccountOptionStrikes(requestParameters: ListConnectionAccountOptionStrikesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionStrikes>;
 
 }
 
@@ -175,20 +175,20 @@ export interface OptionsApiInterface {
 export class OptionsApi extends runtime.BaseAPI implements OptionsApiInterface {
 
     /**
-     * Creates request options for connectionAccountsOptionsExpirationsList without sending the request
+     * Creates request options for listConnectionAccountOptionExpirations without sending the request
      */
-    async connectionAccountsOptionsExpirationsListRequestOpts(requestParameters: ConnectionAccountsOptionsExpirationsListRequest): Promise<runtime.RequestOpts> {
+    async listConnectionAccountOptionExpirationsRequestOpts(requestParameters: ListConnectionAccountOptionExpirationsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOptionsExpirationsList().'
+                'Required parameter "id" was null or undefined when calling listConnectionAccountOptionExpirations().'
             );
         }
 
         if (requestParameters['symbol'] == null) {
             throw new runtime.RequiredError(
                 'symbol',
-                'Required parameter "symbol" was null or undefined when calling connectionAccountsOptionsExpirationsList().'
+                'Required parameter "symbol" was null or undefined when calling listConnectionAccountOptionExpirations().'
             );
         }
 
@@ -237,8 +237,8 @@ export class OptionsApi extends runtime.BaseAPI implements OptionsApiInterface {
      * The expiration dates the broker of the connection account lists for a stock, an ETF or an index, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account), by ascending date. `type` is the calendar kind of the date and `roots` the option roots listed on it. The answer is one bounded list, not a page: at most 500 dates, with `total` the number the broker listed and `truncated` true when some are left out, in which case narrow with `expiration_type`. A broker without options support, or a symbol with no option chain, is a 422.  Needs the `read:trading` scope.
      * List the option expirations of an underlying
      */
-    async connectionAccountsOptionsExpirationsListRaw(requestParameters: ConnectionAccountsOptionsExpirationsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionExpirations>> {
-        const requestOptions = await this.connectionAccountsOptionsExpirationsListRequestOpts(requestParameters);
+    async listConnectionAccountOptionExpirationsRaw(requestParameters: ListConnectionAccountOptionExpirationsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionExpirations>> {
+        const requestOptions = await this.listConnectionAccountOptionExpirationsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => OptionExpirationsFromJSON(jsonValue));
@@ -248,33 +248,33 @@ export class OptionsApi extends runtime.BaseAPI implements OptionsApiInterface {
      * The expiration dates the broker of the connection account lists for a stock, an ETF or an index, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account), by ascending date. `type` is the calendar kind of the date and `roots` the option roots listed on it. The answer is one bounded list, not a page: at most 500 dates, with `total` the number the broker listed and `truncated` true when some are left out, in which case narrow with `expiration_type`. A broker without options support, or a symbol with no option chain, is a 422.  Needs the `read:trading` scope.
      * List the option expirations of an underlying
      */
-    async connectionAccountsOptionsExpirationsList(requestParameters: ConnectionAccountsOptionsExpirationsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionExpirations> {
-        const response = await this.connectionAccountsOptionsExpirationsListRaw(requestParameters, initOverrides);
+    async listConnectionAccountOptionExpirations(requestParameters: ListConnectionAccountOptionExpirationsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionExpirations> {
+        const response = await this.listConnectionAccountOptionExpirationsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsOptionsStrikesList without sending the request
+     * Creates request options for listConnectionAccountOptionStrikes without sending the request
      */
-    async connectionAccountsOptionsStrikesListRequestOpts(requestParameters: ConnectionAccountsOptionsStrikesListRequest): Promise<runtime.RequestOpts> {
+    async listConnectionAccountOptionStrikesRequestOpts(requestParameters: ListConnectionAccountOptionStrikesRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsOptionsStrikesList().'
+                'Required parameter "id" was null or undefined when calling listConnectionAccountOptionStrikes().'
             );
         }
 
         if (requestParameters['symbol'] == null) {
             throw new runtime.RequiredError(
                 'symbol',
-                'Required parameter "symbol" was null or undefined when calling connectionAccountsOptionsStrikesList().'
+                'Required parameter "symbol" was null or undefined when calling listConnectionAccountOptionStrikes().'
             );
         }
 
         if (requestParameters['expirationDate'] == null) {
             throw new runtime.RequiredError(
                 'expirationDate',
-                'Required parameter "expirationDate" was null or undefined when calling connectionAccountsOptionsStrikesList().'
+                'Required parameter "expirationDate" was null or undefined when calling listConnectionAccountOptionStrikes().'
             );
         }
 
@@ -335,8 +335,8 @@ export class OptionsApi extends runtime.BaseAPI implements OptionsApiInterface {
      * The strikes the broker of the connection account lists for one expiration, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). At most `strike_count` rows come back, the ones nearest the current price of the underlying (the middle of the list when there is no quote), by ascending price; an index can list one price under two roots (SPX and SPXW), each is a row. With `option_type`, each row also carries the TradersPost option symbol of that contract, the form a signal accepts as its ticker. The answer is one bounded list, not a page: `total` is how many rows the broker listed and `truncated` is true when `strike_count` left some out. `price` is a decimal string.  Needs the `read:trading` scope.
      * List the option strikes of an expiration
      */
-    async connectionAccountsOptionsStrikesListRaw(requestParameters: ConnectionAccountsOptionsStrikesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionStrikes>> {
-        const requestOptions = await this.connectionAccountsOptionsStrikesListRequestOpts(requestParameters);
+    async listConnectionAccountOptionStrikesRaw(requestParameters: ListConnectionAccountOptionStrikesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OptionStrikes>> {
+        const requestOptions = await this.listConnectionAccountOptionStrikesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => OptionStrikesFromJSON(jsonValue));
@@ -346,8 +346,8 @@ export class OptionsApi extends runtime.BaseAPI implements OptionsApiInterface {
      * The strikes the broker of the connection account lists for one expiration, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). At most `strike_count` rows come back, the ones nearest the current price of the underlying (the middle of the list when there is no quote), by ascending price; an index can list one price under two roots (SPX and SPXW), each is a row. With `option_type`, each row also carries the TradersPost option symbol of that contract, the form a signal accepts as its ticker. The answer is one bounded list, not a page: `total` is how many rows the broker listed and `truncated` is true when `strike_count` left some out. `price` is a decimal string.  Needs the `read:trading` scope.
      * List the option strikes of an expiration
      */
-    async connectionAccountsOptionsStrikesList(requestParameters: ConnectionAccountsOptionsStrikesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionStrikes> {
-        const response = await this.connectionAccountsOptionsStrikesListRaw(requestParameters, initOverrides);
+    async listConnectionAccountOptionStrikes(requestParameters: ListConnectionAccountOptionStrikesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OptionStrikes> {
+        const response = await this.listConnectionAccountOptionStrikesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

@@ -84,7 +84,7 @@ import {
     UpdateTradeInputToJSON,
 } from '../models/UpdateTradeInput';
 
-export interface TradesApproveRequest {
+export interface ApproveTradeRequest {
     /**
      * The id of the trade.
      */
@@ -99,14 +99,14 @@ export interface TradesApproveRequest {
     dryRun?: boolean;
 }
 
-export interface TradesGetRequest {
+export interface GetTradeRequest {
     /**
      * The id of the trade.
      */
     id: string;
 }
 
-export interface TradesListRequest {
+export interface ListTradesRequest {
     /**
      * Only the trade with this id.
      */
@@ -169,7 +169,7 @@ export interface TradesListRequest {
     cursor?: string;
 }
 
-export interface TradesMarkReadRequest {
+export interface MarkTradeReadRequest {
     /**
      * The id of the trade.
      */
@@ -184,7 +184,7 @@ export interface TradesMarkReadRequest {
     dryRun?: boolean;
 }
 
-export interface TradesRejectRequest {
+export interface RejectTradeRequest {
     /**
      * The id of the trade.
      */
@@ -199,7 +199,7 @@ export interface TradesRejectRequest {
     dryRun?: boolean;
 }
 
-export interface TradesRetryRequest {
+export interface RetryTradeRequest {
     /**
      * The id of the trade.
      */
@@ -214,7 +214,7 @@ export interface TradesRetryRequest {
     dryRun?: boolean;
 }
 
-export interface TradesUnqueueRequest {
+export interface UnqueueTradeRequest {
     /**
      * The id of the trade.
      */
@@ -229,7 +229,7 @@ export interface TradesUnqueueRequest {
     dryRun?: boolean;
 }
 
-export interface TradesUpdateRequest {
+export interface UpdateTradeRequest {
     /**
      * The id of the trade.
      */
@@ -256,14 +256,14 @@ export interface TradesUpdateRequest {
  */
 export interface TradesApiInterface {
     /**
-     * Creates request options for tradesApprove without sending the request
+     * Creates request options for approveTrade without sending the request
      * @param {string} id The id of the trade.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesApproveRequestOpts(requestParameters: TradesApproveRequest): Promise<runtime.RequestOpts>;
+    approveTradeRequestOpts(requestParameters: ApproveTradeRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Approves one manual trade, which sends its orders to the broker. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. This cannot be undone. A trade is approved once: of two approvals, or an approval and a rejection, sent at the same moment (by the API, the web app or an agent), only the first is applied and the other answers 409 `trade_action_not_allowed`, and so does a retry without a key (or with a new one) of an approval that was applied; a retry with the same key gets the first answer back. With `dry_run=true` it checks the trade can be approved and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -275,21 +275,21 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesApproveRaw(requestParameters: TradesApproveRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesApproveOutcome>>;
+    approveTradeRaw(requestParameters: ApproveTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesApproveOutcome>>;
 
     /**
      * Approves one manual trade, which sends its orders to the broker. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. This cannot be undone. A trade is approved once: of two approvals, or an approval and a rejection, sent at the same moment (by the API, the web app or an agent), only the first is applied and the other answers 409 `trade_action_not_allowed`, and so does a retry without a key (or with a new one) of an approval that was applied; a retry with the same key gets the first answer back. With `dry_run=true` it checks the trade can be approved and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Approve a trade
      */
-    tradesApprove(requestParameters: TradesApproveRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesApproveOutcome>;
+    approveTrade(requestParameters: ApproveTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesApproveOutcome>;
 
     /**
-     * Creates request options for tradesGet without sending the request
+     * Creates request options for getTrade without sending the request
      * @param {string} id The id of the trade.
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesGetRequestOpts(requestParameters: TradesGetRequest): Promise<runtime.RequestOpts>;
+    getTradeRequestOpts(requestParameters: GetTradeRequest): Promise<runtime.RequestOpts>;
 
     /**
      * One trade of the account.  Needs the `read:trading` scope.
@@ -299,16 +299,16 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesGetRaw(requestParameters: TradesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Trade>>;
+    getTradeRaw(requestParameters: GetTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Trade>>;
 
     /**
      * One trade of the account.  Needs the `read:trading` scope.
      * Get a trade
      */
-    tradesGet(requestParameters: TradesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Trade>;
+    getTrade(requestParameters: GetTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Trade>;
 
     /**
-     * Creates request options for tradesList without sending the request
+     * Creates request options for listTrades without sending the request
      * @param {string} [id] Only the trade with this id.
      * @param {string} [connectionAccountId] Only the trades made on this connection account.
      * @param {TradingMode} [mode] Only the trades made in this mode: &#x60;paper&#x60; or &#x60;live&#x60;. Only with &#x60;connection_account_id&#x60;.
@@ -327,7 +327,7 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesListRequestOpts(requestParameters: TradesListRequest): Promise<runtime.RequestOpts>;
+    listTradesRequestOpts(requestParameters: ListTradesRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The trades of the account, newest first: what each signal made a subscription do, its plan, its status and what the broker did with its orders. Narrow them with `id`, `connection_account_id` (and `mode`), `strategy_id`, `subscription_id`, `signal_id` (the trades one signal made), `symbol`, `status`, `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`); an id that is not on the account is a 404. Send `fields` to get only some of the members of each trade (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out).  Needs the `read:trading` scope.
@@ -351,23 +351,23 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesListRaw(requestParameters: TradesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradeList>>;
+    listTradesRaw(requestParameters: ListTradesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradeList>>;
 
     /**
      * The trades of the account, newest first: what each signal made a subscription do, its plan, its status and what the broker did with its orders. Narrow them with `id`, `connection_account_id` (and `mode`), `strategy_id`, `subscription_id`, `signal_id` (the trades one signal made), `symbol`, `status`, `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`); an id that is not on the account is a 404. Send `fields` to get only some of the members of each trade (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out).  Needs the `read:trading` scope.
      * List trades
      */
-    tradesList(requestParameters: TradesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradeList>;
+    listTrades(requestParameters: ListTradesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradeList>;
 
     /**
-     * Creates request options for tradesMarkRead without sending the request
+     * Creates request options for markTradeRead without sending the request
      * @param {string} id The id of the trade.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesMarkReadRequestOpts(requestParameters: TradesMarkReadRequest): Promise<runtime.RequestOpts>;
+    markTradeReadRequestOpts(requestParameters: MarkTradeReadRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Marks one trade as read. This changes how the trade is shown and sends nothing to a broker, so it needs only the write:config scope. With `dry_run=true` it checks the trade can be marked and changes nothing.  Needs the `write:config` scope.
@@ -379,23 +379,23 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesMarkReadRaw(requestParameters: TradesMarkReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesMarkReadOutcome>>;
+    markTradeReadRaw(requestParameters: MarkTradeReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesMarkReadOutcome>>;
 
     /**
      * Marks one trade as read. This changes how the trade is shown and sends nothing to a broker, so it needs only the write:config scope. With `dry_run=true` it checks the trade can be marked and changes nothing.  Needs the `write:config` scope.
      * Mark a trade as read
      */
-    tradesMarkRead(requestParameters: TradesMarkReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesMarkReadOutcome>;
+    markTradeRead(requestParameters: MarkTradeReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesMarkReadOutcome>;
 
     /**
-     * Creates request options for tradesReject without sending the request
+     * Creates request options for rejectTrade without sending the request
      * @param {string} id The id of the trade.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesRejectRequestOpts(requestParameters: TradesRejectRequest): Promise<runtime.RequestOpts>;
+    rejectTradeRequestOpts(requestParameters: RejectTradeRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Rejects one manual trade, so its orders are never sent. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A rejection never overrides an approval, or the other way round: of the two sent at the same moment only the first is applied, and the other answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be rejected and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -407,23 +407,23 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesRejectRaw(requestParameters: TradesRejectRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRejectOutcome>>;
+    rejectTradeRaw(requestParameters: RejectTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRejectOutcome>>;
 
     /**
      * Rejects one manual trade, so its orders are never sent. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A rejection never overrides an approval, or the other way round: of the two sent at the same moment only the first is applied, and the other answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be rejected and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Reject a trade
      */
-    tradesReject(requestParameters: TradesRejectRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRejectOutcome>;
+    rejectTrade(requestParameters: RejectTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRejectOutcome>;
 
     /**
-     * Creates request options for tradesRetry without sending the request
+     * Creates request options for retryTrade without sending the request
      * @param {string} id The id of the trade.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesRetryRequestOpts(requestParameters: TradesRetryRequest): Promise<runtime.RequestOpts>;
+    retryTradeRequestOpts(requestParameters: RetryTradeRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Retries one ignored, rejected or failed trade as a new manual trade and returns the new trade. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. Each call that is applied makes a new trade, so send an Idempotency-Key: a retry with the same key gets the first new trade back, while one without a key, or with a new key, makes another (each new trade still waits for its own approval). Of two retries of the same trade sent at the same moment, one makes the new trade and the other is `409` `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be retried and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -435,23 +435,23 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesRetryRaw(requestParameters: TradesRetryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRetryOutcome>>;
+    retryTradeRaw(requestParameters: RetryTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRetryOutcome>>;
 
     /**
      * Retries one ignored, rejected or failed trade as a new manual trade and returns the new trade. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. Each call that is applied makes a new trade, so send an Idempotency-Key: a retry with the same key gets the first new trade back, while one without a key, or with a new key, makes another (each new trade still waits for its own approval). Of two retries of the same trade sent at the same moment, one makes the new trade and the other is `409` `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be retried and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Retry a trade
      */
-    tradesRetry(requestParameters: TradesRetryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRetryOutcome>;
+    retryTrade(requestParameters: RetryTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRetryOutcome>;
 
     /**
-     * Creates request options for tradesUnqueue without sending the request
+     * Creates request options for unqueueTrade without sending the request
      * @param {string} id The id of the trade.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesUnqueueRequestOpts(requestParameters: TradesUnqueueRequest): Promise<runtime.RequestOpts>;
+    unqueueTradeRequestOpts(requestParameters: UnqueueTradeRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Takes a queued trade out of the queue and back to new, to be approved by hand. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A trade the queue sent for execution after this call read it is not taken back: the call answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be unqueued and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
@@ -463,16 +463,16 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesUnqueueRaw(requestParameters: TradesUnqueueRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUnqueueOutcome>>;
+    unqueueTradeRaw(requestParameters: UnqueueTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUnqueueOutcome>>;
 
     /**
      * Takes a queued trade out of the queue and back to new, to be approved by hand. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A trade the queue sent for execution after this call read it is not taken back: the call answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be unqueued and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Take a trade out of the queue
      */
-    tradesUnqueue(requestParameters: TradesUnqueueRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUnqueueOutcome>;
+    unqueueTrade(requestParameters: UnqueueTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUnqueueOutcome>;
 
     /**
-     * Creates request options for tradesUpdate without sending the request
+     * Creates request options for updateTrade without sending the request
      * @param {string} id The id of the trade.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
@@ -480,7 +480,7 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesUpdateRequestOpts(requestParameters: TradesUpdateRequest): Promise<runtime.RequestOpts>;
+    updateTradeRequestOpts(requestParameters: UpdateTradeRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Changes how one new manual trade places its orders, before it is approved. Only the members sent change. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one, and the scope of the side it reaches when `connection_account_id` or `mode` moves it. A trade that is no longer new (approved, rejected or already sent), or whose orders were placed while the change was made, cannot be changed: 409 `trade_action_not_allowed`. A trade that is still being planned (it holds no plan yet, as right after a change of its settings) is a 422 `validation_failed` that says to read it again later. With `dry_run=true` it changes nothing and answers the trade as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -493,13 +493,13 @@ export interface TradesApiInterface {
      * @throws {RequiredError}
      * @memberof TradesApiInterface
      */
-    tradesUpdateRaw(requestParameters: TradesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUpdateOutcome>>;
+    updateTradeRaw(requestParameters: UpdateTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUpdateOutcome>>;
 
     /**
      * Changes how one new manual trade places its orders, before it is approved. Only the members sent change. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one, and the scope of the side it reaches when `connection_account_id` or `mode` moves it. A trade that is no longer new (approved, rejected or already sent), or whose orders were placed while the change was made, cannot be changed: 409 `trade_action_not_allowed`. A trade that is still being planned (it holds no plan yet, as right after a change of its settings) is a 422 `validation_failed` that says to read it again later. With `dry_run=true` it changes nothing and answers the trade as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a trade
      */
-    tradesUpdate(requestParameters: TradesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUpdateOutcome>;
+    updateTrade(requestParameters: UpdateTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUpdateOutcome>;
 
 }
 
@@ -509,13 +509,13 @@ export interface TradesApiInterface {
 export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
 
     /**
-     * Creates request options for tradesApprove without sending the request
+     * Creates request options for approveTrade without sending the request
      */
-    async tradesApproveRequestOpts(requestParameters: TradesApproveRequest): Promise<runtime.RequestOpts> {
+    async approveTradeRequestOpts(requestParameters: ApproveTradeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesApprove().'
+                'Required parameter "id" was null or undefined when calling approveTrade().'
             );
         }
 
@@ -560,8 +560,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Approves one manual trade, which sends its orders to the broker. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. This cannot be undone. A trade is approved once: of two approvals, or an approval and a rejection, sent at the same moment (by the API, the web app or an agent), only the first is applied and the other answers 409 `trade_action_not_allowed`, and so does a retry without a key (or with a new one) of an approval that was applied; a retry with the same key gets the first answer back. With `dry_run=true` it checks the trade can be approved and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Approve a trade
      */
-    async tradesApproveRaw(requestParameters: TradesApproveRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesApproveOutcome>> {
-        const requestOptions = await this.tradesApproveRequestOpts(requestParameters);
+    async approveTradeRaw(requestParameters: ApproveTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesApproveOutcome>> {
+        const requestOptions = await this.approveTradeRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradesApproveOutcomeFromJSON(jsonValue));
@@ -571,19 +571,19 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Approves one manual trade, which sends its orders to the broker. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. This cannot be undone. A trade is approved once: of two approvals, or an approval and a rejection, sent at the same moment (by the API, the web app or an agent), only the first is applied and the other answers 409 `trade_action_not_allowed`, and so does a retry without a key (or with a new one) of an approval that was applied; a retry with the same key gets the first answer back. With `dry_run=true` it checks the trade can be approved and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Approve a trade
      */
-    async tradesApprove(requestParameters: TradesApproveRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesApproveOutcome> {
-        const response = await this.tradesApproveRaw(requestParameters, initOverrides);
+    async approveTrade(requestParameters: ApproveTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesApproveOutcome> {
+        const response = await this.approveTradeRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesGet without sending the request
+     * Creates request options for getTrade without sending the request
      */
-    async tradesGetRequestOpts(requestParameters: TradesGetRequest): Promise<runtime.RequestOpts> {
+    async getTradeRequestOpts(requestParameters: GetTradeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesGet().'
+                'Required parameter "id" was null or undefined when calling getTrade().'
             );
         }
 
@@ -620,8 +620,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * One trade of the account.  Needs the `read:trading` scope.
      * Get a trade
      */
-    async tradesGetRaw(requestParameters: TradesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Trade>> {
-        const requestOptions = await this.tradesGetRequestOpts(requestParameters);
+    async getTradeRaw(requestParameters: GetTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Trade>> {
+        const requestOptions = await this.getTradeRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradeFromJSON(jsonValue));
@@ -631,15 +631,15 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * One trade of the account.  Needs the `read:trading` scope.
      * Get a trade
      */
-    async tradesGet(requestParameters: TradesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Trade> {
-        const response = await this.tradesGetRaw(requestParameters, initOverrides);
+    async getTrade(requestParameters: GetTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Trade> {
+        const response = await this.getTradeRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesList without sending the request
+     * Creates request options for listTrades without sending the request
      */
-    async tradesListRequestOpts(requestParameters: TradesListRequest): Promise<runtime.RequestOpts> {
+    async listTradesRequestOpts(requestParameters: ListTradesRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['id'] != null) {
@@ -732,8 +732,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * The trades of the account, newest first: what each signal made a subscription do, its plan, its status and what the broker did with its orders. Narrow them with `id`, `connection_account_id` (and `mode`), `strategy_id`, `subscription_id`, `signal_id` (the trades one signal made), `symbol`, `status`, `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`); an id that is not on the account is a 404. Send `fields` to get only some of the members of each trade (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out).  Needs the `read:trading` scope.
      * List trades
      */
-    async tradesListRaw(requestParameters: TradesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradeList>> {
-        const requestOptions = await this.tradesListRequestOpts(requestParameters);
+    async listTradesRaw(requestParameters: ListTradesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradeList>> {
+        const requestOptions = await this.listTradesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradeListFromJSON(jsonValue));
@@ -743,19 +743,19 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * The trades of the account, newest first: what each signal made a subscription do, its plan, its status and what the broker did with its orders. Narrow them with `id`, `connection_account_id` (and `mode`), `strategy_id`, `subscription_id`, `signal_id` (the trades one signal made), `symbol`, `status`, `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`); an id that is not on the account is a 404. Send `fields` to get only some of the members of each trade (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out).  Needs the `read:trading` scope.
      * List trades
      */
-    async tradesList(requestParameters: TradesListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradeList> {
-        const response = await this.tradesListRaw(requestParameters, initOverrides);
+    async listTrades(requestParameters: ListTradesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradeList> {
+        const response = await this.listTradesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesMarkRead without sending the request
+     * Creates request options for markTradeRead without sending the request
      */
-    async tradesMarkReadRequestOpts(requestParameters: TradesMarkReadRequest): Promise<runtime.RequestOpts> {
+    async markTradeReadRequestOpts(requestParameters: MarkTradeReadRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesMarkRead().'
+                'Required parameter "id" was null or undefined when calling markTradeRead().'
             );
         }
 
@@ -800,8 +800,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Marks one trade as read. This changes how the trade is shown and sends nothing to a broker, so it needs only the write:config scope. With `dry_run=true` it checks the trade can be marked and changes nothing.  Needs the `write:config` scope.
      * Mark a trade as read
      */
-    async tradesMarkReadRaw(requestParameters: TradesMarkReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesMarkReadOutcome>> {
-        const requestOptions = await this.tradesMarkReadRequestOpts(requestParameters);
+    async markTradeReadRaw(requestParameters: MarkTradeReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesMarkReadOutcome>> {
+        const requestOptions = await this.markTradeReadRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradesMarkReadOutcomeFromJSON(jsonValue));
@@ -811,19 +811,19 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Marks one trade as read. This changes how the trade is shown and sends nothing to a broker, so it needs only the write:config scope. With `dry_run=true` it checks the trade can be marked and changes nothing.  Needs the `write:config` scope.
      * Mark a trade as read
      */
-    async tradesMarkRead(requestParameters: TradesMarkReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesMarkReadOutcome> {
-        const response = await this.tradesMarkReadRaw(requestParameters, initOverrides);
+    async markTradeRead(requestParameters: MarkTradeReadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesMarkReadOutcome> {
+        const response = await this.markTradeReadRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesReject without sending the request
+     * Creates request options for rejectTrade without sending the request
      */
-    async tradesRejectRequestOpts(requestParameters: TradesRejectRequest): Promise<runtime.RequestOpts> {
+    async rejectTradeRequestOpts(requestParameters: RejectTradeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesReject().'
+                'Required parameter "id" was null or undefined when calling rejectTrade().'
             );
         }
 
@@ -868,8 +868,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Rejects one manual trade, so its orders are never sent. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A rejection never overrides an approval, or the other way round: of the two sent at the same moment only the first is applied, and the other answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be rejected and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Reject a trade
      */
-    async tradesRejectRaw(requestParameters: TradesRejectRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRejectOutcome>> {
-        const requestOptions = await this.tradesRejectRequestOpts(requestParameters);
+    async rejectTradeRaw(requestParameters: RejectTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRejectOutcome>> {
+        const requestOptions = await this.rejectTradeRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradesRejectOutcomeFromJSON(jsonValue));
@@ -879,19 +879,19 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Rejects one manual trade, so its orders are never sent. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A rejection never overrides an approval, or the other way round: of the two sent at the same moment only the first is applied, and the other answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be rejected and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Reject a trade
      */
-    async tradesReject(requestParameters: TradesRejectRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRejectOutcome> {
-        const response = await this.tradesRejectRaw(requestParameters, initOverrides);
+    async rejectTrade(requestParameters: RejectTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRejectOutcome> {
+        const response = await this.rejectTradeRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesRetry without sending the request
+     * Creates request options for retryTrade without sending the request
      */
-    async tradesRetryRequestOpts(requestParameters: TradesRetryRequest): Promise<runtime.RequestOpts> {
+    async retryTradeRequestOpts(requestParameters: RetryTradeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesRetry().'
+                'Required parameter "id" was null or undefined when calling retryTrade().'
             );
         }
 
@@ -936,8 +936,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Retries one ignored, rejected or failed trade as a new manual trade and returns the new trade. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. Each call that is applied makes a new trade, so send an Idempotency-Key: a retry with the same key gets the first new trade back, while one without a key, or with a new key, makes another (each new trade still waits for its own approval). Of two retries of the same trade sent at the same moment, one makes the new trade and the other is `409` `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be retried and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Retry a trade
      */
-    async tradesRetryRaw(requestParameters: TradesRetryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRetryOutcome>> {
-        const requestOptions = await this.tradesRetryRequestOpts(requestParameters);
+    async retryTradeRaw(requestParameters: RetryTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesRetryOutcome>> {
+        const requestOptions = await this.retryTradeRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradesRetryOutcomeFromJSON(jsonValue));
@@ -947,19 +947,19 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Retries one ignored, rejected or failed trade as a new manual trade and returns the new trade. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. Each call that is applied makes a new trade, so send an Idempotency-Key: a retry with the same key gets the first new trade back, while one without a key, or with a new key, makes another (each new trade still waits for its own approval). Of two retries of the same trade sent at the same moment, one makes the new trade and the other is `409` `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be retried and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Retry a trade
      */
-    async tradesRetry(requestParameters: TradesRetryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRetryOutcome> {
-        const response = await this.tradesRetryRaw(requestParameters, initOverrides);
+    async retryTrade(requestParameters: RetryTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesRetryOutcome> {
+        const response = await this.retryTradeRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesUnqueue without sending the request
+     * Creates request options for unqueueTrade without sending the request
      */
-    async tradesUnqueueRequestOpts(requestParameters: TradesUnqueueRequest): Promise<runtime.RequestOpts> {
+    async unqueueTradeRequestOpts(requestParameters: UnqueueTradeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesUnqueue().'
+                'Required parameter "id" was null or undefined when calling unqueueTrade().'
             );
         }
 
@@ -1004,8 +1004,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Takes a queued trade out of the queue and back to new, to be approved by hand. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A trade the queue sent for execution after this call read it is not taken back: the call answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be unqueued and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Take a trade out of the queue
      */
-    async tradesUnqueueRaw(requestParameters: TradesUnqueueRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUnqueueOutcome>> {
-        const requestOptions = await this.tradesUnqueueRequestOpts(requestParameters);
+    async unqueueTradeRaw(requestParameters: UnqueueTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUnqueueOutcome>> {
+        const requestOptions = await this.unqueueTradeRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradesUnqueueOutcomeFromJSON(jsonValue));
@@ -1015,19 +1015,19 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Takes a queued trade out of the queue and back to new, to be approved by hand. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A trade the queue sent for execution after this call read it is not taken back: the call answers 409 `trade_action_not_allowed`. With `dry_run=true` it checks the trade can be unqueued and changes nothing.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`.
      * Take a trade out of the queue
      */
-    async tradesUnqueue(requestParameters: TradesUnqueueRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUnqueueOutcome> {
-        const response = await this.tradesUnqueueRaw(requestParameters, initOverrides);
+    async unqueueTrade(requestParameters: UnqueueTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUnqueueOutcome> {
+        const response = await this.unqueueTradeRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for tradesUpdate without sending the request
+     * Creates request options for updateTrade without sending the request
      */
-    async tradesUpdateRequestOpts(requestParameters: TradesUpdateRequest): Promise<runtime.RequestOpts> {
+    async updateTradeRequestOpts(requestParameters: UpdateTradeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling tradesUpdate().'
+                'Required parameter "id" was null or undefined when calling updateTrade().'
             );
         }
 
@@ -1075,8 +1075,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Changes how one new manual trade places its orders, before it is approved. Only the members sent change. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one, and the scope of the side it reaches when `connection_account_id` or `mode` moves it. A trade that is no longer new (approved, rejected or already sent), or whose orders were placed while the change was made, cannot be changed: 409 `trade_action_not_allowed`. A trade that is still being planned (it holds no plan yet, as right after a change of its settings) is a 422 `validation_failed` that says to read it again later. With `dry_run=true` it changes nothing and answers the trade as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a trade
      */
-    async tradesUpdateRaw(requestParameters: TradesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUpdateOutcome>> {
-        const requestOptions = await this.tradesUpdateRequestOpts(requestParameters);
+    async updateTradeRaw(requestParameters: UpdateTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TradesUpdateOutcome>> {
+        const requestOptions = await this.updateTradeRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => TradesUpdateOutcomeFromJSON(jsonValue));
@@ -1086,8 +1086,8 @@ export class TradesApi extends runtime.BaseAPI implements TradesApiInterface {
      * Changes how one new manual trade places its orders, before it is approved. Only the members sent change. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one, and the scope of the side it reaches when `connection_account_id` or `mode` moves it. A trade that is no longer new (approved, rejected or already sent), or whose orders were placed while the change was made, cannot be changed: 409 `trade_action_not_allowed`. A trade that is still being planned (it holds no plan yet, as right after a change of its settings) is a 422 `validation_failed` that says to read it again later. With `dry_run=true` it changes nothing and answers the trade as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a trade
      */
-    async tradesUpdate(requestParameters: TradesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUpdateOutcome> {
-        const response = await this.tradesUpdateRaw(requestParameters, initOverrides);
+    async updateTrade(requestParameters: UpdateTradeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TradesUpdateOutcome> {
+        const response = await this.updateTradeRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

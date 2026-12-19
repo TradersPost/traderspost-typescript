@@ -32,11 +32,11 @@ import {
  */
 export interface AccountApiInterface {
     /**
-     * Creates request options for accountGet without sending the request
+     * Creates request options for getAccount without sending the request
      * @throws {RequiredError}
      * @memberof AccountApiInterface
      */
-    accountGetRequestOpts(): Promise<runtime.RequestOpts>;
+    getAccountRequestOpts(): Promise<runtime.RequestOpts>;
 
     /**
      * The account the credential was granted for.  Needs the `read:account` scope.
@@ -45,13 +45,13 @@ export interface AccountApiInterface {
      * @throws {RequiredError}
      * @memberof AccountApiInterface
      */
-    accountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDetails>>;
+    getAccountRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDetails>>;
 
     /**
      * The account the credential was granted for.  Needs the `read:account` scope.
      * Get the account
      */
-    accountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDetails>;
+    getAccount(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDetails>;
 
 }
 
@@ -61,9 +61,9 @@ export interface AccountApiInterface {
 export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
 
     /**
-     * Creates request options for accountGet without sending the request
+     * Creates request options for getAccount without sending the request
      */
-    async accountGetRequestOpts(): Promise<runtime.RequestOpts> {
+    async getAccountRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -96,8 +96,8 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
      * The account the credential was granted for.  Needs the `read:account` scope.
      * Get the account
      */
-    async accountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDetails>> {
-        const requestOptions = await this.accountGetRequestOpts();
+    async getAccountRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDetails>> {
+        const requestOptions = await this.getAccountRequestOpts();
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => AccountDetailsFromJSON(jsonValue));
@@ -107,8 +107,8 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
      * The account the credential was granted for.  Needs the `read:account` scope.
      * Get the account
      */
-    async accountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDetails> {
-        const response = await this.accountGetRaw(initOverrides);
+    async getAccount(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDetails> {
+        const response = await this.getAccountRaw(initOverrides);
         return await response.value();
     }
 

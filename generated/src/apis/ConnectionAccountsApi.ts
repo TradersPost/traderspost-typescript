@@ -114,18 +114,7 @@ import {
     TradingModeToJSON,
 } from '../models/TradingMode';
 
-export interface ConnectionAccountsBrokerAccountGetRequest {
-    /**
-     * The id of the connection account.
-     */
-    id: string;
-    /**
-     * Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-     */
-    mode?: TradingMode;
-}
-
-export interface ConnectionAccountsDeleteRequest {
+export interface DeleteConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -144,7 +133,7 @@ export interface ConnectionAccountsDeleteRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsDeleteManyRequest {
+export interface DeleteConnectionAccountsRequest {
     /**
      * 
      */
@@ -159,7 +148,7 @@ export interface ConnectionAccountsDeleteManyRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsDisableRequest {
+export interface DisableConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -178,7 +167,7 @@ export interface ConnectionAccountsDisableRequest {
     connectionAccountModeBodyInput?: ConnectionAccountModeBodyInput;
 }
 
-export interface ConnectionAccountsDisableManyRequest {
+export interface DisableConnectionAccountsRequest {
     /**
      * 
      */
@@ -193,7 +182,7 @@ export interface ConnectionAccountsDisableManyRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsEnableRequest {
+export interface EnableConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -212,7 +201,7 @@ export interface ConnectionAccountsEnableRequest {
     connectionAccountModeBodyInput?: ConnectionAccountModeBodyInput;
 }
 
-export interface ConnectionAccountsEnableManyRequest {
+export interface EnableConnectionAccountsRequest {
     /**
      * 
      */
@@ -227,7 +216,7 @@ export interface ConnectionAccountsEnableManyRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsGetRequest {
+export interface GetConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -238,7 +227,18 @@ export interface ConnectionAccountsGetRequest {
     mode?: TradingMode;
 }
 
-export interface ConnectionAccountsListRequest {
+export interface GetConnectionAccountBrokerAccountRequest {
+    /**
+     * The id of the connection account.
+     */
+    id: string;
+    /**
+     * Which side of the connection account to use: `paper` or `live`. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+     */
+    mode?: TradingMode;
+}
+
+export interface ListConnectionAccountsRequest {
     /**
      * Only the accounts of this connection.
      */
@@ -265,7 +265,7 @@ export interface ConnectionAccountsListRequest {
     cursor?: string;
 }
 
-export interface ConnectionAccountsLockRequest {
+export interface LockConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -284,7 +284,7 @@ export interface ConnectionAccountsLockRequest {
     lockConnectionInput?: LockConnectionInput;
 }
 
-export interface ConnectionAccountsLockManyRequest {
+export interface LockConnectionAccountsRequest {
     /**
      * 
      */
@@ -299,7 +299,7 @@ export interface ConnectionAccountsLockManyRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsResetRequest {
+export interface ResetConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -318,7 +318,7 @@ export interface ConnectionAccountsResetRequest {
     dryRun?: boolean;
 }
 
-export interface ConnectionAccountsVerifyRequest {
+export interface VerifyConnectionAccountRequest {
     /**
      * The id of the connection account.
      */
@@ -341,33 +341,7 @@ export interface ConnectionAccountsVerifyRequest {
  */
 export interface ConnectionAccountsApiInterface {
     /**
-     * Creates request options for connectionAccountsBrokerAccountGet without sending the request
-     * @param {string} id The id of the connection account.
-     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-     * @throws {RequiredError}
-     * @memberof ConnectionAccountsApiInterface
-     */
-    connectionAccountsBrokerAccountGetRequestOpts(requestParameters: ConnectionAccountsBrokerAccountGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
-     * @summary Get the broker account
-     * @param {string} id The id of the connection account.
-     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof ConnectionAccountsApiInterface
-     */
-    connectionAccountsBrokerAccountGetRaw(requestParameters: ConnectionAccountsBrokerAccountGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerAccount>>;
-
-    /**
-     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
-     * Get the broker account
-     */
-    connectionAccountsBrokerAccountGet(requestParameters: ConnectionAccountsBrokerAccountGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerAccount>;
-
-    /**
-     * Creates request options for connectionAccountsDelete without sending the request
+     * Creates request options for deleteConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
@@ -375,7 +349,7 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDeleteRequestOpts(requestParameters: ConnectionAccountsDeleteRequest): Promise<runtime.RequestOpts>;
+    deleteConnectionAccountRequestOpts(requestParameters: DeleteConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Deletes the connection account, and with it the connection record behind it. Send `mode` (paper or live) as a query parameter only for an id of a legacy connection that has both. An account with an entry lock cannot be deleted. This cannot be undone. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -388,23 +362,23 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDeleteRaw(requestParameters: ConnectionAccountsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteOutcome>>;
+    deleteConnectionAccountRaw(requestParameters: DeleteConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteOutcome>>;
 
     /**
      * Deletes the connection account, and with it the connection record behind it. Send `mode` (paper or live) as a query parameter only for an id of a legacy connection that has both. An account with an entry lock cannot be deleted. This cannot be undone. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete a connection account
      */
-    connectionAccountsDelete(requestParameters: ConnectionAccountsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteOutcome>;
+    deleteConnectionAccount(requestParameters: DeleteConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteOutcome>;
 
     /**
-     * Creates request options for connectionAccountsDeleteMany without sending the request
+     * Creates request options for deleteConnectionAccounts without sending the request
      * @param {ConnectionAccountsInput} connectionAccountsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDeleteManyRequestOpts(requestParameters: ConnectionAccountsDeleteManyRequest): Promise<runtime.RequestOpts>;
+    deleteConnectionAccountsRequestOpts(requestParameters: DeleteConnectionAccountsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Deletes up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found`; if any has an entry lock, none is deleted; when none is on the account the call is a 404. The answer lists the ids deleted in `succeeded` and the ids that are not on the account in `not_found`. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -416,16 +390,16 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDeleteManyRaw(requestParameters: ConnectionAccountsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteManyOutcome>>;
+    deleteConnectionAccountsRaw(requestParameters: DeleteConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteManyOutcome>>;
 
     /**
      * Deletes up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found`; if any has an entry lock, none is deleted; when none is on the account the call is a 404. The answer lists the ids deleted in `succeeded` and the ids that are not on the account in `not_found`. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete several connection accounts
      */
-    connectionAccountsDeleteMany(requestParameters: ConnectionAccountsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteManyOutcome>;
+    deleteConnectionAccounts(requestParameters: DeleteConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteManyOutcome>;
 
     /**
-     * Creates request options for connectionAccountsDisable without sending the request
+     * Creates request options for disableConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
@@ -433,7 +407,7 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDisableRequestOpts(requestParameters: ConnectionAccountsDisableRequest): Promise<runtime.RequestOpts>;
+    disableConnectionAccountRequestOpts(requestParameters: DisableConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns the account off for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs `write:config` and the trading write scope of its mode (`write:trading:paper` or `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -446,23 +420,23 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDisableRaw(requestParameters: ConnectionAccountsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableOutcome>>;
+    disableConnectionAccountRaw(requestParameters: DisableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableOutcome>>;
 
     /**
      * Turns the account off for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs `write:config` and the trading write scope of its mode (`write:trading:paper` or `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable a connection account
      */
-    connectionAccountsDisable(requestParameters: ConnectionAccountsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableOutcome>;
+    disableConnectionAccount(requestParameters: DisableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableOutcome>;
 
     /**
-     * Creates request options for connectionAccountsDisableMany without sending the request
+     * Creates request options for disableConnectionAccounts without sending the request
      * @param {ConnectionAccountsInput} connectionAccountsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDisableManyRequestOpts(requestParameters: ConnectionAccountsDisableManyRequest): Promise<runtime.RequestOpts>;
+    disableConnectionAccountsRequestOpts(requestParameters: DisableConnectionAccountsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns off up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result. Needs `write:config` and the trading write scope of each mode the accounts are in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -474,16 +448,16 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsDisableManyRaw(requestParameters: ConnectionAccountsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableManyOutcome>>;
+    disableConnectionAccountsRaw(requestParameters: DisableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableManyOutcome>>;
 
     /**
      * Turns off up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result. Needs `write:config` and the trading write scope of each mode the accounts are in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable several connection accounts
      */
-    connectionAccountsDisableMany(requestParameters: ConnectionAccountsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableManyOutcome>;
+    disableConnectionAccounts(requestParameters: DisableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableManyOutcome>;
 
     /**
-     * Creates request options for connectionAccountsEnable without sending the request
+     * Creates request options for enableConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
@@ -491,7 +465,7 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsEnableRequestOpts(requestParameters: ConnectionAccountsEnableRequest): Promise<runtime.RequestOpts>;
+    enableConnectionAccountRequestOpts(requestParameters: EnableConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns the account on for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both; otherwise it is the one the connection trades in. Needs the write scope of that mode, and the account\'s plan must allow another enabled broker account.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -504,23 +478,23 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsEnableRaw(requestParameters: ConnectionAccountsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableOutcome>>;
+    enableConnectionAccountRaw(requestParameters: EnableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableOutcome>>;
 
     /**
      * Turns the account on for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both; otherwise it is the one the connection trades in. Needs the write scope of that mode, and the account\'s plan must allow another enabled broker account.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable a connection account
      */
-    connectionAccountsEnable(requestParameters: ConnectionAccountsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableOutcome>;
+    enableConnectionAccount(requestParameters: EnableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableOutcome>;
 
     /**
-     * Creates request options for connectionAccountsEnableMany without sending the request
+     * Creates request options for enableConnectionAccounts without sending the request
      * @param {ConnectionAccountsInput} connectionAccountsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsEnableManyRequestOpts(requestParameters: ConnectionAccountsEnableManyRequest): Promise<runtime.RequestOpts>;
+    enableConnectionAccountsRequestOpts(requestParameters: EnableConnectionAccountsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns on up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the write scope of each mode they switch on. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -532,22 +506,22 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsEnableManyRaw(requestParameters: ConnectionAccountsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableManyOutcome>>;
+    enableConnectionAccountsRaw(requestParameters: EnableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableManyOutcome>>;
 
     /**
      * Turns on up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the write scope of each mode they switch on. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable several connection accounts
      */
-    connectionAccountsEnableMany(requestParameters: ConnectionAccountsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableManyOutcome>;
+    enableConnectionAccounts(requestParameters: EnableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableManyOutcome>;
 
     /**
-     * Creates request options for connectionAccountsGet without sending the request
+     * Creates request options for getConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsGetRequestOpts(requestParameters: ConnectionAccountsGetRequest): Promise<runtime.RequestOpts>;
+    getConnectionAccountRequestOpts(requestParameters: GetConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * One broker account of the account, enabled or not. Send `mode` (paper or live) only for an id of a legacy connection that has both.  Needs the `read:trading` scope.
@@ -558,16 +532,42 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsGetRaw(requestParameters: ConnectionAccountsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccount>>;
+    getConnectionAccountRaw(requestParameters: GetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccount>>;
 
     /**
      * One broker account of the account, enabled or not. Send `mode` (paper or live) only for an id of a legacy connection that has both.  Needs the `read:trading` scope.
      * Get a connection account
      */
-    connectionAccountsGet(requestParameters: ConnectionAccountsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccount>;
+    getConnectionAccount(requestParameters: GetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccount>;
 
     /**
-     * Creates request options for connectionAccountsList without sending the request
+     * Creates request options for getConnectionAccountBrokerAccount without sending the request
+     * @param {string} id The id of the connection account.
+     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+     * @throws {RequiredError}
+     * @memberof ConnectionAccountsApiInterface
+     */
+    getConnectionAccountBrokerAccountRequestOpts(requestParameters: GetConnectionAccountBrokerAccountRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
+     * @summary Get the broker account
+     * @param {string} id The id of the connection account.
+     * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ConnectionAccountsApiInterface
+     */
+    getConnectionAccountBrokerAccountRaw(requestParameters: GetConnectionAccountBrokerAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerAccount>>;
+
+    /**
+     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
+     * Get the broker account
+     */
+    getConnectionAccountBrokerAccount(requestParameters: GetConnectionAccountBrokerAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerAccount>;
+
+    /**
+     * Creates request options for listConnectionAccounts without sending the request
      * @param {string} [connectionId] Only the accounts of this connection.
      * @param {TradingMode} [mode] Only the accounts that trade in this mode (paper or live), enabled or not. Left out, every account the list shows.
      * @param {string} [name] Only connection accounts whose name contains this, whatever the case.
@@ -577,7 +577,7 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsListRequestOpts(requestParameters: ConnectionAccountsListRequest): Promise<runtime.RequestOpts>;
+    listConnectionAccountsRequestOpts(requestParameters: ListConnectionAccountsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The broker accounts of the account you can select for trading, enabled or not. An account is addressed by its `id` and a `mode` (`connection_id` is the connection, the broker login, it belongs to): a legacy connection that trades both a paper and a live account is two accounts with the same `id` and different `mode`. Narrow them with `connection_id`, `mode`, `name` and `broker` (a slug from `GET /v1/brokers`) (the filters are applied before the page is cut, so a page holds exactly `limit` accounts until the last). No credential or token of a connection is ever part of an account.  Needs the `read:trading` scope.
@@ -592,16 +592,16 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsListRaw(requestParameters: ConnectionAccountsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountList>>;
+    listConnectionAccountsRaw(requestParameters: ListConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountList>>;
 
     /**
      * The broker accounts of the account you can select for trading, enabled or not. An account is addressed by its `id` and a `mode` (`connection_id` is the connection, the broker login, it belongs to): a legacy connection that trades both a paper and a live account is two accounts with the same `id` and different `mode`. Narrow them with `connection_id`, `mode`, `name` and `broker` (a slug from `GET /v1/brokers`) (the filters are applied before the page is cut, so a page holds exactly `limit` accounts until the last). No credential or token of a connection is ever part of an account.  Needs the `read:trading` scope.
      * List connection accounts
      */
-    connectionAccountsList(requestParameters: ConnectionAccountsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountList>;
+    listConnectionAccounts(requestParameters: ListConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountList>;
 
     /**
-     * Creates request options for connectionAccountsLock without sending the request
+     * Creates request options for lockConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
@@ -609,7 +609,7 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsLockRequestOpts(requestParameters: ConnectionAccountsLockRequest): Promise<runtime.RequestOpts>;
+    lockConnectionAccountRequestOpts(requestParameters: LockConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Sets an entry lock on one connection account until the time the lock ends. The id is the id of the account as `GET /v1/connection-accounts` shows it: the id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account and leaves its siblings open (the answer says so). No mode is needed. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
@@ -622,23 +622,23 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsLockRaw(requestParameters: ConnectionAccountsLockRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockOutcome>>;
+    lockConnectionAccountRaw(requestParameters: LockConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockOutcome>>;
 
     /**
      * Sets an entry lock on one connection account until the time the lock ends. The id is the id of the account as `GET /v1/connection-accounts` shows it: the id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account and leaves its siblings open (the answer says so). No mode is needed. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * Lock the entries of a connection account
      */
-    connectionAccountsLock(requestParameters: ConnectionAccountsLockRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockOutcome>;
+    lockConnectionAccount(requestParameters: LockConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockOutcome>;
 
     /**
-     * Creates request options for connectionAccountsLockMany without sending the request
+     * Creates request options for lockConnectionAccounts without sending the request
      * @param {LockConnectionsInput} lockConnectionsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsLockManyRequestOpts(requestParameters: ConnectionAccountsLockManyRequest): Promise<runtime.RequestOpts>;
+    lockConnectionAccountsRequestOpts(requestParameters: LockConnectionAccountsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Sets an entry lock on up to 100 connection accounts until the time the lock ends. An id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
@@ -650,16 +650,16 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsLockManyRaw(requestParameters: ConnectionAccountsLockManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockManyOutcome>>;
+    lockConnectionAccountsRaw(requestParameters: LockConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockManyOutcome>>;
 
     /**
      * Sets an entry lock on up to 100 connection accounts until the time the lock ends. An id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * Lock the entries of several connection accounts
      */
-    connectionAccountsLockMany(requestParameters: ConnectionAccountsLockManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockManyOutcome>;
+    lockConnectionAccounts(requestParameters: LockConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockManyOutcome>;
 
     /**
-     * Creates request options for connectionAccountsReset without sending the request
+     * Creates request options for resetConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {ResetConnectionAccountInput} resetConnectionAccountInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
@@ -667,7 +667,7 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsResetRequestOpts(requestParameters: ConnectionAccountsResetRequest): Promise<runtime.RequestOpts>;
+    resetConnectionAccountRequestOpts(requestParameters: ResetConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Resets the balance of a TradersPost paper account to `reset_amount`, and with `reset_positions` and `reset_orders` also deletes its open positions and its order history. **It cannot be undone.** Only a TradersPost paper account can be reset: the account of any other broker is a 422 `not_traderspost_paper`. With `dry_run=true` it shows what would be reset, with the amount the account is worth now as `suggested_reset_amount`, and changes nothing. It needs the `write:config` scope, because it changes a paper account and never reaches a broker.  Needs the `write:config` scope.
@@ -680,23 +680,23 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsResetRaw(requestParameters: ConnectionAccountsResetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsResetOutcome>>;
+    resetConnectionAccountRaw(requestParameters: ResetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsResetOutcome>>;
 
     /**
      * Resets the balance of a TradersPost paper account to `reset_amount`, and with `reset_positions` and `reset_orders` also deletes its open positions and its order history. **It cannot be undone.** Only a TradersPost paper account can be reset: the account of any other broker is a 422 `not_traderspost_paper`. With `dry_run=true` it shows what would be reset, with the amount the account is worth now as `suggested_reset_amount`, and changes nothing. It needs the `write:config` scope, because it changes a paper account and never reaches a broker.  Needs the `write:config` scope.
      * Reset a TradersPost paper account
      */
-    connectionAccountsReset(requestParameters: ConnectionAccountsResetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsResetOutcome>;
+    resetConnectionAccount(requestParameters: ResetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsResetOutcome>;
 
     /**
-     * Creates request options for connectionAccountsVerify without sending the request
+     * Creates request options for verifyConnectionAccount without sending the request
      * @param {string} id The id of the connection account.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {boolean} [probe] True (the default) opens a session at the broker and reads the account, which counts against the broker read rate limit. False only reports the saved health of the connection.
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsVerifyRequestOpts(requestParameters: ConnectionAccountsVerifyRequest): Promise<runtime.RequestOpts>;
+    verifyConnectionAccountRequestOpts(requestParameters: VerifyConnectionAccountRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Checks the account: the saved health of its connection, and, unless `probe=false`, what opening a session at the broker and reading the account finds (which counts against the broker read rate limit). A broker that cannot be reached is a finding, not an error: `probe.reachable` is false and `probe.error` says why, with secrets filtered out. `permissions.account` is what the broker said about the account (the account number is masked) and is null when the broker was not probed or could not be reached; `permissions.connection_asset_classes` is what the connection saved for the mode. `next_steps` are codes: `reconnect`, `resolve_trading_block` and `check_buying_power`.  Needs the `read:trading` scope.
@@ -708,13 +708,13 @@ export interface ConnectionAccountsApiInterface {
      * @throws {RequiredError}
      * @memberof ConnectionAccountsApiInterface
      */
-    connectionAccountsVerifyRaw(requestParameters: ConnectionAccountsVerifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionVerification>>;
+    verifyConnectionAccountRaw(requestParameters: VerifyConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionVerification>>;
 
     /**
      * Checks the account: the saved health of its connection, and, unless `probe=false`, what opening a session at the broker and reading the account finds (which counts against the broker read rate limit). A broker that cannot be reached is a finding, not an error: `probe.reachable` is false and `probe.error` says why, with secrets filtered out. `permissions.account` is what the broker said about the account (the account number is masked) and is null when the broker was not probed or could not be reached; `permissions.connection_asset_classes` is what the connection saved for the mode. `next_steps` are codes: `reconnect`, `resolve_trading_block` and `check_buying_power`.  Needs the `read:trading` scope.
      * Verify a connection account
      */
-    connectionAccountsVerify(requestParameters: ConnectionAccountsVerifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionVerification>;
+    verifyConnectionAccount(requestParameters: VerifyConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionVerification>;
 
 }
 
@@ -724,77 +724,13 @@ export interface ConnectionAccountsApiInterface {
 export class ConnectionAccountsApi extends runtime.BaseAPI implements ConnectionAccountsApiInterface {
 
     /**
-     * Creates request options for connectionAccountsBrokerAccountGet without sending the request
+     * Creates request options for deleteConnectionAccount without sending the request
      */
-    async connectionAccountsBrokerAccountGetRequestOpts(requestParameters: ConnectionAccountsBrokerAccountGetRequest): Promise<runtime.RequestOpts> {
+    async deleteConnectionAccountRequestOpts(requestParameters: DeleteConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsBrokerAccountGet().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['mode'] != null) {
-            queryParameters['mode'] = requestParameters['mode'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/connection-accounts/{id}/broker-account`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
-     * Get the broker account
-     */
-    async connectionAccountsBrokerAccountGetRaw(requestParameters: ConnectionAccountsBrokerAccountGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerAccount>> {
-        const requestOptions = await this.connectionAccountsBrokerAccountGetRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => BrokerAccountFromJSON(jsonValue));
-    }
-
-    /**
-     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
-     * Get the broker account
-     */
-    async connectionAccountsBrokerAccountGet(requestParameters: ConnectionAccountsBrokerAccountGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerAccount> {
-        const response = await this.connectionAccountsBrokerAccountGetRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for connectionAccountsDelete without sending the request
-     */
-    async connectionAccountsDeleteRequestOpts(requestParameters: ConnectionAccountsDeleteRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsDelete().'
+                'Required parameter "id" was null or undefined when calling deleteConnectionAccount().'
             );
         }
 
@@ -843,8 +779,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Deletes the connection account, and with it the connection record behind it. Send `mode` (paper or live) as a query parameter only for an id of a legacy connection that has both. An account with an entry lock cannot be deleted. This cannot be undone. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete a connection account
      */
-    async connectionAccountsDeleteRaw(requestParameters: ConnectionAccountsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteOutcome>> {
-        const requestOptions = await this.connectionAccountsDeleteRequestOpts(requestParameters);
+    async deleteConnectionAccountRaw(requestParameters: DeleteConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteOutcome>> {
+        const requestOptions = await this.deleteConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsDeleteOutcomeFromJSON(jsonValue));
@@ -854,19 +790,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Deletes the connection account, and with it the connection record behind it. Send `mode` (paper or live) as a query parameter only for an id of a legacy connection that has both. An account with an entry lock cannot be deleted. This cannot be undone. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete a connection account
      */
-    async connectionAccountsDelete(requestParameters: ConnectionAccountsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteOutcome> {
-        const response = await this.connectionAccountsDeleteRaw(requestParameters, initOverrides);
+    async deleteConnectionAccount(requestParameters: DeleteConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteOutcome> {
+        const response = await this.deleteConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsDeleteMany without sending the request
+     * Creates request options for deleteConnectionAccounts without sending the request
      */
-    async connectionAccountsDeleteManyRequestOpts(requestParameters: ConnectionAccountsDeleteManyRequest): Promise<runtime.RequestOpts> {
+    async deleteConnectionAccountsRequestOpts(requestParameters: DeleteConnectionAccountsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['connectionAccountsInput'] == null) {
             throw new runtime.RequiredError(
                 'connectionAccountsInput',
-                'Required parameter "connectionAccountsInput" was null or undefined when calling connectionAccountsDeleteMany().'
+                'Required parameter "connectionAccountsInput" was null or undefined when calling deleteConnectionAccounts().'
             );
         }
 
@@ -913,8 +849,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Deletes up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found`; if any has an entry lock, none is deleted; when none is on the account the call is a 404. The answer lists the ids deleted in `succeeded` and the ids that are not on the account in `not_found`. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete several connection accounts
      */
-    async connectionAccountsDeleteManyRaw(requestParameters: ConnectionAccountsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteManyOutcome>> {
-        const requestOptions = await this.connectionAccountsDeleteManyRequestOpts(requestParameters);
+    async deleteConnectionAccountsRaw(requestParameters: DeleteConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDeleteManyOutcome>> {
+        const requestOptions = await this.deleteConnectionAccountsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsDeleteManyOutcomeFromJSON(jsonValue));
@@ -924,19 +860,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Deletes up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found`; if any has an entry lock, none is deleted; when none is on the account the call is a 404. The answer lists the ids deleted in `succeeded` and the ids that are not on the account in `not_found`. Deleting one mode of an account whose connection record still holds both modes (a legacy record) deletes the whole record, so the account of the other mode goes too, so it needs the trading write scope of every mode the record holds. It needs `write:config` and the trading write scope (`write:trading:paper`, `write:trading:live`) of each side it would stop, as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete several connection accounts
      */
-    async connectionAccountsDeleteMany(requestParameters: ConnectionAccountsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteManyOutcome> {
-        const response = await this.connectionAccountsDeleteManyRaw(requestParameters, initOverrides);
+    async deleteConnectionAccounts(requestParameters: DeleteConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDeleteManyOutcome> {
+        const response = await this.deleteConnectionAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsDisable without sending the request
+     * Creates request options for disableConnectionAccount without sending the request
      */
-    async connectionAccountsDisableRequestOpts(requestParameters: ConnectionAccountsDisableRequest): Promise<runtime.RequestOpts> {
+    async disableConnectionAccountRequestOpts(requestParameters: DisableConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsDisable().'
+                'Required parameter "id" was null or undefined when calling disableConnectionAccount().'
             );
         }
 
@@ -984,8 +920,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns the account off for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs `write:config` and the trading write scope of its mode (`write:trading:paper` or `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable a connection account
      */
-    async connectionAccountsDisableRaw(requestParameters: ConnectionAccountsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableOutcome>> {
-        const requestOptions = await this.connectionAccountsDisableRequestOpts(requestParameters);
+    async disableConnectionAccountRaw(requestParameters: DisableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableOutcome>> {
+        const requestOptions = await this.disableConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsDisableOutcomeFromJSON(jsonValue));
@@ -995,19 +931,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns the account off for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs `write:config` and the trading write scope of its mode (`write:trading:paper` or `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable a connection account
      */
-    async connectionAccountsDisable(requestParameters: ConnectionAccountsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableOutcome> {
-        const response = await this.connectionAccountsDisableRaw(requestParameters, initOverrides);
+    async disableConnectionAccount(requestParameters: DisableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableOutcome> {
+        const response = await this.disableConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsDisableMany without sending the request
+     * Creates request options for disableConnectionAccounts without sending the request
      */
-    async connectionAccountsDisableManyRequestOpts(requestParameters: ConnectionAccountsDisableManyRequest): Promise<runtime.RequestOpts> {
+    async disableConnectionAccountsRequestOpts(requestParameters: DisableConnectionAccountsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['connectionAccountsInput'] == null) {
             throw new runtime.RequiredError(
                 'connectionAccountsInput',
-                'Required parameter "connectionAccountsInput" was null or undefined when calling connectionAccountsDisableMany().'
+                'Required parameter "connectionAccountsInput" was null or undefined when calling disableConnectionAccounts().'
             );
         }
 
@@ -1054,8 +990,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns off up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result. Needs `write:config` and the trading write scope of each mode the accounts are in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable several connection accounts
      */
-    async connectionAccountsDisableManyRaw(requestParameters: ConnectionAccountsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableManyOutcome>> {
-        const requestOptions = await this.connectionAccountsDisableManyRequestOpts(requestParameters);
+    async disableConnectionAccountsRaw(requestParameters: DisableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsDisableManyOutcome>> {
+        const requestOptions = await this.disableConnectionAccountsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsDisableManyOutcomeFromJSON(jsonValue));
@@ -1065,19 +1001,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns off up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result. Needs `write:config` and the trading write scope of each mode the accounts are in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable several connection accounts
      */
-    async connectionAccountsDisableMany(requestParameters: ConnectionAccountsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableManyOutcome> {
-        const response = await this.connectionAccountsDisableManyRaw(requestParameters, initOverrides);
+    async disableConnectionAccounts(requestParameters: DisableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsDisableManyOutcome> {
+        const response = await this.disableConnectionAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsEnable without sending the request
+     * Creates request options for enableConnectionAccount without sending the request
      */
-    async connectionAccountsEnableRequestOpts(requestParameters: ConnectionAccountsEnableRequest): Promise<runtime.RequestOpts> {
+    async enableConnectionAccountRequestOpts(requestParameters: EnableConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsEnable().'
+                'Required parameter "id" was null or undefined when calling enableConnectionAccount().'
             );
         }
 
@@ -1125,8 +1061,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns the account on for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both; otherwise it is the one the connection trades in. Needs the write scope of that mode, and the account\'s plan must allow another enabled broker account.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable a connection account
      */
-    async connectionAccountsEnableRaw(requestParameters: ConnectionAccountsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableOutcome>> {
-        const requestOptions = await this.connectionAccountsEnableRequestOpts(requestParameters);
+    async enableConnectionAccountRaw(requestParameters: EnableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableOutcome>> {
+        const requestOptions = await this.enableConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsEnableOutcomeFromJSON(jsonValue));
@@ -1136,19 +1072,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns the account on for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both; otherwise it is the one the connection trades in. Needs the write scope of that mode, and the account\'s plan must allow another enabled broker account.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable a connection account
      */
-    async connectionAccountsEnable(requestParameters: ConnectionAccountsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableOutcome> {
-        const response = await this.connectionAccountsEnableRaw(requestParameters, initOverrides);
+    async enableConnectionAccount(requestParameters: EnableConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableOutcome> {
+        const response = await this.enableConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsEnableMany without sending the request
+     * Creates request options for enableConnectionAccounts without sending the request
      */
-    async connectionAccountsEnableManyRequestOpts(requestParameters: ConnectionAccountsEnableManyRequest): Promise<runtime.RequestOpts> {
+    async enableConnectionAccountsRequestOpts(requestParameters: EnableConnectionAccountsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['connectionAccountsInput'] == null) {
             throw new runtime.RequiredError(
                 'connectionAccountsInput',
-                'Required parameter "connectionAccountsInput" was null or undefined when calling connectionAccountsEnableMany().'
+                'Required parameter "connectionAccountsInput" was null or undefined when calling enableConnectionAccounts().'
             );
         }
 
@@ -1195,8 +1131,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns on up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the write scope of each mode they switch on. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable several connection accounts
      */
-    async connectionAccountsEnableManyRaw(requestParameters: ConnectionAccountsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableManyOutcome>> {
-        const requestOptions = await this.connectionAccountsEnableManyRequestOpts(requestParameters);
+    async enableConnectionAccountsRaw(requestParameters: EnableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsEnableManyOutcome>> {
+        const requestOptions = await this.enableConnectionAccountsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsEnableManyOutcomeFromJSON(jsonValue));
@@ -1206,19 +1142,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Turns on up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the write scope of each mode they switch on. The accounts that are not on the account are listed in `not_found` and the others are changed; when none is on the account the call is a 404. Each account is named by its `id` and `mode` in the result.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable several connection accounts
      */
-    async connectionAccountsEnableMany(requestParameters: ConnectionAccountsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableManyOutcome> {
-        const response = await this.connectionAccountsEnableManyRaw(requestParameters, initOverrides);
+    async enableConnectionAccounts(requestParameters: EnableConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsEnableManyOutcome> {
+        const response = await this.enableConnectionAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsGet without sending the request
+     * Creates request options for getConnectionAccount without sending the request
      */
-    async connectionAccountsGetRequestOpts(requestParameters: ConnectionAccountsGetRequest): Promise<runtime.RequestOpts> {
+    async getConnectionAccountRequestOpts(requestParameters: GetConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsGet().'
+                'Required parameter "id" was null or undefined when calling getConnectionAccount().'
             );
         }
 
@@ -1259,8 +1195,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * One broker account of the account, enabled or not. Send `mode` (paper or live) only for an id of a legacy connection that has both.  Needs the `read:trading` scope.
      * Get a connection account
      */
-    async connectionAccountsGetRaw(requestParameters: ConnectionAccountsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccount>> {
-        const requestOptions = await this.connectionAccountsGetRequestOpts(requestParameters);
+    async getConnectionAccountRaw(requestParameters: GetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccount>> {
+        const requestOptions = await this.getConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountFromJSON(jsonValue));
@@ -1270,15 +1206,79 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * One broker account of the account, enabled or not. Send `mode` (paper or live) only for an id of a legacy connection that has both.  Needs the `read:trading` scope.
      * Get a connection account
      */
-    async connectionAccountsGet(requestParameters: ConnectionAccountsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccount> {
-        const response = await this.connectionAccountsGetRaw(requestParameters, initOverrides);
+    async getConnectionAccount(requestParameters: GetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccount> {
+        const response = await this.getConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsList without sending the request
+     * Creates request options for getConnectionAccountBrokerAccount without sending the request
      */
-    async connectionAccountsListRequestOpts(requestParameters: ConnectionAccountsListRequest): Promise<runtime.RequestOpts> {
+    async getConnectionAccountBrokerAccountRequestOpts(requestParameters: GetConnectionAccountBrokerAccountRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling getConnectionAccountBrokerAccount().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['mode'] != null) {
+            queryParameters['mode'] = requestParameters['mode'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/connection-accounts/{id}/broker-account`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
+     * Get the broker account
+     */
+    async getConnectionAccountBrokerAccountRaw(requestParameters: GetConnectionAccountBrokerAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerAccount>> {
+        const requestOptions = await this.getConnectionAccountBrokerAccountRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => BrokerAccountFromJSON(jsonValue));
+    }
+
+    /**
+     * The broker\'s own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Every amount is a decimal string in US dollars. A figure the broker does not report is null, never a zero that reads as an empty account: `cash` for a broker that does not report cash, `buying_power` for one that does not report buying power. A broker that reports neither is a 422.  Needs the `read:trading` scope.
+     * Get the broker account
+     */
+    async getConnectionAccountBrokerAccount(requestParameters: GetConnectionAccountBrokerAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerAccount> {
+        const response = await this.getConnectionAccountBrokerAccountRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for listConnectionAccounts without sending the request
+     */
+    async listConnectionAccountsRequestOpts(requestParameters: ListConnectionAccountsRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['connectionId'] != null) {
@@ -1335,8 +1335,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * The broker accounts of the account you can select for trading, enabled or not. An account is addressed by its `id` and a `mode` (`connection_id` is the connection, the broker login, it belongs to): a legacy connection that trades both a paper and a live account is two accounts with the same `id` and different `mode`. Narrow them with `connection_id`, `mode`, `name` and `broker` (a slug from `GET /v1/brokers`) (the filters are applied before the page is cut, so a page holds exactly `limit` accounts until the last). No credential or token of a connection is ever part of an account.  Needs the `read:trading` scope.
      * List connection accounts
      */
-    async connectionAccountsListRaw(requestParameters: ConnectionAccountsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountList>> {
-        const requestOptions = await this.connectionAccountsListRequestOpts(requestParameters);
+    async listConnectionAccountsRaw(requestParameters: ListConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountList>> {
+        const requestOptions = await this.listConnectionAccountsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountListFromJSON(jsonValue));
@@ -1346,19 +1346,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * The broker accounts of the account you can select for trading, enabled or not. An account is addressed by its `id` and a `mode` (`connection_id` is the connection, the broker login, it belongs to): a legacy connection that trades both a paper and a live account is two accounts with the same `id` and different `mode`. Narrow them with `connection_id`, `mode`, `name` and `broker` (a slug from `GET /v1/brokers`) (the filters are applied before the page is cut, so a page holds exactly `limit` accounts until the last). No credential or token of a connection is ever part of an account.  Needs the `read:trading` scope.
      * List connection accounts
      */
-    async connectionAccountsList(requestParameters: ConnectionAccountsListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountList> {
-        const response = await this.connectionAccountsListRaw(requestParameters, initOverrides);
+    async listConnectionAccounts(requestParameters: ListConnectionAccountsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountList> {
+        const response = await this.listConnectionAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsLock without sending the request
+     * Creates request options for lockConnectionAccount without sending the request
      */
-    async connectionAccountsLockRequestOpts(requestParameters: ConnectionAccountsLockRequest): Promise<runtime.RequestOpts> {
+    async lockConnectionAccountRequestOpts(requestParameters: LockConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsLock().'
+                'Required parameter "id" was null or undefined when calling lockConnectionAccount().'
             );
         }
 
@@ -1406,8 +1406,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Sets an entry lock on one connection account until the time the lock ends. The id is the id of the account as `GET /v1/connection-accounts` shows it: the id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account and leaves its siblings open (the answer says so). No mode is needed. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * Lock the entries of a connection account
      */
-    async connectionAccountsLockRaw(requestParameters: ConnectionAccountsLockRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockOutcome>> {
-        const requestOptions = await this.connectionAccountsLockRequestOpts(requestParameters);
+    async lockConnectionAccountRaw(requestParameters: LockConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockOutcome>> {
+        const requestOptions = await this.lockConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsLockOutcomeFromJSON(jsonValue));
@@ -1417,19 +1417,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Sets an entry lock on one connection account until the time the lock ends. The id is the id of the account as `GET /v1/connection-accounts` shows it: the id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account and leaves its siblings open (the answer says so). No mode is needed. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * Lock the entries of a connection account
      */
-    async connectionAccountsLock(requestParameters: ConnectionAccountsLockRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockOutcome> {
-        const response = await this.connectionAccountsLockRaw(requestParameters, initOverrides);
+    async lockConnectionAccount(requestParameters: LockConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockOutcome> {
+        const response = await this.lockConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsLockMany without sending the request
+     * Creates request options for lockConnectionAccounts without sending the request
      */
-    async connectionAccountsLockManyRequestOpts(requestParameters: ConnectionAccountsLockManyRequest): Promise<runtime.RequestOpts> {
+    async lockConnectionAccountsRequestOpts(requestParameters: LockConnectionAccountsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['lockConnectionsInput'] == null) {
             throw new runtime.RequiredError(
                 'lockConnectionsInput',
-                'Required parameter "lockConnectionsInput" was null or undefined when calling connectionAccountsLockMany().'
+                'Required parameter "lockConnectionsInput" was null or undefined when calling lockConnectionAccounts().'
             );
         }
 
@@ -1476,8 +1476,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Sets an entry lock on up to 100 connection accounts until the time the lock ends. An id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * Lock the entries of several connection accounts
      */
-    async connectionAccountsLockManyRaw(requestParameters: ConnectionAccountsLockManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockManyOutcome>> {
-        const requestOptions = await this.connectionAccountsLockManyRequestOpts(requestParameters);
+    async lockConnectionAccountsRaw(requestParameters: LockConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsLockManyOutcome>> {
+        const requestOptions = await this.lockConnectionAccountsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsLockManyOutcomeFromJSON(jsonValue));
@@ -1487,26 +1487,26 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Sets an entry lock on up to 100 connection accounts until the time the lock ends. An id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection accounts trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * Lock the entries of several connection accounts
      */
-    async connectionAccountsLockMany(requestParameters: ConnectionAccountsLockManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockManyOutcome> {
-        const response = await this.connectionAccountsLockManyRaw(requestParameters, initOverrides);
+    async lockConnectionAccounts(requestParameters: LockConnectionAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsLockManyOutcome> {
+        const response = await this.lockConnectionAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsReset without sending the request
+     * Creates request options for resetConnectionAccount without sending the request
      */
-    async connectionAccountsResetRequestOpts(requestParameters: ConnectionAccountsResetRequest): Promise<runtime.RequestOpts> {
+    async resetConnectionAccountRequestOpts(requestParameters: ResetConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsReset().'
+                'Required parameter "id" was null or undefined when calling resetConnectionAccount().'
             );
         }
 
         if (requestParameters['resetConnectionAccountInput'] == null) {
             throw new runtime.RequiredError(
                 'resetConnectionAccountInput',
-                'Required parameter "resetConnectionAccountInput" was null or undefined when calling connectionAccountsReset().'
+                'Required parameter "resetConnectionAccountInput" was null or undefined when calling resetConnectionAccount().'
             );
         }
 
@@ -1554,8 +1554,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Resets the balance of a TradersPost paper account to `reset_amount`, and with `reset_positions` and `reset_orders` also deletes its open positions and its order history. **It cannot be undone.** Only a TradersPost paper account can be reset: the account of any other broker is a 422 `not_traderspost_paper`. With `dry_run=true` it shows what would be reset, with the amount the account is worth now as `suggested_reset_amount`, and changes nothing. It needs the `write:config` scope, because it changes a paper account and never reaches a broker.  Needs the `write:config` scope.
      * Reset a TradersPost paper account
      */
-    async connectionAccountsResetRaw(requestParameters: ConnectionAccountsResetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsResetOutcome>> {
-        const requestOptions = await this.connectionAccountsResetRequestOpts(requestParameters);
+    async resetConnectionAccountRaw(requestParameters: ResetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionAccountsResetOutcome>> {
+        const requestOptions = await this.resetConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionAccountsResetOutcomeFromJSON(jsonValue));
@@ -1565,19 +1565,19 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Resets the balance of a TradersPost paper account to `reset_amount`, and with `reset_positions` and `reset_orders` also deletes its open positions and its order history. **It cannot be undone.** Only a TradersPost paper account can be reset: the account of any other broker is a 422 `not_traderspost_paper`. With `dry_run=true` it shows what would be reset, with the amount the account is worth now as `suggested_reset_amount`, and changes nothing. It needs the `write:config` scope, because it changes a paper account and never reaches a broker.  Needs the `write:config` scope.
      * Reset a TradersPost paper account
      */
-    async connectionAccountsReset(requestParameters: ConnectionAccountsResetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsResetOutcome> {
-        const response = await this.connectionAccountsResetRaw(requestParameters, initOverrides);
+    async resetConnectionAccount(requestParameters: ResetConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionAccountsResetOutcome> {
+        const response = await this.resetConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for connectionAccountsVerify without sending the request
+     * Creates request options for verifyConnectionAccount without sending the request
      */
-    async connectionAccountsVerifyRequestOpts(requestParameters: ConnectionAccountsVerifyRequest): Promise<runtime.RequestOpts> {
+    async verifyConnectionAccountRequestOpts(requestParameters: VerifyConnectionAccountRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling connectionAccountsVerify().'
+                'Required parameter "id" was null or undefined when calling verifyConnectionAccount().'
             );
         }
 
@@ -1622,8 +1622,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Checks the account: the saved health of its connection, and, unless `probe=false`, what opening a session at the broker and reading the account finds (which counts against the broker read rate limit). A broker that cannot be reached is a finding, not an error: `probe.reachable` is false and `probe.error` says why, with secrets filtered out. `permissions.account` is what the broker said about the account (the account number is masked) and is null when the broker was not probed or could not be reached; `permissions.connection_asset_classes` is what the connection saved for the mode. `next_steps` are codes: `reconnect`, `resolve_trading_block` and `check_buying_power`.  Needs the `read:trading` scope.
      * Verify a connection account
      */
-    async connectionAccountsVerifyRaw(requestParameters: ConnectionAccountsVerifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionVerification>> {
-        const requestOptions = await this.connectionAccountsVerifyRequestOpts(requestParameters);
+    async verifyConnectionAccountRaw(requestParameters: VerifyConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConnectionVerification>> {
+        const requestOptions = await this.verifyConnectionAccountRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ConnectionVerificationFromJSON(jsonValue));
@@ -1633,8 +1633,8 @@ export class ConnectionAccountsApi extends runtime.BaseAPI implements Connection
      * Checks the account: the saved health of its connection, and, unless `probe=false`, what opening a session at the broker and reading the account finds (which counts against the broker read rate limit). A broker that cannot be reached is a finding, not an error: `probe.reachable` is false and `probe.error` says why, with secrets filtered out. `permissions.account` is what the broker said about the account (the account number is masked) and is null when the broker was not probed or could not be reached; `permissions.connection_asset_classes` is what the connection saved for the mode. `next_steps` are codes: `reconnect`, `resolve_trading_block` and `check_buying_power`.  Needs the `read:trading` scope.
      * Verify a connection account
      */
-    async connectionAccountsVerify(requestParameters: ConnectionAccountsVerifyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionVerification> {
-        const response = await this.connectionAccountsVerifyRaw(requestParameters, initOverrides);
+    async verifyConnectionAccount(requestParameters: VerifyConnectionAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectionVerification> {
+        const response = await this.verifyConnectionAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

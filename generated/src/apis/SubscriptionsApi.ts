@@ -119,7 +119,25 @@ import {
     UpdateSubscriptionInputToJSON,
 } from '../models/UpdateSubscriptionInput';
 
-export interface SubscriptionsCreateRequest {
+export interface CheckSubscriptionLiveReadinessRequest {
+    /**
+     * The id of the subscription.
+     */
+    id: string;
+    /**
+     * 
+     */
+    checkLiveReadinessInput?: CheckLiveReadinessInput;
+}
+
+export interface CheckSubscriptionTickerRolloverRequest {
+    /**
+     * Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
+     */
+    subscriptionId?: string;
+}
+
+export interface CreateSubscriptionRequest {
     /**
      * 
      */
@@ -134,7 +152,7 @@ export interface SubscriptionsCreateRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsDeleteRequest {
+export interface DeleteSubscriptionRequest {
     /**
      * The id of the subscription.
      */
@@ -149,7 +167,7 @@ export interface SubscriptionsDeleteRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsDeleteManyRequest {
+export interface DeleteSubscriptionsRequest {
     /**
      * 
      */
@@ -164,7 +182,7 @@ export interface SubscriptionsDeleteManyRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsDisableRequest {
+export interface DisableSubscriptionRequest {
     /**
      * The id of the subscription.
      */
@@ -179,7 +197,7 @@ export interface SubscriptionsDisableRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsDisableManyRequest {
+export interface DisableSubscriptionsRequest {
     /**
      * 
      */
@@ -194,7 +212,7 @@ export interface SubscriptionsDisableManyRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsEnableRequest {
+export interface EnableSubscriptionRequest {
     /**
      * The id of the subscription.
      */
@@ -209,7 +227,7 @@ export interface SubscriptionsEnableRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsEnableManyRequest {
+export interface EnableSubscriptionsRequest {
     /**
      * 
      */
@@ -224,14 +242,14 @@ export interface SubscriptionsEnableManyRequest {
     dryRun?: boolean;
 }
 
-export interface SubscriptionsGetRequest {
+export interface GetSubscriptionRequest {
     /**
      * The id of the subscription.
      */
     id: string;
 }
 
-export interface SubscriptionsListRequest {
+export interface ListSubscriptionsRequest {
     /**
      * Only subscriptions whose name contains this, whatever the case.
      */
@@ -286,25 +304,7 @@ export interface SubscriptionsListRequest {
     cursor?: string;
 }
 
-export interface SubscriptionsLiveReadinessCheckRequest {
-    /**
-     * The id of the subscription.
-     */
-    id: string;
-    /**
-     * 
-     */
-    checkLiveReadinessInput?: CheckLiveReadinessInput;
-}
-
-export interface SubscriptionsTickerRolloverCheckRequest {
-    /**
-     * Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
-     */
-    subscriptionId?: string;
-}
-
-export interface SubscriptionsUpdateRequest {
+export interface UpdateSubscriptionRequest {
     /**
      * The id of the subscription.
      */
@@ -331,14 +331,64 @@ export interface SubscriptionsUpdateRequest {
  */
 export interface SubscriptionsApiInterface {
     /**
-     * Creates request options for subscriptionsCreate without sending the request
+     * Creates request options for checkSubscriptionLiveReadiness without sending the request
+     * @param {string} id The id of the subscription.
+     * @param {CheckLiveReadinessInput} [checkLiveReadinessInput] 
+     * @throws {RequiredError}
+     * @memberof SubscriptionsApiInterface
+     */
+    checkSubscriptionLiveReadinessRequestOpts(requestParameters: CheckSubscriptionLiveReadinessRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
+     * @summary Check a subscription before it goes live
+     * @param {string} id The id of the subscription.
+     * @param {CheckLiveReadinessInput} [checkLiveReadinessInput] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof SubscriptionsApiInterface
+     */
+    checkSubscriptionLiveReadinessRaw(requestParameters: CheckSubscriptionLiveReadinessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LiveReadiness>>;
+
+    /**
+     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
+     * Check a subscription before it goes live
+     */
+    checkSubscriptionLiveReadiness(requestParameters: CheckSubscriptionLiveReadinessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LiveReadiness>;
+
+    /**
+     * Creates request options for checkSubscriptionTickerRollover without sending the request
+     * @param {string} [subscriptionId] Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
+     * @throws {RequiredError}
+     * @memberof SubscriptionsApiInterface
+     */
+    checkSubscriptionTickerRolloverRequestOpts(requestParameters: CheckSubscriptionTickerRolloverRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
+     * @summary Check the futures contracts of the subscriptions
+     * @param {string} [subscriptionId] Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof SubscriptionsApiInterface
+     */
+    checkSubscriptionTickerRolloverRaw(requestParameters: CheckSubscriptionTickerRolloverRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerRolloverCheck>>;
+
+    /**
+     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
+     * Check the futures contracts of the subscriptions
+     */
+    checkSubscriptionTickerRollover(requestParameters: CheckSubscriptionTickerRolloverRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerRolloverCheck>;
+
+    /**
+     * Creates request options for createSubscription without sending the request
      * @param {CreateSubscriptionInput} createSubscriptionInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsCreateRequestOpts(requestParameters: SubscriptionsCreateRequest): Promise<runtime.RequestOpts>;
+    createSubscriptionRequestOpts(requestParameters: CreateSubscriptionRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Connects a strategy to a broker account: one of your own, or one of another account that you may subscribe to (list those with `GET /v1/strategies?owned=false`: the owner made it subscribable, and it is public, unlisted (reached by its id) or shared with you). Any other strategy is `strategy_unavailable`. Another account\'s strategy needs a broker that allows subscribing to other accounts\' strategies, and the subscription is still yours: its settings, the broker account it trades through and whether it is on are yours to change, and it is turned off if the owner removes your access or stops sharing the strategy. A live subscription also needs the write:trading:live scope, and a paper subscription that submits its own orders the write:trading:paper scope. Send `enabled` as false to create it disabled. With `dry_run=true` nothing is saved and the answer is not the subscription: it is `would_create`, with the strategy_id, connection_account_id, mode and enabled as read, the settings as sent in `fields`, and `dropped_exit_legs`; there is no id and no trade_configuration. When the broker cannot attach the strategy\'s exit orders to entry orders the subscription is created without them and `dropped_exit_legs` says which. There is no check against a duplicate: a create that runs twice makes two subscriptions, and each signal then trades twice. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the subscriptions first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -350,23 +400,23 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsCreateRaw(requestParameters: SubscriptionsCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsCreatePreviewed>>;
+    createSubscriptionRaw(requestParameters: CreateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsCreatePreviewed>>;
 
     /**
      * Connects a strategy to a broker account: one of your own, or one of another account that you may subscribe to (list those with `GET /v1/strategies?owned=false`: the owner made it subscribable, and it is public, unlisted (reached by its id) or shared with you). Any other strategy is `strategy_unavailable`. Another account\'s strategy needs a broker that allows subscribing to other accounts\' strategies, and the subscription is still yours: its settings, the broker account it trades through and whether it is on are yours to change, and it is turned off if the owner removes your access or stops sharing the strategy. A live subscription also needs the write:trading:live scope, and a paper subscription that submits its own orders the write:trading:paper scope. Send `enabled` as false to create it disabled. With `dry_run=true` nothing is saved and the answer is not the subscription: it is `would_create`, with the strategy_id, connection_account_id, mode and enabled as read, the settings as sent in `fields`, and `dropped_exit_legs`; there is no id and no trade_configuration. When the broker cannot attach the strategy\'s exit orders to entry orders the subscription is created without them and `dropped_exit_legs` says which. There is no check against a duplicate: a create that runs twice makes two subscriptions, and each signal then trades twice. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the subscriptions first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Create a subscription
      */
-    subscriptionsCreate(requestParameters: SubscriptionsCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsCreatePreviewed>;
+    createSubscription(requestParameters: CreateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsCreatePreviewed>;
 
     /**
-     * Creates request options for subscriptionsDelete without sending the request
+     * Creates request options for deleteSubscription without sending the request
      * @param {string} id The id of the subscription.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDeleteRequestOpts(requestParameters: SubscriptionsDeleteRequest): Promise<runtime.RequestOpts>;
+    deleteSubscriptionRequestOpts(requestParameters: DeleteSubscriptionRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Deletes the subscription. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -378,23 +428,23 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDeleteRaw(requestParameters: SubscriptionsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteOutcome>>;
+    deleteSubscriptionRaw(requestParameters: DeleteSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteOutcome>>;
 
     /**
      * Deletes the subscription. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete a subscription
      */
-    subscriptionsDelete(requestParameters: SubscriptionsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteOutcome>;
+    deleteSubscription(requestParameters: DeleteSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteOutcome>;
 
     /**
-     * Creates request options for subscriptionsDeleteMany without sending the request
+     * Creates request options for deleteSubscriptions without sending the request
      * @param {IdsInput} idsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDeleteManyRequestOpts(requestParameters: SubscriptionsDeleteManyRequest): Promise<runtime.RequestOpts>;
+    deleteSubscriptionsRequestOpts(requestParameters: DeleteSubscriptionsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Deletes up to 100 subscriptions. This cannot be undone. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -406,23 +456,23 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDeleteManyRaw(requestParameters: SubscriptionsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteManyOutcome>>;
+    deleteSubscriptionsRaw(requestParameters: DeleteSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteManyOutcome>>;
 
     /**
      * Deletes up to 100 subscriptions. This cannot be undone. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete several subscriptions
      */
-    subscriptionsDeleteMany(requestParameters: SubscriptionsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteManyOutcome>;
+    deleteSubscriptions(requestParameters: DeleteSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteManyOutcome>;
 
     /**
-     * Creates request options for subscriptionsDisable without sending the request
+     * Creates request options for disableSubscription without sending the request
      * @param {string} id The id of the subscription.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDisableRequestOpts(requestParameters: SubscriptionsDisableRequest): Promise<runtime.RequestOpts>;
+    disableSubscriptionRequestOpts(requestParameters: DisableSubscriptionRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns the subscription off. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -434,23 +484,23 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDisableRaw(requestParameters: SubscriptionsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableOutcome>>;
+    disableSubscriptionRaw(requestParameters: DisableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableOutcome>>;
 
     /**
      * Turns the subscription off. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable a subscription
      */
-    subscriptionsDisable(requestParameters: SubscriptionsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableOutcome>;
+    disableSubscription(requestParameters: DisableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableOutcome>;
 
     /**
-     * Creates request options for subscriptionsDisableMany without sending the request
+     * Creates request options for disableSubscriptions without sending the request
      * @param {IdsInput} idsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDisableManyRequestOpts(requestParameters: SubscriptionsDisableManyRequest): Promise<runtime.RequestOpts>;
+    disableSubscriptionsRequestOpts(requestParameters: DisableSubscriptionsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns up to 100 subscriptions off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -462,23 +512,23 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsDisableManyRaw(requestParameters: SubscriptionsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableManyOutcome>>;
+    disableSubscriptionsRaw(requestParameters: DisableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableManyOutcome>>;
 
     /**
      * Turns up to 100 subscriptions off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable several subscriptions
      */
-    subscriptionsDisableMany(requestParameters: SubscriptionsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableManyOutcome>;
+    disableSubscriptions(requestParameters: DisableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableManyOutcome>;
 
     /**
-     * Creates request options for subscriptionsEnable without sending the request
+     * Creates request options for enableSubscription without sending the request
      * @param {string} id The id of the subscription.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsEnableRequestOpts(requestParameters: SubscriptionsEnableRequest): Promise<runtime.RequestOpts>;
+    enableSubscriptionRequestOpts(requestParameters: EnableSubscriptionRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns the subscription on. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -490,23 +540,23 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsEnableRaw(requestParameters: SubscriptionsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableOutcome>>;
+    enableSubscriptionRaw(requestParameters: EnableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableOutcome>>;
 
     /**
      * Turns the subscription on. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable a subscription
      */
-    subscriptionsEnable(requestParameters: SubscriptionsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableOutcome>;
+    enableSubscription(requestParameters: EnableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableOutcome>;
 
     /**
-     * Creates request options for subscriptionsEnableMany without sending the request
+     * Creates request options for enableSubscriptions without sending the request
      * @param {IdsInput} idsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsEnableManyRequestOpts(requestParameters: SubscriptionsEnableManyRequest): Promise<runtime.RequestOpts>;
+    enableSubscriptionsRequestOpts(requestParameters: EnableSubscriptionsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Turns up to 100 subscriptions on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -518,21 +568,21 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsEnableManyRaw(requestParameters: SubscriptionsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableManyOutcome>>;
+    enableSubscriptionsRaw(requestParameters: EnableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableManyOutcome>>;
 
     /**
      * Turns up to 100 subscriptions on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable several subscriptions
      */
-    subscriptionsEnableMany(requestParameters: SubscriptionsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableManyOutcome>;
+    enableSubscriptions(requestParameters: EnableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableManyOutcome>;
 
     /**
-     * Creates request options for subscriptionsGet without sending the request
+     * Creates request options for getSubscription without sending the request
      * @param {string} id The id of the subscription.
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsGetRequestOpts(requestParameters: SubscriptionsGetRequest): Promise<runtime.RequestOpts>;
+    getSubscriptionRequestOpts(requestParameters: GetSubscriptionRequest): Promise<runtime.RequestOpts>;
 
     /**
      * One subscription of the account. It is not found when it, its strategy or its connection is deleted.  Needs the `read:trading` scope.
@@ -542,16 +592,16 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsGetRaw(requestParameters: SubscriptionsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Subscription>>;
+    getSubscriptionRaw(requestParameters: GetSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Subscription>>;
 
     /**
      * One subscription of the account. It is not found when it, its strategy or its connection is deleted.  Needs the `read:trading` scope.
      * Get a subscription
      */
-    subscriptionsGet(requestParameters: SubscriptionsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Subscription>;
+    getSubscription(requestParameters: GetSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Subscription>;
 
     /**
-     * Creates request options for subscriptionsList without sending the request
+     * Creates request options for listSubscriptions without sending the request
      * @param {string} [name] Only subscriptions whose name contains this, whatever the case.
      * @param {string} [connectionAccountId] Only the subscriptions that trade on this connection account.
      * @param {TradingMode} [mode] Only the subscriptions that trade in this mode: &#x60;paper&#x60; or &#x60;live&#x60;. With &#x60;connection_account_id&#x60; it picks the side of a connection that holds both; alone it keeps the subscriptions that trade in that mode.
@@ -568,7 +618,7 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsListRequestOpts(requestParameters: SubscriptionsListRequest): Promise<runtime.RequestOpts>;
+    listSubscriptionsRequestOpts(requestParameters: ListSubscriptionsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The subscriptions of the account: a strategy connected to a broker account, with the settings its orders are placed by. Narrow them with `name`, `connection_account_id`, `mode` (`paper` or `live`, with or without an account), `strategy_id`, `symbol`, `owned` (default true: the subscriptions to your own strategies; false lists the ones to strategies of other accounts), `asset_class`, `allow_any_ticker` and `enabled`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each subscription (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); an id that is not on the account is a 404.  Needs the `read:trading` scope.
@@ -590,66 +640,16 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsListRaw(requestParameters: SubscriptionsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionList>>;
+    listSubscriptionsRaw(requestParameters: ListSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionList>>;
 
     /**
      * The subscriptions of the account: a strategy connected to a broker account, with the settings its orders are placed by. Narrow them with `name`, `connection_account_id`, `mode` (`paper` or `live`, with or without an account), `strategy_id`, `symbol`, `owned` (default true: the subscriptions to your own strategies; false lists the ones to strategies of other accounts), `asset_class`, `allow_any_ticker` and `enabled`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each subscription (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); an id that is not on the account is a 404.  Needs the `read:trading` scope.
      * List subscriptions
      */
-    subscriptionsList(requestParameters: SubscriptionsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionList>;
+    listSubscriptions(requestParameters: ListSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionList>;
 
     /**
-     * Creates request options for subscriptionsLiveReadinessCheck without sending the request
-     * @param {string} id The id of the subscription.
-     * @param {CheckLiveReadinessInput} [checkLiveReadinessInput] 
-     * @throws {RequiredError}
-     * @memberof SubscriptionsApiInterface
-     */
-    subscriptionsLiveReadinessCheckRequestOpts(requestParameters: SubscriptionsLiveReadinessCheckRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
-     * @summary Check a subscription before it goes live
-     * @param {string} id The id of the subscription.
-     * @param {CheckLiveReadinessInput} [checkLiveReadinessInput] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof SubscriptionsApiInterface
-     */
-    subscriptionsLiveReadinessCheckRaw(requestParameters: SubscriptionsLiveReadinessCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LiveReadiness>>;
-
-    /**
-     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
-     * Check a subscription before it goes live
-     */
-    subscriptionsLiveReadinessCheck(requestParameters: SubscriptionsLiveReadinessCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LiveReadiness>;
-
-    /**
-     * Creates request options for subscriptionsTickerRolloverCheck without sending the request
-     * @param {string} [subscriptionId] Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
-     * @throws {RequiredError}
-     * @memberof SubscriptionsApiInterface
-     */
-    subscriptionsTickerRolloverCheckRequestOpts(requestParameters: SubscriptionsTickerRolloverCheckRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
-     * @summary Check the futures contracts of the subscriptions
-     * @param {string} [subscriptionId] Only the tickers of this subscription. Left out, the tickers of every subscription of the account.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof SubscriptionsApiInterface
-     */
-    subscriptionsTickerRolloverCheckRaw(requestParameters: SubscriptionsTickerRolloverCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerRolloverCheck>>;
-
-    /**
-     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
-     * Check the futures contracts of the subscriptions
-     */
-    subscriptionsTickerRolloverCheck(requestParameters: SubscriptionsTickerRolloverCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerRolloverCheck>;
-
-    /**
-     * Creates request options for subscriptionsUpdate without sending the request
+     * Creates request options for updateSubscription without sending the request
      * @param {string} id The id of the subscription.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
@@ -657,7 +657,7 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsUpdateRequestOpts(requestParameters: SubscriptionsUpdateRequest): Promise<runtime.RequestOpts>;
+    updateSubscriptionRequestOpts(requestParameters: UpdateSubscriptionRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Changing how orders are placed on a subscription that submits its own orders, switching `auto_submit` on, and moving it to another connection or mode need the write scope of the mode involved: write:trading:live for live, write:trading:paper for paper. With `dry_run=true` it changes nothing and answers the subscription as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -670,13 +670,13 @@ export interface SubscriptionsApiInterface {
      * @throws {RequiredError}
      * @memberof SubscriptionsApiInterface
      */
-    subscriptionsUpdateRaw(requestParameters: SubscriptionsUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsUpdateOutcome>>;
+    updateSubscriptionRaw(requestParameters: UpdateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsUpdateOutcome>>;
 
     /**
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Changing how orders are placed on a subscription that submits its own orders, switching `auto_submit` on, and moving it to another connection or mode need the write scope of the mode involved: write:trading:live for live, write:trading:paper for paper. With `dry_run=true` it changes nothing and answers the subscription as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a subscription
      */
-    subscriptionsUpdate(requestParameters: SubscriptionsUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsUpdateOutcome>;
+    updateSubscription(requestParameters: UpdateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsUpdateOutcome>;
 
 }
 
@@ -686,13 +686,132 @@ export interface SubscriptionsApiInterface {
 export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsApiInterface {
 
     /**
-     * Creates request options for subscriptionsCreate without sending the request
+     * Creates request options for checkSubscriptionLiveReadiness without sending the request
      */
-    async subscriptionsCreateRequestOpts(requestParameters: SubscriptionsCreateRequest): Promise<runtime.RequestOpts> {
+    async checkSubscriptionLiveReadinessRequestOpts(requestParameters: CheckSubscriptionLiveReadinessRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling checkSubscriptionLiveReadiness().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/subscriptions/{id}/live-readiness`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: CheckLiveReadinessInputToJSON(requestParameters['checkLiveReadinessInput']),
+        };
+    }
+
+    /**
+     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
+     * Check a subscription before it goes live
+     */
+    async checkSubscriptionLiveReadinessRaw(requestParameters: CheckSubscriptionLiveReadinessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LiveReadiness>> {
+        const requestOptions = await this.checkSubscriptionLiveReadinessRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => LiveReadinessFromJSON(jsonValue));
+    }
+
+    /**
+     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
+     * Check a subscription before it goes live
+     */
+    async checkSubscriptionLiveReadiness(requestParameters: CheckSubscriptionLiveReadinessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LiveReadiness> {
+        const response = await this.checkSubscriptionLiveReadinessRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for checkSubscriptionTickerRollover without sending the request
+     */
+    async checkSubscriptionTickerRolloverRequestOpts(requestParameters: CheckSubscriptionTickerRolloverRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters['subscriptionId'] != null) {
+            queryParameters['subscription_id'] = requestParameters['subscriptionId'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/subscriptions/ticker-rollover`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
+     * Check the futures contracts of the subscriptions
+     */
+    async checkSubscriptionTickerRolloverRaw(requestParameters: CheckSubscriptionTickerRolloverRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerRolloverCheck>> {
+        const requestOptions = await this.checkSubscriptionTickerRolloverRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TickerRolloverCheckFromJSON(jsonValue));
+    }
+
+    /**
+     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
+     * Check the futures contracts of the subscriptions
+     */
+    async checkSubscriptionTickerRollover(requestParameters: CheckSubscriptionTickerRolloverRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerRolloverCheck> {
+        const response = await this.checkSubscriptionTickerRolloverRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for createSubscription without sending the request
+     */
+    async createSubscriptionRequestOpts(requestParameters: CreateSubscriptionRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['createSubscriptionInput'] == null) {
             throw new runtime.RequiredError(
                 'createSubscriptionInput',
-                'Required parameter "createSubscriptionInput" was null or undefined when calling subscriptionsCreate().'
+                'Required parameter "createSubscriptionInput" was null or undefined when calling createSubscription().'
             );
         }
 
@@ -739,8 +858,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Connects a strategy to a broker account: one of your own, or one of another account that you may subscribe to (list those with `GET /v1/strategies?owned=false`: the owner made it subscribable, and it is public, unlisted (reached by its id) or shared with you). Any other strategy is `strategy_unavailable`. Another account\'s strategy needs a broker that allows subscribing to other accounts\' strategies, and the subscription is still yours: its settings, the broker account it trades through and whether it is on are yours to change, and it is turned off if the owner removes your access or stops sharing the strategy. A live subscription also needs the write:trading:live scope, and a paper subscription that submits its own orders the write:trading:paper scope. Send `enabled` as false to create it disabled. With `dry_run=true` nothing is saved and the answer is not the subscription: it is `would_create`, with the strategy_id, connection_account_id, mode and enabled as read, the settings as sent in `fields`, and `dropped_exit_legs`; there is no id and no trade_configuration. When the broker cannot attach the strategy\'s exit orders to entry orders the subscription is created without them and `dropped_exit_legs` says which. There is no check against a duplicate: a create that runs twice makes two subscriptions, and each signal then trades twice. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the subscriptions first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Create a subscription
      */
-    async subscriptionsCreateRaw(requestParameters: SubscriptionsCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsCreatePreviewed>> {
-        const requestOptions = await this.subscriptionsCreateRequestOpts(requestParameters);
+    async createSubscriptionRaw(requestParameters: CreateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsCreatePreviewed>> {
+        const requestOptions = await this.createSubscriptionRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsCreatePreviewedFromJSON(jsonValue));
@@ -750,19 +869,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Connects a strategy to a broker account: one of your own, or one of another account that you may subscribe to (list those with `GET /v1/strategies?owned=false`: the owner made it subscribable, and it is public, unlisted (reached by its id) or shared with you). Any other strategy is `strategy_unavailable`. Another account\'s strategy needs a broker that allows subscribing to other accounts\' strategies, and the subscription is still yours: its settings, the broker account it trades through and whether it is on are yours to change, and it is turned off if the owner removes your access or stops sharing the strategy. A live subscription also needs the write:trading:live scope, and a paper subscription that submits its own orders the write:trading:paper scope. Send `enabled` as false to create it disabled. With `dry_run=true` nothing is saved and the answer is not the subscription: it is `would_create`, with the strategy_id, connection_account_id, mode and enabled as read, the settings as sent in `fields`, and `dropped_exit_legs`; there is no id and no trade_configuration. When the broker cannot attach the strategy\'s exit orders to entry orders the subscription is created without them and `dropped_exit_legs` says which. There is no check against a duplicate: a create that runs twice makes two subscriptions, and each signal then trades twice. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the subscriptions first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Create a subscription
      */
-    async subscriptionsCreate(requestParameters: SubscriptionsCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsCreatePreviewed> {
-        const response = await this.subscriptionsCreateRaw(requestParameters, initOverrides);
+    async createSubscription(requestParameters: CreateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsCreatePreviewed> {
+        const response = await this.createSubscriptionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsDelete without sending the request
+     * Creates request options for deleteSubscription without sending the request
      */
-    async subscriptionsDeleteRequestOpts(requestParameters: SubscriptionsDeleteRequest): Promise<runtime.RequestOpts> {
+    async deleteSubscriptionRequestOpts(requestParameters: DeleteSubscriptionRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling subscriptionsDelete().'
+                'Required parameter "id" was null or undefined when calling deleteSubscription().'
             );
         }
 
@@ -807,8 +926,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Deletes the subscription. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete a subscription
      */
-    async subscriptionsDeleteRaw(requestParameters: SubscriptionsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteOutcome>> {
-        const requestOptions = await this.subscriptionsDeleteRequestOpts(requestParameters);
+    async deleteSubscriptionRaw(requestParameters: DeleteSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteOutcome>> {
+        const requestOptions = await this.deleteSubscriptionRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsDeleteOutcomeFromJSON(jsonValue));
@@ -818,19 +937,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Deletes the subscription. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete a subscription
      */
-    async subscriptionsDelete(requestParameters: SubscriptionsDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteOutcome> {
-        const response = await this.subscriptionsDeleteRaw(requestParameters, initOverrides);
+    async deleteSubscription(requestParameters: DeleteSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteOutcome> {
+        const response = await this.deleteSubscriptionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsDeleteMany without sending the request
+     * Creates request options for deleteSubscriptions without sending the request
      */
-    async subscriptionsDeleteManyRequestOpts(requestParameters: SubscriptionsDeleteManyRequest): Promise<runtime.RequestOpts> {
+    async deleteSubscriptionsRequestOpts(requestParameters: DeleteSubscriptionsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['idsInput'] == null) {
             throw new runtime.RequiredError(
                 'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling subscriptionsDeleteMany().'
+                'Required parameter "idsInput" was null or undefined when calling deleteSubscriptions().'
             );
         }
 
@@ -877,8 +996,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Deletes up to 100 subscriptions. This cannot be undone. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete several subscriptions
      */
-    async subscriptionsDeleteManyRaw(requestParameters: SubscriptionsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteManyOutcome>> {
-        const requestOptions = await this.subscriptionsDeleteManyRequestOpts(requestParameters);
+    async deleteSubscriptionsRaw(requestParameters: DeleteSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDeleteManyOutcome>> {
+        const requestOptions = await this.deleteSubscriptionsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsDeleteManyOutcomeFromJSON(jsonValue));
@@ -888,19 +1007,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Deletes up to 100 subscriptions. This cannot be undone. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Delete several subscriptions
      */
-    async subscriptionsDeleteMany(requestParameters: SubscriptionsDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteManyOutcome> {
-        const response = await this.subscriptionsDeleteManyRaw(requestParameters, initOverrides);
+    async deleteSubscriptions(requestParameters: DeleteSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDeleteManyOutcome> {
+        const response = await this.deleteSubscriptionsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsDisable without sending the request
+     * Creates request options for disableSubscription without sending the request
      */
-    async subscriptionsDisableRequestOpts(requestParameters: SubscriptionsDisableRequest): Promise<runtime.RequestOpts> {
+    async disableSubscriptionRequestOpts(requestParameters: DisableSubscriptionRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling subscriptionsDisable().'
+                'Required parameter "id" was null or undefined when calling disableSubscription().'
             );
         }
 
@@ -945,8 +1064,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns the subscription off. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable a subscription
      */
-    async subscriptionsDisableRaw(requestParameters: SubscriptionsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableOutcome>> {
-        const requestOptions = await this.subscriptionsDisableRequestOpts(requestParameters);
+    async disableSubscriptionRaw(requestParameters: DisableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableOutcome>> {
+        const requestOptions = await this.disableSubscriptionRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsDisableOutcomeFromJSON(jsonValue));
@@ -956,19 +1075,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns the subscription off. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable a subscription
      */
-    async subscriptionsDisable(requestParameters: SubscriptionsDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableOutcome> {
-        const response = await this.subscriptionsDisableRaw(requestParameters, initOverrides);
+    async disableSubscription(requestParameters: DisableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableOutcome> {
+        const response = await this.disableSubscriptionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsDisableMany without sending the request
+     * Creates request options for disableSubscriptions without sending the request
      */
-    async subscriptionsDisableManyRequestOpts(requestParameters: SubscriptionsDisableManyRequest): Promise<runtime.RequestOpts> {
+    async disableSubscriptionsRequestOpts(requestParameters: DisableSubscriptionsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['idsInput'] == null) {
             throw new runtime.RequiredError(
                 'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling subscriptionsDisableMany().'
+                'Required parameter "idsInput" was null or undefined when calling disableSubscriptions().'
             );
         }
 
@@ -1015,8 +1134,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns up to 100 subscriptions off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable several subscriptions
      */
-    async subscriptionsDisableManyRaw(requestParameters: SubscriptionsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableManyOutcome>> {
-        const requestOptions = await this.subscriptionsDisableManyRequestOpts(requestParameters);
+    async disableSubscriptionsRaw(requestParameters: DisableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsDisableManyOutcome>> {
+        const requestOptions = await this.disableSubscriptionsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsDisableManyOutcomeFromJSON(jsonValue));
@@ -1026,19 +1145,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns up to 100 subscriptions off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Disable several subscriptions
      */
-    async subscriptionsDisableMany(requestParameters: SubscriptionsDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableManyOutcome> {
-        const response = await this.subscriptionsDisableManyRaw(requestParameters, initOverrides);
+    async disableSubscriptions(requestParameters: DisableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsDisableManyOutcome> {
+        const response = await this.disableSubscriptionsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsEnable without sending the request
+     * Creates request options for enableSubscription without sending the request
      */
-    async subscriptionsEnableRequestOpts(requestParameters: SubscriptionsEnableRequest): Promise<runtime.RequestOpts> {
+    async enableSubscriptionRequestOpts(requestParameters: EnableSubscriptionRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling subscriptionsEnable().'
+                'Required parameter "id" was null or undefined when calling enableSubscription().'
             );
         }
 
@@ -1083,8 +1202,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns the subscription on. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable a subscription
      */
-    async subscriptionsEnableRaw(requestParameters: SubscriptionsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableOutcome>> {
-        const requestOptions = await this.subscriptionsEnableRequestOpts(requestParameters);
+    async enableSubscriptionRaw(requestParameters: EnableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableOutcome>> {
+        const requestOptions = await this.enableSubscriptionRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsEnableOutcomeFromJSON(jsonValue));
@@ -1094,19 +1213,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns the subscription on. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable a subscription
      */
-    async subscriptionsEnable(requestParameters: SubscriptionsEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableOutcome> {
-        const response = await this.subscriptionsEnableRaw(requestParameters, initOverrides);
+    async enableSubscription(requestParameters: EnableSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableOutcome> {
+        const response = await this.enableSubscriptionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsEnableMany without sending the request
+     * Creates request options for enableSubscriptions without sending the request
      */
-    async subscriptionsEnableManyRequestOpts(requestParameters: SubscriptionsEnableManyRequest): Promise<runtime.RequestOpts> {
+    async enableSubscriptionsRequestOpts(requestParameters: EnableSubscriptionsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['idsInput'] == null) {
             throw new runtime.RequiredError(
                 'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling subscriptionsEnableMany().'
+                'Required parameter "idsInput" was null or undefined when calling enableSubscriptions().'
             );
         }
 
@@ -1153,8 +1272,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns up to 100 subscriptions on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable several subscriptions
      */
-    async subscriptionsEnableManyRaw(requestParameters: SubscriptionsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableManyOutcome>> {
-        const requestOptions = await this.subscriptionsEnableManyRequestOpts(requestParameters);
+    async enableSubscriptionsRaw(requestParameters: EnableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsEnableManyOutcome>> {
+        const requestOptions = await this.enableSubscriptionsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsEnableManyOutcomeFromJSON(jsonValue));
@@ -1164,19 +1283,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Turns up to 100 subscriptions on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Enable several subscriptions
      */
-    async subscriptionsEnableMany(requestParameters: SubscriptionsEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableManyOutcome> {
-        const response = await this.subscriptionsEnableManyRaw(requestParameters, initOverrides);
+    async enableSubscriptions(requestParameters: EnableSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsEnableManyOutcome> {
+        const response = await this.enableSubscriptionsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsGet without sending the request
+     * Creates request options for getSubscription without sending the request
      */
-    async subscriptionsGetRequestOpts(requestParameters: SubscriptionsGetRequest): Promise<runtime.RequestOpts> {
+    async getSubscriptionRequestOpts(requestParameters: GetSubscriptionRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling subscriptionsGet().'
+                'Required parameter "id" was null or undefined when calling getSubscription().'
             );
         }
 
@@ -1213,8 +1332,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * One subscription of the account. It is not found when it, its strategy or its connection is deleted.  Needs the `read:trading` scope.
      * Get a subscription
      */
-    async subscriptionsGetRaw(requestParameters: SubscriptionsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Subscription>> {
-        const requestOptions = await this.subscriptionsGetRequestOpts(requestParameters);
+    async getSubscriptionRaw(requestParameters: GetSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Subscription>> {
+        const requestOptions = await this.getSubscriptionRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionFromJSON(jsonValue));
@@ -1224,15 +1343,15 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * One subscription of the account. It is not found when it, its strategy or its connection is deleted.  Needs the `read:trading` scope.
      * Get a subscription
      */
-    async subscriptionsGet(requestParameters: SubscriptionsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Subscription> {
-        const response = await this.subscriptionsGetRaw(requestParameters, initOverrides);
+    async getSubscription(requestParameters: GetSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Subscription> {
+        const response = await this.getSubscriptionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsList without sending the request
+     * Creates request options for listSubscriptions without sending the request
      */
-    async subscriptionsListRequestOpts(requestParameters: SubscriptionsListRequest): Promise<runtime.RequestOpts> {
+    async listSubscriptionsRequestOpts(requestParameters: ListSubscriptionsRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['name'] != null) {
@@ -1317,8 +1436,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * The subscriptions of the account: a strategy connected to a broker account, with the settings its orders are placed by. Narrow them with `name`, `connection_account_id`, `mode` (`paper` or `live`, with or without an account), `strategy_id`, `symbol`, `owned` (default true: the subscriptions to your own strategies; false lists the ones to strategies of other accounts), `asset_class`, `allow_any_ticker` and `enabled`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each subscription (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); an id that is not on the account is a 404.  Needs the `read:trading` scope.
      * List subscriptions
      */
-    async subscriptionsListRaw(requestParameters: SubscriptionsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionList>> {
-        const requestOptions = await this.subscriptionsListRequestOpts(requestParameters);
+    async listSubscriptionsRaw(requestParameters: ListSubscriptionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionList>> {
+        const requestOptions = await this.listSubscriptionsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionListFromJSON(jsonValue));
@@ -1328,138 +1447,19 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * The subscriptions of the account: a strategy connected to a broker account, with the settings its orders are placed by. Narrow them with `name`, `connection_account_id`, `mode` (`paper` or `live`, with or without an account), `strategy_id`, `symbol`, `owned` (default true: the subscriptions to your own strategies; false lists the ones to strategies of other accounts), `asset_class`, `allow_any_ticker` and `enabled`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each subscription (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); an id that is not on the account is a 404.  Needs the `read:trading` scope.
      * List subscriptions
      */
-    async subscriptionsList(requestParameters: SubscriptionsListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionList> {
-        const response = await this.subscriptionsListRaw(requestParameters, initOverrides);
+    async listSubscriptions(requestParameters: ListSubscriptionsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionList> {
+        const response = await this.listSubscriptionsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for subscriptionsLiveReadinessCheck without sending the request
+     * Creates request options for updateSubscription without sending the request
      */
-    async subscriptionsLiveReadinessCheckRequestOpts(requestParameters: SubscriptionsLiveReadinessCheckRequest): Promise<runtime.RequestOpts> {
+    async updateSubscriptionRequestOpts(requestParameters: UpdateSubscriptionRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling subscriptionsLiveReadinessCheck().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/subscriptions/{id}/live-readiness`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: CheckLiveReadinessInputToJSON(requestParameters['checkLiveReadinessInput']),
-        };
-    }
-
-    /**
-     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
-     * Check a subscription before it goes live
-     */
-    async subscriptionsLiveReadinessCheckRaw(requestParameters: SubscriptionsLiveReadinessCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LiveReadiness>> {
-        const requestOptions = await this.subscriptionsLiveReadinessCheckRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => LiveReadinessFromJSON(jsonValue));
-    }
-
-    /**
-     * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. `ready` is false when anything is in `blockers`, a disabled subscription included, and `next` lists what to do about the findings. Once nothing else blocks it, the live broker account is read too: whether it may trade the asset class, and its buying power (`live_account`); a call counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account, for the connection account it checks. No order is planned. `connection_id` defaults to the connection the subscription has now. It takes no Idempotency-Key.  Needs the `read:trading` scope.
-     * Check a subscription before it goes live
-     */
-    async subscriptionsLiveReadinessCheck(requestParameters: SubscriptionsLiveReadinessCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LiveReadiness> {
-        const response = await this.subscriptionsLiveReadinessCheckRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for subscriptionsTickerRolloverCheck without sending the request
-     */
-    async subscriptionsTickerRolloverCheckRequestOpts(requestParameters: SubscriptionsTickerRolloverCheckRequest): Promise<runtime.RequestOpts> {
-        const queryParameters: any = {};
-
-        if (requestParameters['subscriptionId'] != null) {
-            queryParameters['subscription_id'] = requestParameters['subscriptionId'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/subscriptions/ticker-rollover`;
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
-     * Check the futures contracts of the subscriptions
-     */
-    async subscriptionsTickerRolloverCheckRaw(requestParameters: SubscriptionsTickerRolloverCheckRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TickerRolloverCheck>> {
-        const requestOptions = await this.subscriptionsTickerRolloverCheckRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => TickerRolloverCheckFromJSON(jsonValue));
-    }
-
-    /**
-     * Compares the futures contracts the subscriptions trade to the platform\'s front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Send `subscription_id` to check one subscription, left out it checks every subscription of the account.  Needs the `read:trading` scope.
-     * Check the futures contracts of the subscriptions
-     */
-    async subscriptionsTickerRolloverCheck(requestParameters: SubscriptionsTickerRolloverCheckRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TickerRolloverCheck> {
-        const response = await this.subscriptionsTickerRolloverCheckRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for subscriptionsUpdate without sending the request
-     */
-    async subscriptionsUpdateRequestOpts(requestParameters: SubscriptionsUpdateRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling subscriptionsUpdate().'
+                'Required parameter "id" was null or undefined when calling updateSubscription().'
             );
         }
 
@@ -1507,8 +1507,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Changing how orders are placed on a subscription that submits its own orders, switching `auto_submit` on, and moving it to another connection or mode need the write scope of the mode involved: write:trading:live for live, write:trading:paper for paper. With `dry_run=true` it changes nothing and answers the subscription as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a subscription
      */
-    async subscriptionsUpdateRaw(requestParameters: SubscriptionsUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsUpdateOutcome>> {
-        const requestOptions = await this.subscriptionsUpdateRequestOpts(requestParameters);
+    async updateSubscriptionRaw(requestParameters: UpdateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SubscriptionsUpdateOutcome>> {
+        const requestOptions = await this.updateSubscriptionRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SubscriptionsUpdateOutcomeFromJSON(jsonValue));
@@ -1518,8 +1518,8 @@ export class SubscriptionsApi extends runtime.BaseAPI implements SubscriptionsAp
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Changing how orders are placed on a subscription that submits its own orders, switching `auto_submit` on, and moving it to another connection or mode need the write scope of the mode involved: write:trading:live for live, write:trading:paper for paper. With `dry_run=true` it changes nothing and answers the subscription as it would be after the change (the same object the write answers) and `changed`, the members whose value would change, including ones that were not sent.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a subscription
      */
-    async subscriptionsUpdate(requestParameters: SubscriptionsUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsUpdateOutcome> {
-        const response = await this.subscriptionsUpdateRaw(requestParameters, initOverrides);
+    async updateSubscription(requestParameters: UpdateSubscriptionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SubscriptionsUpdateOutcome> {
+        const response = await this.updateSubscriptionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

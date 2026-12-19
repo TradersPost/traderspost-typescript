@@ -39,7 +39,14 @@ import {
     ProblemToJSON,
 } from '../models/Problem';
 
-export interface BrokersCapabilitiesGetRequest {
+export interface GetBrokerRequest {
+    /**
+     * The id of the broker.
+     */
+    id: string;
+}
+
+export interface GetBrokerCapabilitiesRequest {
     /**
      * The id of the broker.
      */
@@ -50,14 +57,7 @@ export interface BrokersCapabilitiesGetRequest {
     assetClass?: AssetClass;
 }
 
-export interface BrokersGetRequest {
-    /**
-     * The id of the broker.
-     */
-    id: string;
-}
-
-export interface BrokersListRequest {
+export interface ListBrokersRequest {
     /**
      * How many items one page holds.
      */
@@ -76,13 +76,37 @@ export interface BrokersListRequest {
  */
 export interface BrokersApiInterface {
     /**
-     * Creates request options for brokersCapabilitiesGet without sending the request
+     * Creates request options for getBroker without sending the request
+     * @param {string} id The id of the broker.
+     * @throws {RequiredError}
+     * @memberof BrokersApiInterface
+     */
+    getBrokerRequestOpts(requestParameters: GetBrokerRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
+     * @summary Get a broker
+     * @param {string} id The id of the broker.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof BrokersApiInterface
+     */
+    getBrokerRaw(requestParameters: GetBrokerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Broker>>;
+
+    /**
+     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
+     * Get a broker
+     */
+    getBroker(requestParameters: GetBrokerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Broker>;
+
+    /**
+     * Creates request options for getBrokerCapabilities without sending the request
      * @param {string} id The id of the broker.
      * @param {AssetClass} [assetClass] Narrow the capabilities (order types, time in force, order classes, bracket orders, trailing stops and trailing stop legs, extended hours, quotes, shorting, fractional quantity) to one asset class: us_equity, futures, option, index_options, crypto, crypto_futures, forex. Left out, the capabilities of the broker as a whole.
      * @throws {RequiredError}
      * @memberof BrokersApiInterface
      */
-    brokersCapabilitiesGetRequestOpts(requestParameters: BrokersCapabilitiesGetRequest): Promise<runtime.RequestOpts>;
+    getBrokerCapabilitiesRequestOpts(requestParameters: GetBrokerCapabilitiesRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The order types, time in force values, order classes, bracket and trailing stop support, extended hours, options, index options and futures support, shorting, fractional quantity and quotes of a broker that can be connected to the account (`{id}` is its `id` or its `slug`), so an order can be built to fit it. Send `asset_class` to narrow them to one asset class. A new order through the API is sent as simple, bracket or oto, whatever else `order_classes` lists.  Needs the `read:account` scope.
@@ -93,46 +117,22 @@ export interface BrokersApiInterface {
      * @throws {RequiredError}
      * @memberof BrokersApiInterface
      */
-    brokersCapabilitiesGetRaw(requestParameters: BrokersCapabilitiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerCapabilities>>;
+    getBrokerCapabilitiesRaw(requestParameters: GetBrokerCapabilitiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerCapabilities>>;
 
     /**
      * The order types, time in force values, order classes, bracket and trailing stop support, extended hours, options, index options and futures support, shorting, fractional quantity and quotes of a broker that can be connected to the account (`{id}` is its `id` or its `slug`), so an order can be built to fit it. Send `asset_class` to narrow them to one asset class. A new order through the API is sent as simple, bracket or oto, whatever else `order_classes` lists.  Needs the `read:account` scope.
      * Get what a broker supports
      */
-    brokersCapabilitiesGet(requestParameters: BrokersCapabilitiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerCapabilities>;
+    getBrokerCapabilities(requestParameters: GetBrokerCapabilitiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerCapabilities>;
 
     /**
-     * Creates request options for brokersGet without sending the request
-     * @param {string} id The id of the broker.
-     * @throws {RequiredError}
-     * @memberof BrokersApiInterface
-     */
-    brokersGetRequestOpts(requestParameters: BrokersGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
-     * @summary Get a broker
-     * @param {string} id The id of the broker.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof BrokersApiInterface
-     */
-    brokersGetRaw(requestParameters: BrokersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Broker>>;
-
-    /**
-     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
-     * Get a broker
-     */
-    brokersGet(requestParameters: BrokersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Broker>;
-
-    /**
-     * Creates request options for brokersList without sending the request
+     * Creates request options for listBrokers without sending the request
      * @param {number} [limit] How many items one page holds.
      * @param {string} [cursor] The cursor a previous page returned as &#x60;next_cursor&#x60;.
      * @throws {RequiredError}
      * @memberof BrokersApiInterface
      */
-    brokersListRequestOpts(requestParameters: BrokersListRequest): Promise<runtime.RequestOpts>;
+    listBrokersRequestOpts(requestParameters: ListBrokersRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The brokers and prop firms the account can connect, most popular first (by the number of connections to each, then by id), with the modes, platforms and asset classes of each. See `GET /v1/brokers/{id}/capabilities` for what a broker supports when it places orders.  Needs the `read:account` scope.
@@ -143,13 +143,13 @@ export interface BrokersApiInterface {
      * @throws {RequiredError}
      * @memberof BrokersApiInterface
      */
-    brokersListRaw(requestParameters: BrokersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerList>>;
+    listBrokersRaw(requestParameters: ListBrokersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerList>>;
 
     /**
      * The brokers and prop firms the account can connect, most popular first (by the number of connections to each, then by id), with the modes, platforms and asset classes of each. See `GET /v1/brokers/{id}/capabilities` for what a broker supports when it places orders.  Needs the `read:account` scope.
      * List brokers
      */
-    brokersList(requestParameters: BrokersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerList>;
+    listBrokers(requestParameters: ListBrokersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerList>;
 
 }
 
@@ -159,13 +159,73 @@ export interface BrokersApiInterface {
 export class BrokersApi extends runtime.BaseAPI implements BrokersApiInterface {
 
     /**
-     * Creates request options for brokersCapabilitiesGet without sending the request
+     * Creates request options for getBroker without sending the request
      */
-    async brokersCapabilitiesGetRequestOpts(requestParameters: BrokersCapabilitiesGetRequest): Promise<runtime.RequestOpts> {
+    async getBrokerRequestOpts(requestParameters: GetBrokerRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling brokersCapabilitiesGet().'
+                'Required parameter "id" was null or undefined when calling getBroker().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:account"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/brokers/{id}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
+     * Get a broker
+     */
+    async getBrokerRaw(requestParameters: GetBrokerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Broker>> {
+        const requestOptions = await this.getBrokerRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => BrokerFromJSON(jsonValue));
+    }
+
+    /**
+     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
+     * Get a broker
+     */
+    async getBroker(requestParameters: GetBrokerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Broker> {
+        const response = await this.getBrokerRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getBrokerCapabilities without sending the request
+     */
+    async getBrokerCapabilitiesRequestOpts(requestParameters: GetBrokerCapabilitiesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling getBrokerCapabilities().'
             );
         }
 
@@ -206,8 +266,8 @@ export class BrokersApi extends runtime.BaseAPI implements BrokersApiInterface {
      * The order types, time in force values, order classes, bracket and trailing stop support, extended hours, options, index options and futures support, shorting, fractional quantity and quotes of a broker that can be connected to the account (`{id}` is its `id` or its `slug`), so an order can be built to fit it. Send `asset_class` to narrow them to one asset class. A new order through the API is sent as simple, bracket or oto, whatever else `order_classes` lists.  Needs the `read:account` scope.
      * Get what a broker supports
      */
-    async brokersCapabilitiesGetRaw(requestParameters: BrokersCapabilitiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerCapabilities>> {
-        const requestOptions = await this.brokersCapabilitiesGetRequestOpts(requestParameters);
+    async getBrokerCapabilitiesRaw(requestParameters: GetBrokerCapabilitiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerCapabilities>> {
+        const requestOptions = await this.getBrokerCapabilitiesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => BrokerCapabilitiesFromJSON(jsonValue));
@@ -217,75 +277,15 @@ export class BrokersApi extends runtime.BaseAPI implements BrokersApiInterface {
      * The order types, time in force values, order classes, bracket and trailing stop support, extended hours, options, index options and futures support, shorting, fractional quantity and quotes of a broker that can be connected to the account (`{id}` is its `id` or its `slug`), so an order can be built to fit it. Send `asset_class` to narrow them to one asset class. A new order through the API is sent as simple, bracket or oto, whatever else `order_classes` lists.  Needs the `read:account` scope.
      * Get what a broker supports
      */
-    async brokersCapabilitiesGet(requestParameters: BrokersCapabilitiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerCapabilities> {
-        const response = await this.brokersCapabilitiesGetRaw(requestParameters, initOverrides);
+    async getBrokerCapabilities(requestParameters: GetBrokerCapabilitiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerCapabilities> {
+        const response = await this.getBrokerCapabilitiesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for brokersGet without sending the request
+     * Creates request options for listBrokers without sending the request
      */
-    async brokersGetRequestOpts(requestParameters: BrokersGetRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling brokersGet().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:account"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/brokers/{id}`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
-     * Get a broker
-     */
-    async brokersGetRaw(requestParameters: BrokersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Broker>> {
-        const requestOptions = await this.brokersGetRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => BrokerFromJSON(jsonValue));
-    }
-
-    /**
-     * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case.  Needs the `read:account` scope.
-     * Get a broker
-     */
-    async brokersGet(requestParameters: BrokersGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Broker> {
-        const response = await this.brokersGetRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for brokersList without sending the request
-     */
-    async brokersListRequestOpts(requestParameters: BrokersListRequest): Promise<runtime.RequestOpts> {
+    async listBrokersRequestOpts(requestParameters: ListBrokersRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['limit'] != null) {
@@ -326,8 +326,8 @@ export class BrokersApi extends runtime.BaseAPI implements BrokersApiInterface {
      * The brokers and prop firms the account can connect, most popular first (by the number of connections to each, then by id), with the modes, platforms and asset classes of each. See `GET /v1/brokers/{id}/capabilities` for what a broker supports when it places orders.  Needs the `read:account` scope.
      * List brokers
      */
-    async brokersListRaw(requestParameters: BrokersListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerList>> {
-        const requestOptions = await this.brokersListRequestOpts(requestParameters);
+    async listBrokersRaw(requestParameters: ListBrokersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BrokerList>> {
+        const requestOptions = await this.listBrokersRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => BrokerListFromJSON(jsonValue));
@@ -337,8 +337,8 @@ export class BrokersApi extends runtime.BaseAPI implements BrokersApiInterface {
      * The brokers and prop firms the account can connect, most popular first (by the number of connections to each, then by id), with the modes, platforms and asset classes of each. See `GET /v1/brokers/{id}/capabilities` for what a broker supports when it places orders.  Needs the `read:account` scope.
      * List brokers
      */
-    async brokersList(requestParameters: BrokersListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerList> {
-        const response = await this.brokersListRaw(requestParameters, initOverrides);
+    async listBrokers(requestParameters: ListBrokersRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BrokerList> {
+        const response = await this.listBrokersRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

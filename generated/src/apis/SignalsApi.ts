@@ -64,21 +64,21 @@ import {
     TickerAssetClassToJSON,
 } from '../models/TickerAssetClass';
 
-export interface SignalsBuildRequest {
+export interface BuildSignalRequest {
     /**
      * 
      */
     buildSignalInput: BuildSignalInput;
 }
 
-export interface SignalsGetRequest {
+export interface GetSignalRequest {
     /**
      * The id of the signal.
      */
     id: string;
 }
 
-export interface SignalsListRequest {
+export interface ListSignalsRequest {
     /**
      * Only the signals sent to the webhooks of this strategy.
      */
@@ -94,7 +94,7 @@ export interface SignalsListRequest {
     /**
      * Only the signals the webhook answered with this status: `success` or `failed`.
      */
-    status?: SignalsListStatusEnum;
+    status?: ListSignalsStatusEnum;
     /**
      * Only signals of this asset class: us_equity, option, index, index_options, futures, crypto, crypto_futures, forex.
      */
@@ -121,7 +121,7 @@ export interface SignalsListRequest {
     cursor?: string;
 }
 
-export interface SignalsSubmitRequest {
+export interface SubmitSignalRequest {
     /**
      * 
      */
@@ -144,12 +144,12 @@ export interface SignalsSubmitRequest {
  */
 export interface SignalsApiInterface {
     /**
-     * Creates request options for signalsBuild without sending the request
+     * Creates request options for buildSignal without sending the request
      * @param {BuildSignalInput} buildSignalInput 
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsBuildRequestOpts(requestParameters: SignalsBuildRequest): Promise<runtime.RequestOpts>;
+    buildSignalRequestOpts(requestParameters: BuildSignalRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Builds the text to paste into an alert from a signal `payload` (answered as the payload TradersPost reads): with `source` `tradingview` (the default) the dynamic fields are TradingView placeholders, with `generic` it is the literal JSON. It sends nothing and takes no Idempotency-Key. A payload that is not complete or not valid is not refused: the alert is built and the answer says `valid` and lists the mistakes in `errors`, exactly as the dry run of `POST /v1/signals` does. With `dry_run=true` there it also shows what sending would do.  Needs the `read:trading` scope.
@@ -159,21 +159,21 @@ export interface SignalsApiInterface {
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsBuildRaw(requestParameters: SignalsBuildRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalBuild>>;
+    buildSignalRaw(requestParameters: BuildSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalBuild>>;
 
     /**
      * Builds the text to paste into an alert from a signal `payload` (answered as the payload TradersPost reads): with `source` `tradingview` (the default) the dynamic fields are TradingView placeholders, with `generic` it is the literal JSON. It sends nothing and takes no Idempotency-Key. A payload that is not complete or not valid is not refused: the alert is built and the answer says `valid` and lists the mistakes in `errors`, exactly as the dry run of `POST /v1/signals` does. With `dry_run=true` there it also shows what sending would do.  Needs the `read:trading` scope.
      * Build a signal alert
      */
-    signalsBuild(requestParameters: SignalsBuildRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalBuild>;
+    buildSignal(requestParameters: BuildSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalBuild>;
 
     /**
-     * Creates request options for signalsGet without sending the request
+     * Creates request options for getSignal without sending the request
      * @param {string} id The id of the signal.
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsGetRequestOpts(requestParameters: SignalsGetRequest): Promise<runtime.RequestOpts>;
+    getSignalRequestOpts(requestParameters: GetSignalRequest): Promise<runtime.RequestOpts>;
 
     /**
      * One signal a webhook of the account received, with how it was answered. Read the trades it made with `GET /v1/trades` and match `signal_id`.  Needs the `read:trading` scope.
@@ -183,16 +183,16 @@ export interface SignalsApiInterface {
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsGetRaw(requestParameters: SignalsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Signal>>;
+    getSignalRaw(requestParameters: GetSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Signal>>;
 
     /**
      * One signal a webhook of the account received, with how it was answered. Read the trades it made with `GET /v1/trades` and match `signal_id`.  Needs the `read:trading` scope.
      * Get a signal
      */
-    signalsGet(requestParameters: SignalsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Signal>;
+    getSignal(requestParameters: GetSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Signal>;
 
     /**
-     * Creates request options for signalsList without sending the request
+     * Creates request options for listSignals without sending the request
      * @param {string} [strategyId] Only the signals sent to the webhooks of this strategy.
      * @param {string} [webhookId] Only the signals sent to this webhook.
      * @param {string} [symbol] Only the signals for this symbol, looked up as a ticker of the catalog by its name. The symbol is read in the asset class it names (a futures contract, option, crypto or forex pair), else &#x60;asset_class&#x60;, else the default asset class of &#x60;strategy_id&#x60;, else us_equity. A symbol the catalog has no ticker for in that asset class is a 404. A name can exist in several asset classes (ES is a stock and a futures root).
@@ -206,7 +206,7 @@ export interface SignalsApiInterface {
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsListRequestOpts(requestParameters: SignalsListRequest): Promise<runtime.RequestOpts>;
+    listSignalsRequestOpts(requestParameters: ListSignalsRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The signals the webhooks of the account received, newest first, with how each was answered. A signal that was sent to the webhook of a strategy and one that was sent with `POST /v1/signals` are the same thing. Narrow them with `strategy_id`, `webhook_id`, `symbol`, `status` (`success` or `failed`), `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`). The payload is what the alert sent, with any member that looks like a secret hidden; the raw request is never part of it. Each signal also carries who sent it: `ip`, `user_agent` and, when known, `sent_by`.  Needs the `read:trading` scope.
@@ -225,23 +225,23 @@ export interface SignalsApiInterface {
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsListRaw(requestParameters: SignalsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalList>>;
+    listSignalsRaw(requestParameters: ListSignalsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalList>>;
 
     /**
      * The signals the webhooks of the account received, newest first, with how each was answered. A signal that was sent to the webhook of a strategy and one that was sent with `POST /v1/signals` are the same thing. Narrow them with `strategy_id`, `webhook_id`, `symbol`, `status` (`success` or `failed`), `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`). The payload is what the alert sent, with any member that looks like a secret hidden; the raw request is never part of it. Each signal also carries who sent it: `ip`, `user_agent` and, when known, `sent_by`.  Needs the `read:trading` scope.
      * List signals
      */
-    signalsList(requestParameters: SignalsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalList>;
+    listSignals(requestParameters: ListSignalsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalList>;
 
     /**
-     * Creates request options for signalsSubmit without sending the request
+     * Creates request options for submitSignal without sending the request
      * @param {SubmitSignalInput} submitSignalInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsSubmitRequestOpts(requestParameters: SignalsSubmitRequest): Promise<runtime.RequestOpts>;
+    submitSignalRequestOpts(requestParameters: SubmitSignalRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Sends a signal to a strategy of the account, the same as an alert to its webhook. It goes to every enabled subscription of the strategy, paper and live, so the token needs the trading write scope of every side the strategy reaches: `write:trading:live` for a strategy with live subscriptions and `write:trading:paper` for one with paper subscriptions, and `write:trading:paper` at least when it has none. It needs no `write:config`. The signal is logged with the address of the client that sent it (`ip`). The trades it makes come later: read them with `GET /v1/trades` and match `signal_id`. A payload with mistakes is refused with 422 `invalid_payload`, whose `errors` are exactly the `errors` of the dry run (a `code`, a `title` and a `description` for each). A valid payload is always accepted and recorded with 201, even when it makes no trade (no subscription takes the ticker, or the subscriptions are disabled or paused): the `result` has the `signal` and no trades, and the dry run says why in `no_trade_reason`. `verification` is never confirmed here, only a broker confirms. With `dry_run=true` it sends nothing, reserves no key and answers 200 with, as the `preview`, whether TradersPost would accept the payload: `valid`, the `errors` (a code, a title and a description for each mistake), the `payload` as TradersPost reads it and, for a valid payload sent to a strategy, the `plan`: what would be sent, to which sides, and what the signal would do on each subscription of the strategy (the first 50): whether it would be sent by itself, what it does differently than asked (`messages`) or why it gets no trade. No order is planned, and positions and orders at the broker are not read, so a trade the real call rejects because of what the account holds (`position_already_open`) shows no reason in the preview. All of it is the `preview` of the answer. A payload with mistakes is still a 200 with `plan` null. `strategy_id` may be left out of a dry run only, to validate a payload alone (no `plan`); a field that does not fit the schema is a 422 as for the real call. It needs the same scopes as the real call. A broker without quotes needs a price in the signal to be planned (`price_required`).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -253,13 +253,13 @@ export interface SignalsApiInterface {
      * @throws {RequiredError}
      * @memberof SignalsApiInterface
      */
-    signalsSubmitRaw(requestParameters: SignalsSubmitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalsSubmitPreviewed>>;
+    submitSignalRaw(requestParameters: SubmitSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalsSubmitPreviewed>>;
 
     /**
      * Sends a signal to a strategy of the account, the same as an alert to its webhook. It goes to every enabled subscription of the strategy, paper and live, so the token needs the trading write scope of every side the strategy reaches: `write:trading:live` for a strategy with live subscriptions and `write:trading:paper` for one with paper subscriptions, and `write:trading:paper` at least when it has none. It needs no `write:config`. The signal is logged with the address of the client that sent it (`ip`). The trades it makes come later: read them with `GET /v1/trades` and match `signal_id`. A payload with mistakes is refused with 422 `invalid_payload`, whose `errors` are exactly the `errors` of the dry run (a `code`, a `title` and a `description` for each). A valid payload is always accepted and recorded with 201, even when it makes no trade (no subscription takes the ticker, or the subscriptions are disabled or paused): the `result` has the `signal` and no trades, and the dry run says why in `no_trade_reason`. `verification` is never confirmed here, only a broker confirms. With `dry_run=true` it sends nothing, reserves no key and answers 200 with, as the `preview`, whether TradersPost would accept the payload: `valid`, the `errors` (a code, a title and a description for each mistake), the `payload` as TradersPost reads it and, for a valid payload sent to a strategy, the `plan`: what would be sent, to which sides, and what the signal would do on each subscription of the strategy (the first 50): whether it would be sent by itself, what it does differently than asked (`messages`) or why it gets no trade. No order is planned, and positions and orders at the broker are not read, so a trade the real call rejects because of what the account holds (`position_already_open`) shows no reason in the preview. All of it is the `preview` of the answer. A payload with mistakes is still a 200 with `plan` null. `strategy_id` may be left out of a dry run only, to validate a payload alone (no `plan`); a field that does not fit the schema is a 422 as for the real call. It needs the same scopes as the real call. A broker without quotes needs a price in the signal to be planned (`price_required`).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Submit a signal
      */
-    signalsSubmit(requestParameters: SignalsSubmitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalsSubmitPreviewed>;
+    submitSignal(requestParameters: SubmitSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalsSubmitPreviewed>;
 
 }
 
@@ -269,13 +269,13 @@ export interface SignalsApiInterface {
 export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
 
     /**
-     * Creates request options for signalsBuild without sending the request
+     * Creates request options for buildSignal without sending the request
      */
-    async signalsBuildRequestOpts(requestParameters: SignalsBuildRequest): Promise<runtime.RequestOpts> {
+    async buildSignalRequestOpts(requestParameters: BuildSignalRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['buildSignalInput'] == null) {
             throw new runtime.RequiredError(
                 'buildSignalInput',
-                'Required parameter "buildSignalInput" was null or undefined when calling signalsBuild().'
+                'Required parameter "buildSignalInput" was null or undefined when calling buildSignal().'
             );
         }
 
@@ -314,8 +314,8 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * Builds the text to paste into an alert from a signal `payload` (answered as the payload TradersPost reads): with `source` `tradingview` (the default) the dynamic fields are TradingView placeholders, with `generic` it is the literal JSON. It sends nothing and takes no Idempotency-Key. A payload that is not complete or not valid is not refused: the alert is built and the answer says `valid` and lists the mistakes in `errors`, exactly as the dry run of `POST /v1/signals` does. With `dry_run=true` there it also shows what sending would do.  Needs the `read:trading` scope.
      * Build a signal alert
      */
-    async signalsBuildRaw(requestParameters: SignalsBuildRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalBuild>> {
-        const requestOptions = await this.signalsBuildRequestOpts(requestParameters);
+    async buildSignalRaw(requestParameters: BuildSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalBuild>> {
+        const requestOptions = await this.buildSignalRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SignalBuildFromJSON(jsonValue));
@@ -325,19 +325,19 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * Builds the text to paste into an alert from a signal `payload` (answered as the payload TradersPost reads): with `source` `tradingview` (the default) the dynamic fields are TradingView placeholders, with `generic` it is the literal JSON. It sends nothing and takes no Idempotency-Key. A payload that is not complete or not valid is not refused: the alert is built and the answer says `valid` and lists the mistakes in `errors`, exactly as the dry run of `POST /v1/signals` does. With `dry_run=true` there it also shows what sending would do.  Needs the `read:trading` scope.
      * Build a signal alert
      */
-    async signalsBuild(requestParameters: SignalsBuildRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalBuild> {
-        const response = await this.signalsBuildRaw(requestParameters, initOverrides);
+    async buildSignal(requestParameters: BuildSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalBuild> {
+        const response = await this.buildSignalRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for signalsGet without sending the request
+     * Creates request options for getSignal without sending the request
      */
-    async signalsGetRequestOpts(requestParameters: SignalsGetRequest): Promise<runtime.RequestOpts> {
+    async getSignalRequestOpts(requestParameters: GetSignalRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling signalsGet().'
+                'Required parameter "id" was null or undefined when calling getSignal().'
             );
         }
 
@@ -374,8 +374,8 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * One signal a webhook of the account received, with how it was answered. Read the trades it made with `GET /v1/trades` and match `signal_id`.  Needs the `read:trading` scope.
      * Get a signal
      */
-    async signalsGetRaw(requestParameters: SignalsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Signal>> {
-        const requestOptions = await this.signalsGetRequestOpts(requestParameters);
+    async getSignalRaw(requestParameters: GetSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Signal>> {
+        const requestOptions = await this.getSignalRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SignalFromJSON(jsonValue));
@@ -385,15 +385,15 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * One signal a webhook of the account received, with how it was answered. Read the trades it made with `GET /v1/trades` and match `signal_id`.  Needs the `read:trading` scope.
      * Get a signal
      */
-    async signalsGet(requestParameters: SignalsGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Signal> {
-        const response = await this.signalsGetRaw(requestParameters, initOverrides);
+    async getSignal(requestParameters: GetSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Signal> {
+        const response = await this.getSignalRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for signalsList without sending the request
+     * Creates request options for listSignals without sending the request
      */
-    async signalsListRequestOpts(requestParameters: SignalsListRequest): Promise<runtime.RequestOpts> {
+    async listSignalsRequestOpts(requestParameters: ListSignalsRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['strategyId'] != null) {
@@ -466,8 +466,8 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * The signals the webhooks of the account received, newest first, with how each was answered. A signal that was sent to the webhook of a strategy and one that was sent with `POST /v1/signals` are the same thing. Narrow them with `strategy_id`, `webhook_id`, `symbol`, `status` (`success` or `failed`), `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`). The payload is what the alert sent, with any member that looks like a secret hidden; the raw request is never part of it. Each signal also carries who sent it: `ip`, `user_agent` and, when known, `sent_by`.  Needs the `read:trading` scope.
      * List signals
      */
-    async signalsListRaw(requestParameters: SignalsListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalList>> {
-        const requestOptions = await this.signalsListRequestOpts(requestParameters);
+    async listSignalsRaw(requestParameters: ListSignalsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalList>> {
+        const requestOptions = await this.listSignalsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SignalListFromJSON(jsonValue));
@@ -477,19 +477,19 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * The signals the webhooks of the account received, newest first, with how each was answered. A signal that was sent to the webhook of a strategy and one that was sent with `POST /v1/signals` are the same thing. Narrow them with `strategy_id`, `webhook_id`, `symbol`, `status` (`success` or `failed`), `asset_class` and a window of time (`date_range`, with `start` and `end` for `custom`). The payload is what the alert sent, with any member that looks like a secret hidden; the raw request is never part of it. Each signal also carries who sent it: `ip`, `user_agent` and, when known, `sent_by`.  Needs the `read:trading` scope.
      * List signals
      */
-    async signalsList(requestParameters: SignalsListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalList> {
-        const response = await this.signalsListRaw(requestParameters, initOverrides);
+    async listSignals(requestParameters: ListSignalsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalList> {
+        const response = await this.listSignalsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for signalsSubmit without sending the request
+     * Creates request options for submitSignal without sending the request
      */
-    async signalsSubmitRequestOpts(requestParameters: SignalsSubmitRequest): Promise<runtime.RequestOpts> {
+    async submitSignalRequestOpts(requestParameters: SubmitSignalRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['submitSignalInput'] == null) {
             throw new runtime.RequiredError(
                 'submitSignalInput',
-                'Required parameter "submitSignalInput" was null or undefined when calling signalsSubmit().'
+                'Required parameter "submitSignalInput" was null or undefined when calling submitSignal().'
             );
         }
 
@@ -536,8 +536,8 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * Sends a signal to a strategy of the account, the same as an alert to its webhook. It goes to every enabled subscription of the strategy, paper and live, so the token needs the trading write scope of every side the strategy reaches: `write:trading:live` for a strategy with live subscriptions and `write:trading:paper` for one with paper subscriptions, and `write:trading:paper` at least when it has none. It needs no `write:config`. The signal is logged with the address of the client that sent it (`ip`). The trades it makes come later: read them with `GET /v1/trades` and match `signal_id`. A payload with mistakes is refused with 422 `invalid_payload`, whose `errors` are exactly the `errors` of the dry run (a `code`, a `title` and a `description` for each). A valid payload is always accepted and recorded with 201, even when it makes no trade (no subscription takes the ticker, or the subscriptions are disabled or paused): the `result` has the `signal` and no trades, and the dry run says why in `no_trade_reason`. `verification` is never confirmed here, only a broker confirms. With `dry_run=true` it sends nothing, reserves no key and answers 200 with, as the `preview`, whether TradersPost would accept the payload: `valid`, the `errors` (a code, a title and a description for each mistake), the `payload` as TradersPost reads it and, for a valid payload sent to a strategy, the `plan`: what would be sent, to which sides, and what the signal would do on each subscription of the strategy (the first 50): whether it would be sent by itself, what it does differently than asked (`messages`) or why it gets no trade. No order is planned, and positions and orders at the broker are not read, so a trade the real call rejects because of what the account holds (`position_already_open`) shows no reason in the preview. All of it is the `preview` of the answer. A payload with mistakes is still a 200 with `plan` null. `strategy_id` may be left out of a dry run only, to validate a payload alone (no `plan`); a field that does not fit the schema is a 422 as for the real call. It needs the same scopes as the real call. A broker without quotes needs a price in the signal to be planned (`price_required`).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Submit a signal
      */
-    async signalsSubmitRaw(requestParameters: SignalsSubmitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalsSubmitPreviewed>> {
-        const requestOptions = await this.signalsSubmitRequestOpts(requestParameters);
+    async submitSignalRaw(requestParameters: SubmitSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SignalsSubmitPreviewed>> {
+        const requestOptions = await this.submitSignalRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SignalsSubmitPreviewedFromJSON(jsonValue));
@@ -547,8 +547,8 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
      * Sends a signal to a strategy of the account, the same as an alert to its webhook. It goes to every enabled subscription of the strategy, paper and live, so the token needs the trading write scope of every side the strategy reaches: `write:trading:live` for a strategy with live subscriptions and `write:trading:paper` for one with paper subscriptions, and `write:trading:paper` at least when it has none. It needs no `write:config`. The signal is logged with the address of the client that sent it (`ip`). The trades it makes come later: read them with `GET /v1/trades` and match `signal_id`. A payload with mistakes is refused with 422 `invalid_payload`, whose `errors` are exactly the `errors` of the dry run (a `code`, a `title` and a `description` for each). A valid payload is always accepted and recorded with 201, even when it makes no trade (no subscription takes the ticker, or the subscriptions are disabled or paused): the `result` has the `signal` and no trades, and the dry run says why in `no_trade_reason`. `verification` is never confirmed here, only a broker confirms. With `dry_run=true` it sends nothing, reserves no key and answers 200 with, as the `preview`, whether TradersPost would accept the payload: `valid`, the `errors` (a code, a title and a description for each mistake), the `payload` as TradersPost reads it and, for a valid payload sent to a strategy, the `plan`: what would be sent, to which sides, and what the signal would do on each subscription of the strategy (the first 50): whether it would be sent by itself, what it does differently than asked (`messages`) or why it gets no trade. No order is planned, and positions and orders at the broker are not read, so a trade the real call rejects because of what the account holds (`position_already_open`) shows no reason in the preview. All of it is the `preview` of the answer. A payload with mistakes is still a 200 with `plan` null. `strategy_id` may be left out of a dry run only, to validate a payload alone (no `plan`); a field that does not fit the schema is a 422 as for the real call. It needs the same scopes as the real call. A broker without quotes needs a price in the signal to be planned (`price_required`).  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Submit a signal
      */
-    async signalsSubmit(requestParameters: SignalsSubmitRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalsSubmitPreviewed> {
-        const response = await this.signalsSubmitRaw(requestParameters, initOverrides);
+    async submitSignal(requestParameters: SubmitSignalRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SignalsSubmitPreviewed> {
+        const response = await this.submitSignalRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -558,7 +558,7 @@ export class SignalsApi extends runtime.BaseAPI implements SignalsApiInterface {
   * @export
   * @enum {string}
   */
-export enum SignalsListStatusEnum {
+export enum ListSignalsStatusEnum {
     Success = 'success',
     Failed = 'failed',
 }

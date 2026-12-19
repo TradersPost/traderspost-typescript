@@ -129,7 +129,52 @@ import {
     WebhookUrlToJSON,
 } from '../models/WebhookUrl';
 
-export interface StrategiesAccessDeleteManyRequest {
+export interface CreateStrategyRequest {
+    /**
+     * 
+     */
+    createStrategyInput: CreateStrategyInput;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface DeleteStrategiesRequest {
+    /**
+     * 
+     */
+    idsInput: IdsInput;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface DeleteStrategyRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface DeleteStrategyAccessesRequest {
     /**
      * The id of the strategy.
      */
@@ -148,7 +193,81 @@ export interface StrategiesAccessDeleteManyRequest {
     dryRun?: boolean;
 }
 
-export interface StrategiesAccessGrantRequest {
+export interface DisableStrategiesRequest {
+    /**
+     * 
+     */
+    idsInput: IdsInput;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface DisableStrategyRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface EnableStrategiesRequest {
+    /**
+     * 
+     */
+    idsInput: IdsInput;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface EnableStrategyRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface GetStrategyRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+}
+
+export interface GetStrategyWebhookRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+}
+
+export interface GrantStrategyAccessRequest {
     /**
      * The id of the strategy.
      */
@@ -167,134 +286,7 @@ export interface StrategiesAccessGrantRequest {
     dryRun?: boolean;
 }
 
-export interface StrategiesAccessListRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-    /**
-     * How many items one page holds.
-     */
-    limit?: number;
-    /**
-     * The cursor a previous page returned as `next_cursor`.
-     */
-    cursor?: string;
-}
-
-export interface StrategiesCreateRequest {
-    /**
-     * 
-     */
-    createStrategyInput: CreateStrategyInput;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesDeleteRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesDeleteManyRequest {
-    /**
-     * 
-     */
-    idsInput: IdsInput;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesDisableRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesDisableManyRequest {
-    /**
-     * 
-     */
-    idsInput: IdsInput;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesEnableRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesEnableManyRequest {
-    /**
-     * 
-     */
-    idsInput: IdsInput;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
-export interface StrategiesGetRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-}
-
-export interface StrategiesListRequest {
+export interface ListStrategiesRequest {
     /**
      * True (the default) for your own strategies. False for the strategies of other accounts that you may subscribe to (public ones, and ones whose owner gave you access): they have the same shape, with the owner's setup null, and only `name`, `asset_class` and `enabled` narrow them (any other filter is a 422), newest first.
      */
@@ -326,7 +318,7 @@ export interface StrategiesListRequest {
     /**
      * Only the strategies that are `private` or `unlisted`. This is the strategy's sharing setting, which the strategy object does not show (it shows `published`, true for a public strategy): a `published` strategy matches neither value.
      */
-    visibility?: StrategiesListVisibilityEnum;
+    visibility?: ListStrategiesVisibilityEnum;
     /**
      * How to order the strategies: name, newest_first, last_updated. Left out, the order the account user saved in the app.
      */
@@ -345,7 +337,37 @@ export interface StrategiesListRequest {
     cursor?: string;
 }
 
-export interface StrategiesUpdateRequest {
+export interface ListStrategyAccessRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+    /**
+     * How many items one page holds.
+     */
+    limit?: number;
+    /**
+     * The cursor a previous page returned as `next_cursor`.
+     */
+    cursor?: string;
+}
+
+export interface RotateStrategyWebhookRequest {
+    /**
+     * The id of the strategy.
+     */
+    id: string;
+    /**
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret.
+     */
+    idempotencyKey?: string;
+    /**
+     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     */
+    dryRun?: boolean;
+}
+
+export interface UpdateStrategyRequest {
     /**
      * The id of the strategy.
      */
@@ -364,28 +386,6 @@ export interface StrategiesUpdateRequest {
     updateStrategyInput?: UpdateStrategyInput;
 }
 
-export interface StrategiesWebhookGetRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-}
-
-export interface StrategiesWebhookRotateRequest {
-    /**
-     * The id of the strategy.
-     */
-    id: string;
-    /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret.
-     */
-    idempotencyKey?: string;
-    /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
-     */
-    dryRun?: boolean;
-}
-
 /**
  * StrategiesApi - interface
  * 
@@ -394,7 +394,91 @@ export interface StrategiesWebhookRotateRequest {
  */
 export interface StrategiesApiInterface {
     /**
-     * Creates request options for strategiesAccessDeleteMany without sending the request
+     * Creates request options for createStrategy without sending the request
+     * @param {CreateStrategyInput} createStrategyInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    createStrategyRequestOpts(requestParameters: CreateStrategyRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
+     * @summary Create a strategy
+     * @param {CreateStrategyInput} createStrategyInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    createStrategyRaw(requestParameters: CreateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesCreatePreviewed>>;
+
+    /**
+     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
+     * Create a strategy
+     */
+    createStrategy(requestParameters: CreateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesCreatePreviewed>;
+
+    /**
+     * Creates request options for deleteStrategies without sending the request
+     * @param {IdsInput} idsInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    deleteStrategiesRequestOpts(requestParameters: DeleteStrategiesRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Delete several strategies
+     * @param {IdsInput} idsInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    deleteStrategiesRaw(requestParameters: DeleteStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteManyOutcome>>;
+
+    /**
+     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Delete several strategies
+     */
+    deleteStrategies(requestParameters: DeleteStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteManyOutcome>;
+
+    /**
+     * Creates request options for deleteStrategy without sending the request
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    deleteStrategyRequestOpts(requestParameters: DeleteStrategyRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Delete a strategy
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    deleteStrategyRaw(requestParameters: DeleteStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteOutcome>>;
+
+    /**
+     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Delete a strategy
+     */
+    deleteStrategy(requestParameters: DeleteStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteOutcome>;
+
+    /**
+     * Creates request options for deleteStrategyAccesses without sending the request
      * @param {string} id The id of the strategy.
      * @param {IdsInput} idsInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
@@ -402,7 +486,7 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesAccessDeleteManyRequestOpts(requestParameters: StrategiesAccessDeleteManyRequest): Promise<runtime.RequestOpts>;
+    deleteStrategyAccessesRequestOpts(requestParameters: DeleteStrategyAccessesRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Removes up to 100 grants of access to the strategy, named by the ids `GET /v1/strategies/{id}/access` returns. The subscriptions those accounts have turned on to the strategy are turned off and each account is told; a dry run counts them. Removing access is always allowed. Ids that are not a grant of this strategy are reported in `not_found` and the others are removed; when none is, the call is a 404.  Needs the `write:config` scope.
@@ -415,16 +499,176 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesAccessDeleteManyRaw(requestParameters: StrategiesAccessDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessDeleteManyOutcome>>;
+    deleteStrategyAccessesRaw(requestParameters: DeleteStrategyAccessesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessDeleteManyOutcome>>;
 
     /**
      * Removes up to 100 grants of access to the strategy, named by the ids `GET /v1/strategies/{id}/access` returns. The subscriptions those accounts have turned on to the strategy are turned off and each account is told; a dry run counts them. Removing access is always allowed. Ids that are not a grant of this strategy are reported in `not_found` and the others are removed; when none is, the call is a 404.  Needs the `write:config` scope.
      * Remove access to a strategy
      */
-    strategiesAccessDeleteMany(requestParameters: StrategiesAccessDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessDeleteManyOutcome>;
+    deleteStrategyAccesses(requestParameters: DeleteStrategyAccessesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessDeleteManyOutcome>;
 
     /**
-     * Creates request options for strategiesAccessGrant without sending the request
+     * Creates request options for disableStrategies without sending the request
+     * @param {IdsInput} idsInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    disableStrategiesRequestOpts(requestParameters: DisableStrategiesRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Disable several strategies
+     * @param {IdsInput} idsInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    disableStrategiesRaw(requestParameters: DisableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableManyOutcome>>;
+
+    /**
+     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Disable several strategies
+     */
+    disableStrategies(requestParameters: DisableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableManyOutcome>;
+
+    /**
+     * Creates request options for disableStrategy without sending the request
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    disableStrategyRequestOpts(requestParameters: DisableStrategyRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Disable a strategy
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    disableStrategyRaw(requestParameters: DisableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableOutcome>>;
+
+    /**
+     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Disable a strategy
+     */
+    disableStrategy(requestParameters: DisableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableOutcome>;
+
+    /**
+     * Creates request options for enableStrategies without sending the request
+     * @param {IdsInput} idsInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    enableStrategiesRequestOpts(requestParameters: EnableStrategiesRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Enable several strategies
+     * @param {IdsInput} idsInput 
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    enableStrategiesRaw(requestParameters: EnableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableManyOutcome>>;
+
+    /**
+     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Enable several strategies
+     */
+    enableStrategies(requestParameters: EnableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableManyOutcome>;
+
+    /**
+     * Creates request options for enableStrategy without sending the request
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    enableStrategyRequestOpts(requestParameters: EnableStrategyRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Enable a strategy
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    enableStrategyRaw(requestParameters: EnableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableOutcome>>;
+
+    /**
+     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Enable a strategy
+     */
+    enableStrategy(requestParameters: EnableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableOutcome>;
+
+    /**
+     * Creates request options for getStrategy without sending the request
+     * @param {string} id The id of the strategy.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    getStrategyRequestOpts(requestParameters: GetStrategyRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
+     * @summary Get a strategy
+     * @param {string} id The id of the strategy.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    getStrategyRaw(requestParameters: GetStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Strategy>>;
+
+    /**
+     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
+     * Get a strategy
+     */
+    getStrategy(requestParameters: GetStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Strategy>;
+
+    /**
+     * Creates request options for getStrategyWebhook without sending the request
+     * @param {string} id The id of the strategy.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    getStrategyWebhookRequestOpts(requestParameters: GetStrategyWebhookRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Get a strategy webhook address
+     * @param {string} id The id of the strategy.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    getStrategyWebhookRaw(requestParameters: GetStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WebhookUrl>>;
+
+    /**
+     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Get a strategy webhook address
+     */
+    getStrategyWebhook(requestParameters: GetStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WebhookUrl>;
+
+    /**
+     * Creates request options for grantStrategyAccess without sending the request
      * @param {string} id The id of the strategy.
      * @param {GrantStrategyAccessInput} grantStrategyAccessInput 
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
@@ -432,7 +676,7 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesAccessGrantRequestOpts(requestParameters: StrategiesAccessGrantRequest): Promise<runtime.RequestOpts>;
+    grantStrategyAccessRequestOpts(requestParameters: GrantStrategyAccessRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Gives the accounts with these email addresses access to the strategy, as the app does: at most 25 addresses, each that has an account is given access and emailed, and the answer never says which do or already had access (a very long list of lookups is refused for a while with a 429). It needs Strategy Templates or Strategy Subscribing on the plan and a completed account setup to share with more people; a refusal says what is missing. Other accounts always run a shared strategy independently in their own accounts.  Needs the `write:config` scope.
@@ -445,264 +689,16 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesAccessGrantRaw(requestParameters: StrategiesAccessGrantRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessGrantOutcome>>;
+    grantStrategyAccessRaw(requestParameters: GrantStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessGrantOutcome>>;
 
     /**
      * Gives the accounts with these email addresses access to the strategy, as the app does: at most 25 addresses, each that has an account is given access and emailed, and the answer never says which do or already had access (a very long list of lookups is refused for a while with a 429). It needs Strategy Templates or Strategy Subscribing on the plan and a completed account setup to share with more people; a refusal says what is missing. Other accounts always run a shared strategy independently in their own accounts.  Needs the `write:config` scope.
      * Give accounts access to a strategy
      */
-    strategiesAccessGrant(requestParameters: StrategiesAccessGrantRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessGrantOutcome>;
+    grantStrategyAccess(requestParameters: GrantStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessGrantOutcome>;
 
     /**
-     * Creates request options for strategiesAccessList without sending the request
-     * @param {string} id The id of the strategy.
-     * @param {number} [limit] How many items one page holds.
-     * @param {string} [cursor] The cursor a previous page returned as &#x60;next_cursor&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesAccessListRequestOpts(requestParameters: StrategiesAccessListRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
-     * @summary List the accounts that have access to a strategy
-     * @param {string} id The id of the strategy.
-     * @param {number} [limit] How many items one page holds.
-     * @param {string} [cursor] The cursor a previous page returned as &#x60;next_cursor&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesAccessListRaw(requestParameters: StrategiesAccessListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyAccessList>>;
-
-    /**
-     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
-     * List the accounts that have access to a strategy
-     */
-    strategiesAccessList(requestParameters: StrategiesAccessListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyAccessList>;
-
-    /**
-     * Creates request options for strategiesCreate without sending the request
-     * @param {CreateStrategyInput} createStrategyInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesCreateRequestOpts(requestParameters: StrategiesCreateRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
-     * @summary Create a strategy
-     * @param {CreateStrategyInput} createStrategyInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesCreateRaw(requestParameters: StrategiesCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesCreatePreviewed>>;
-
-    /**
-     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
-     * Create a strategy
-     */
-    strategiesCreate(requestParameters: StrategiesCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesCreatePreviewed>;
-
-    /**
-     * Creates request options for strategiesDelete without sending the request
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDeleteRequestOpts(requestParameters: StrategiesDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Delete a strategy
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDeleteRaw(requestParameters: StrategiesDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteOutcome>>;
-
-    /**
-     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Delete a strategy
-     */
-    strategiesDelete(requestParameters: StrategiesDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteOutcome>;
-
-    /**
-     * Creates request options for strategiesDeleteMany without sending the request
-     * @param {IdsInput} idsInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDeleteManyRequestOpts(requestParameters: StrategiesDeleteManyRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Delete several strategies
-     * @param {IdsInput} idsInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDeleteManyRaw(requestParameters: StrategiesDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteManyOutcome>>;
-
-    /**
-     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Delete several strategies
-     */
-    strategiesDeleteMany(requestParameters: StrategiesDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteManyOutcome>;
-
-    /**
-     * Creates request options for strategiesDisable without sending the request
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDisableRequestOpts(requestParameters: StrategiesDisableRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Disable a strategy
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDisableRaw(requestParameters: StrategiesDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableOutcome>>;
-
-    /**
-     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Disable a strategy
-     */
-    strategiesDisable(requestParameters: StrategiesDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableOutcome>;
-
-    /**
-     * Creates request options for strategiesDisableMany without sending the request
-     * @param {IdsInput} idsInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDisableManyRequestOpts(requestParameters: StrategiesDisableManyRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Disable several strategies
-     * @param {IdsInput} idsInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesDisableManyRaw(requestParameters: StrategiesDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableManyOutcome>>;
-
-    /**
-     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Disable several strategies
-     */
-    strategiesDisableMany(requestParameters: StrategiesDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableManyOutcome>;
-
-    /**
-     * Creates request options for strategiesEnable without sending the request
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesEnableRequestOpts(requestParameters: StrategiesEnableRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Enable a strategy
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesEnableRaw(requestParameters: StrategiesEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableOutcome>>;
-
-    /**
-     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Enable a strategy
-     */
-    strategiesEnable(requestParameters: StrategiesEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableOutcome>;
-
-    /**
-     * Creates request options for strategiesEnableMany without sending the request
-     * @param {IdsInput} idsInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesEnableManyRequestOpts(requestParameters: StrategiesEnableManyRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Enable several strategies
-     * @param {IdsInput} idsInput 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesEnableManyRaw(requestParameters: StrategiesEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableManyOutcome>>;
-
-    /**
-     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Enable several strategies
-     */
-    strategiesEnableMany(requestParameters: StrategiesEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableManyOutcome>;
-
-    /**
-     * Creates request options for strategiesGet without sending the request
-     * @param {string} id The id of the strategy.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesGetRequestOpts(requestParameters: StrategiesGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
-     * @summary Get a strategy
-     * @param {string} id The id of the strategy.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesGetRaw(requestParameters: StrategiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Strategy>>;
-
-    /**
-     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
-     * Get a strategy
-     */
-    strategiesGet(requestParameters: StrategiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Strategy>;
-
-    /**
-     * Creates request options for strategiesList without sending the request
+     * Creates request options for listStrategies without sending the request
      * @param {boolean} [owned] True (the default) for your own strategies. False for the strategies of other accounts that you may subscribe to (public ones, and ones whose owner gave you access): they have the same shape, with the owner\&#39;s setup null, and only &#x60;name&#x60;, &#x60;asset_class&#x60; and &#x60;enabled&#x60; narrow them (any other filter is a 422), newest first.
      * @param {string} [name] Only strategies whose name contains this, whatever the case.
      * @param {string} [symbol] Only the strategies that trade this symbol, looked up as a ticker of the catalog by its name. The symbol is read in the asset class it names (a futures contract, option, crypto or forex pair), else &#x60;asset_class&#x60;, else us_equity. A symbol the catalog has no ticker for in that asset class is a 404. A name can exist in several asset classes (ES is a stock and a futures root).
@@ -718,7 +714,7 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesListRequestOpts(requestParameters: StrategiesListRequest): Promise<runtime.RequestOpts>;
+    listStrategiesRequestOpts(requestParameters: ListStrategiesRequest): Promise<runtime.RequestOpts>;
 
     /**
      * The strategies of the account, each with its webhook (the address signals are sent to is a secret and has its own endpoint, `GET /v1/strategies/{id}/webhook`) and the trade configuration its subscriptions start from. Narrow them with `name`, `symbol`, `webhook_id`, `allow_any_ticker`, `asset_class`, `enabled` and `visibility`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each strategy (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); a `webhook_id` that is not on the account is a 404. Pass `owned=false` to list instead the strategies of other accounts that you may subscribe to (the public ones and the ones whose owner gave you access): the same shape with `owned` false and everything that is its owner\'s setup (`published`, `defaults`, `allow_batch_signals`, `trade_locking_enabled`, `webhook`, `trade_configuration`) null, narrowed by `name`, `asset_class` and `enabled` only. Subscribe to one with `POST /v1/subscriptions`; it can not be changed here.  Needs the `read:trading` scope.
@@ -739,16 +735,72 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesListRaw(requestParameters: StrategiesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyList>>;
+    listStrategiesRaw(requestParameters: ListStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyList>>;
 
     /**
      * The strategies of the account, each with its webhook (the address signals are sent to is a secret and has its own endpoint, `GET /v1/strategies/{id}/webhook`) and the trade configuration its subscriptions start from. Narrow them with `name`, `symbol`, `webhook_id`, `allow_any_ticker`, `asset_class`, `enabled` and `visibility`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each strategy (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); a `webhook_id` that is not on the account is a 404. Pass `owned=false` to list instead the strategies of other accounts that you may subscribe to (the public ones and the ones whose owner gave you access): the same shape with `owned` false and everything that is its owner\'s setup (`published`, `defaults`, `allow_batch_signals`, `trade_locking_enabled`, `webhook`, `trade_configuration`) null, narrowed by `name`, `asset_class` and `enabled` only. Subscribe to one with `POST /v1/subscriptions`; it can not be changed here.  Needs the `read:trading` scope.
      * List strategies
      */
-    strategiesList(requestParameters: StrategiesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyList>;
+    listStrategies(requestParameters: ListStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyList>;
 
     /**
-     * Creates request options for strategiesUpdate without sending the request
+     * Creates request options for listStrategyAccess without sending the request
+     * @param {string} id The id of the strategy.
+     * @param {number} [limit] How many items one page holds.
+     * @param {string} [cursor] The cursor a previous page returned as &#x60;next_cursor&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    listStrategyAccessRequestOpts(requestParameters: ListStrategyAccessRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
+     * @summary List the accounts that have access to a strategy
+     * @param {string} id The id of the strategy.
+     * @param {number} [limit] How many items one page holds.
+     * @param {string} [cursor] The cursor a previous page returned as &#x60;next_cursor&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    listStrategyAccessRaw(requestParameters: ListStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyAccessList>>;
+
+    /**
+     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
+     * List the accounts that have access to a strategy
+     */
+    listStrategyAccess(requestParameters: ListStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyAccessList>;
+
+    /**
+     * Creates request options for rotateStrategyWebhook without sending the request
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    rotateStrategyWebhookRequestOpts(requestParameters: RotateStrategyWebhookRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * @summary Rotate a strategy webhook address
+     * @param {string} id The id of the strategy.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret.
+     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof StrategiesApiInterface
+     */
+    rotateStrategyWebhookRaw(requestParameters: RotateStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesWebhookRotateOutcome>>;
+
+    /**
+     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Rotate a strategy webhook address
+     */
+    rotateStrategyWebhook(requestParameters: RotateStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesWebhookRotateOutcome>;
+
+    /**
+     * Creates request options for updateStrategy without sending the request
      * @param {string} id The id of the strategy.
      * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
      * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
@@ -756,7 +808,7 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesUpdateRequestOpts(requestParameters: StrategiesUpdateRequest): Promise<runtime.RequestOpts>;
+    updateStrategyRequestOpts(requestParameters: UpdateStrategyRequest): Promise<runtime.RequestOpts>;
 
     /**
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). A strategy that has live subscriptions, or paper ones that submit by themselves, hands every change of its trade settings, tickers and flags down to them, so changing any member but `name`, `description`, `style`, `notifications_choice` and `emails_to_notify` also needs the write:trading:live scope for the live ones and write:trading:paper for those paper ones (as MCP does, and also with `dry_run=true`); a strategy without such subscriptions needs only write:config. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs what sending the strategy a signal needs (as `POST /v1/signals` and reading the webhook address do): `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. A strategy hands its settings down only while `defaults` is true, and only to your own subscriptions that follow it (`synced_with_strategy`, the default of a subscription made while `defaults` was true until its own settings are edited); each takes every setting the strategy has except what its broker cannot use. `synced_subscriptions` lists the ids of those whose settings the change alters, in the answer and in `preview`. With `dry_run=true` it changes nothing and answers the strategy as it would be after the change (the same object the write answers), `changed`, the members whose value would change, including ones that were not sent, and `synced_subscriptions`.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
@@ -769,65 +821,13 @@ export interface StrategiesApiInterface {
      * @throws {RequiredError}
      * @memberof StrategiesApiInterface
      */
-    strategiesUpdateRaw(requestParameters: StrategiesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesUpdateOutcome>>;
+    updateStrategyRaw(requestParameters: UpdateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesUpdateOutcome>>;
 
     /**
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). A strategy that has live subscriptions, or paper ones that submit by themselves, hands every change of its trade settings, tickers and flags down to them, so changing any member but `name`, `description`, `style`, `notifications_choice` and `emails_to_notify` also needs the write:trading:live scope for the live ones and write:trading:paper for those paper ones (as MCP does, and also with `dry_run=true`); a strategy without such subscriptions needs only write:config. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs what sending the strategy a signal needs (as `POST /v1/signals` and reading the webhook address do): `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. A strategy hands its settings down only while `defaults` is true, and only to your own subscriptions that follow it (`synced_with_strategy`, the default of a subscription made while `defaults` was true until its own settings are edited); each takes every setting the strategy has except what its broker cannot use. `synced_subscriptions` lists the ids of those whose settings the change alters, in the answer and in `preview`. With `dry_run=true` it changes nothing and answers the strategy as it would be after the change (the same object the write answers), `changed`, the members whose value would change, including ones that were not sent, and `synced_subscriptions`.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a strategy
      */
-    strategiesUpdate(requestParameters: StrategiesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesUpdateOutcome>;
-
-    /**
-     * Creates request options for strategiesWebhookGet without sending the request
-     * @param {string} id The id of the strategy.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesWebhookGetRequestOpts(requestParameters: StrategiesWebhookGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Get a strategy webhook address
-     * @param {string} id The id of the strategy.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesWebhookGetRaw(requestParameters: StrategiesWebhookGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WebhookUrl>>;
-
-    /**
-     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Get a strategy webhook address
-     */
-    strategiesWebhookGet(requestParameters: StrategiesWebhookGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WebhookUrl>;
-
-    /**
-     * Creates request options for strategiesWebhookRotate without sending the request
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesWebhookRotateRequestOpts(requestParameters: StrategiesWebhookRotateRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * @summary Rotate a strategy webhook address
-     * @param {string} id The id of the strategy.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409. The answer holds a secret, so a replay says the change was applied and does not repeat the secret.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof StrategiesApiInterface
-     */
-    strategiesWebhookRotateRaw(requestParameters: StrategiesWebhookRotateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesWebhookRotateOutcome>>;
-
-    /**
-     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Rotate a strategy webhook address
-     */
-    strategiesWebhookRotate(requestParameters: StrategiesWebhookRotateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesWebhookRotateOutcome>;
+    updateStrategy(requestParameters: UpdateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesUpdateOutcome>;
 
 }
 
@@ -837,20 +837,228 @@ export interface StrategiesApiInterface {
 export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInterface {
 
     /**
-     * Creates request options for strategiesAccessDeleteMany without sending the request
+     * Creates request options for createStrategy without sending the request
      */
-    async strategiesAccessDeleteManyRequestOpts(requestParameters: StrategiesAccessDeleteManyRequest): Promise<runtime.RequestOpts> {
+    async createStrategyRequestOpts(requestParameters: CreateStrategyRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['createStrategyInput'] == null) {
+            throw new runtime.RequiredError(
+                'createStrategyInput',
+                'Required parameter "createStrategyInput" was null or undefined when calling createStrategy().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: CreateStrategyInputToJSON(requestParameters['createStrategyInput']),
+        };
+    }
+
+    /**
+     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
+     * Create a strategy
+     */
+    async createStrategyRaw(requestParameters: CreateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesCreatePreviewed>> {
+        const requestOptions = await this.createStrategyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesCreatePreviewedFromJSON(jsonValue));
+    }
+
+    /**
+     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
+     * Create a strategy
+     */
+    async createStrategy(requestParameters: CreateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesCreatePreviewed> {
+        const response = await this.createStrategyRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for deleteStrategies without sending the request
+     */
+    async deleteStrategiesRequestOpts(requestParameters: DeleteStrategiesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['idsInput'] == null) {
+            throw new runtime.RequiredError(
+                'idsInput',
+                'Required parameter "idsInput" was null or undefined when calling deleteStrategies().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/delete`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: IdsInputToJSON(requestParameters['idsInput']),
+        };
+    }
+
+    /**
+     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Delete several strategies
+     */
+    async deleteStrategiesRaw(requestParameters: DeleteStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteManyOutcome>> {
+        const requestOptions = await this.deleteStrategiesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDeleteManyOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Delete several strategies
+     */
+    async deleteStrategies(requestParameters: DeleteStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteManyOutcome> {
+        const response = await this.deleteStrategiesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for deleteStrategy without sending the request
+     */
+    async deleteStrategyRequestOpts(requestParameters: DeleteStrategyRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling strategiesAccessDeleteMany().'
+                'Required parameter "id" was null or undefined when calling deleteStrategy().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'DELETE',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Delete a strategy
+     */
+    async deleteStrategyRaw(requestParameters: DeleteStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteOutcome>> {
+        const requestOptions = await this.deleteStrategyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDeleteOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Delete a strategy
+     */
+    async deleteStrategy(requestParameters: DeleteStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteOutcome> {
+        const response = await this.deleteStrategyRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for deleteStrategyAccesses without sending the request
+     */
+    async deleteStrategyAccessesRequestOpts(requestParameters: DeleteStrategyAccessesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling deleteStrategyAccesses().'
             );
         }
 
         if (requestParameters['idsInput'] == null) {
             throw new runtime.RequiredError(
                 'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling strategiesAccessDeleteMany().'
+                'Required parameter "idsInput" was null or undefined when calling deleteStrategyAccesses().'
             );
         }
 
@@ -898,8 +1106,8 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * Removes up to 100 grants of access to the strategy, named by the ids `GET /v1/strategies/{id}/access` returns. The subscriptions those accounts have turned on to the strategy are turned off and each account is told; a dry run counts them. Removing access is always allowed. Ids that are not a grant of this strategy are reported in `not_found` and the others are removed; when none is, the call is a 404.  Needs the `write:config` scope.
      * Remove access to a strategy
      */
-    async strategiesAccessDeleteManyRaw(requestParameters: StrategiesAccessDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessDeleteManyOutcome>> {
-        const requestOptions = await this.strategiesAccessDeleteManyRequestOpts(requestParameters);
+    async deleteStrategyAccessesRaw(requestParameters: DeleteStrategyAccessesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessDeleteManyOutcome>> {
+        const requestOptions = await this.deleteStrategyAccessesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesAccessDeleteManyOutcomeFromJSON(jsonValue));
@@ -909,26 +1117,422 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * Removes up to 100 grants of access to the strategy, named by the ids `GET /v1/strategies/{id}/access` returns. The subscriptions those accounts have turned on to the strategy are turned off and each account is told; a dry run counts them. Removing access is always allowed. Ids that are not a grant of this strategy are reported in `not_found` and the others are removed; when none is, the call is a 404.  Needs the `write:config` scope.
      * Remove access to a strategy
      */
-    async strategiesAccessDeleteMany(requestParameters: StrategiesAccessDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessDeleteManyOutcome> {
-        const response = await this.strategiesAccessDeleteManyRaw(requestParameters, initOverrides);
+    async deleteStrategyAccesses(requestParameters: DeleteStrategyAccessesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessDeleteManyOutcome> {
+        const response = await this.deleteStrategyAccessesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for strategiesAccessGrant without sending the request
+     * Creates request options for disableStrategies without sending the request
      */
-    async strategiesAccessGrantRequestOpts(requestParameters: StrategiesAccessGrantRequest): Promise<runtime.RequestOpts> {
+    async disableStrategiesRequestOpts(requestParameters: DisableStrategiesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['idsInput'] == null) {
+            throw new runtime.RequiredError(
+                'idsInput',
+                'Required parameter "idsInput" was null or undefined when calling disableStrategies().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/disable`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: IdsInputToJSON(requestParameters['idsInput']),
+        };
+    }
+
+    /**
+     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Disable several strategies
+     */
+    async disableStrategiesRaw(requestParameters: DisableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableManyOutcome>> {
+        const requestOptions = await this.disableStrategiesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDisableManyOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Disable several strategies
+     */
+    async disableStrategies(requestParameters: DisableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableManyOutcome> {
+        const response = await this.disableStrategiesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for disableStrategy without sending the request
+     */
+    async disableStrategyRequestOpts(requestParameters: DisableStrategyRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling strategiesAccessGrant().'
+                'Required parameter "id" was null or undefined when calling disableStrategy().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}/disable`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Disable a strategy
+     */
+    async disableStrategyRaw(requestParameters: DisableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableOutcome>> {
+        const requestOptions = await this.disableStrategyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDisableOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Disable a strategy
+     */
+    async disableStrategy(requestParameters: DisableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableOutcome> {
+        const response = await this.disableStrategyRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for enableStrategies without sending the request
+     */
+    async enableStrategiesRequestOpts(requestParameters: EnableStrategiesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['idsInput'] == null) {
+            throw new runtime.RequiredError(
+                'idsInput',
+                'Required parameter "idsInput" was null or undefined when calling enableStrategies().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/enable`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: IdsInputToJSON(requestParameters['idsInput']),
+        };
+    }
+
+    /**
+     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Enable several strategies
+     */
+    async enableStrategiesRaw(requestParameters: EnableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableManyOutcome>> {
+        const requestOptions = await this.enableStrategiesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesEnableManyOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Enable several strategies
+     */
+    async enableStrategies(requestParameters: EnableStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableManyOutcome> {
+        const response = await this.enableStrategiesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for enableStrategy without sending the request
+     */
+    async enableStrategyRequestOpts(requestParameters: EnableStrategyRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling enableStrategy().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}/enable`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Enable a strategy
+     */
+    async enableStrategyRaw(requestParameters: EnableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableOutcome>> {
+        const requestOptions = await this.enableStrategyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesEnableOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Enable a strategy
+     */
+    async enableStrategy(requestParameters: EnableStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableOutcome> {
+        const response = await this.enableStrategyRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getStrategy without sending the request
+     */
+    async getStrategyRequestOpts(requestParameters: GetStrategyRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling getStrategy().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
+     * Get a strategy
+     */
+    async getStrategyRaw(requestParameters: GetStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Strategy>> {
+        const requestOptions = await this.getStrategyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategyFromJSON(jsonValue));
+    }
+
+    /**
+     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
+     * Get a strategy
+     */
+    async getStrategy(requestParameters: GetStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Strategy> {
+        const response = await this.getStrategyRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getStrategyWebhook without sending the request
+     */
+    async getStrategyWebhookRequestOpts(requestParameters: GetStrategyWebhookRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling getStrategyWebhook().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}/webhook`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Get a strategy webhook address
+     */
+    async getStrategyWebhookRaw(requestParameters: GetStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WebhookUrl>> {
+        const requestOptions = await this.getStrategyWebhookRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => WebhookUrlFromJSON(jsonValue));
+    }
+
+    /**
+     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Get a strategy webhook address
+     */
+    async getStrategyWebhook(requestParameters: GetStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WebhookUrl> {
+        const response = await this.getStrategyWebhookRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for grantStrategyAccess without sending the request
+     */
+    async grantStrategyAccessRequestOpts(requestParameters: GrantStrategyAccessRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling grantStrategyAccess().'
             );
         }
 
         if (requestParameters['grantStrategyAccessInput'] == null) {
             throw new runtime.RequiredError(
                 'grantStrategyAccessInput',
-                'Required parameter "grantStrategyAccessInput" was null or undefined when calling strategiesAccessGrant().'
+                'Required parameter "grantStrategyAccessInput" was null or undefined when calling grantStrategyAccess().'
             );
         }
 
@@ -976,8 +1580,8 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * Gives the accounts with these email addresses access to the strategy, as the app does: at most 25 addresses, each that has an account is given access and emailed, and the answer never says which do or already had access (a very long list of lookups is refused for a while with a 429). It needs Strategy Templates or Strategy Subscribing on the plan and a completed account setup to share with more people; a refusal says what is missing. Other accounts always run a shared strategy independently in their own accounts.  Needs the `write:config` scope.
      * Give accounts access to a strategy
      */
-    async strategiesAccessGrantRaw(requestParameters: StrategiesAccessGrantRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessGrantOutcome>> {
-        const requestOptions = await this.strategiesAccessGrantRequestOpts(requestParameters);
+    async grantStrategyAccessRaw(requestParameters: GrantStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesAccessGrantOutcome>> {
+        const requestOptions = await this.grantStrategyAccessRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesAccessGrantOutcomeFromJSON(jsonValue));
@@ -987,627 +1591,15 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * Gives the accounts with these email addresses access to the strategy, as the app does: at most 25 addresses, each that has an account is given access and emailed, and the answer never says which do or already had access (a very long list of lookups is refused for a while with a 429). It needs Strategy Templates or Strategy Subscribing on the plan and a completed account setup to share with more people; a refusal says what is missing. Other accounts always run a shared strategy independently in their own accounts.  Needs the `write:config` scope.
      * Give accounts access to a strategy
      */
-    async strategiesAccessGrant(requestParameters: StrategiesAccessGrantRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessGrantOutcome> {
-        const response = await this.strategiesAccessGrantRaw(requestParameters, initOverrides);
+    async grantStrategyAccess(requestParameters: GrantStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesAccessGrantOutcome> {
+        const response = await this.grantStrategyAccessRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for strategiesAccessList without sending the request
+     * Creates request options for listStrategies without sending the request
      */
-    async strategiesAccessListRequestOpts(requestParameters: StrategiesAccessListRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesAccessList().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['limit'] != null) {
-            queryParameters['limit'] = requestParameters['limit'];
-        }
-
-        if (requestParameters['cursor'] != null) {
-            queryParameters['cursor'] = requestParameters['cursor'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}/access`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
-     * List the accounts that have access to a strategy
-     */
-    async strategiesAccessListRaw(requestParameters: StrategiesAccessListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyAccessList>> {
-        const requestOptions = await this.strategiesAccessListRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategyAccessListFromJSON(jsonValue));
-    }
-
-    /**
-     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
-     * List the accounts that have access to a strategy
-     */
-    async strategiesAccessList(requestParameters: StrategiesAccessListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyAccessList> {
-        const response = await this.strategiesAccessListRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesCreate without sending the request
-     */
-    async strategiesCreateRequestOpts(requestParameters: StrategiesCreateRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['createStrategyInput'] == null) {
-            throw new runtime.RequiredError(
-                'createStrategyInput',
-                'Required parameter "createStrategyInput" was null or undefined when calling strategiesCreate().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies`;
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: CreateStrategyInputToJSON(requestParameters['createStrategyInput']),
-        };
-    }
-
-    /**
-     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
-     * Create a strategy
-     */
-    async strategiesCreateRaw(requestParameters: StrategiesCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesCreatePreviewed>> {
-        const requestOptions = await this.strategiesCreateRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesCreatePreviewedFromJSON(jsonValue));
-    }
-
-    /**
-     * Creates a strategy with its webhook. With `dry_run=true` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Live trading is never implied: `allow_live_trading` is false unless you send true. It is only a setting and needs no live scope; connecting a live account to a subscription is what needs `write:trading:live`. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs the write:trading:paper scope, as changing them on an update does. There is no check against a duplicate: a create that runs twice makes two strategies. Send an Idempotency-Key when you may retry: a retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the strategies first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`.
-     * Create a strategy
-     */
-    async strategiesCreate(requestParameters: StrategiesCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesCreatePreviewed> {
-        const response = await this.strategiesCreateRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesDelete without sending the request
-     */
-    async strategiesDeleteRequestOpts(requestParameters: StrategiesDeleteRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesDelete().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'DELETE',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Delete a strategy
-     */
-    async strategiesDeleteRaw(requestParameters: StrategiesDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteOutcome>> {
-        const requestOptions = await this.strategiesDeleteRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDeleteOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Delete a strategy
-     */
-    async strategiesDelete(requestParameters: StrategiesDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteOutcome> {
-        const response = await this.strategiesDeleteRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesDeleteMany without sending the request
-     */
-    async strategiesDeleteManyRequestOpts(requestParameters: StrategiesDeleteManyRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['idsInput'] == null) {
-            throw new runtime.RequiredError(
-                'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling strategiesDeleteMany().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/delete`;
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: IdsInputToJSON(requestParameters['idsInput']),
-        };
-    }
-
-    /**
-     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Delete several strategies
-     */
-    async strategiesDeleteManyRaw(requestParameters: StrategiesDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDeleteManyOutcome>> {
-        const requestOptions = await this.strategiesDeleteManyRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDeleteManyOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Delete several strategies
-     */
-    async strategiesDeleteMany(requestParameters: StrategiesDeleteManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDeleteManyOutcome> {
-        const response = await this.strategiesDeleteManyRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesDisable without sending the request
-     */
-    async strategiesDisableRequestOpts(requestParameters: StrategiesDisableRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesDisable().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}/disable`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Disable a strategy
-     */
-    async strategiesDisableRaw(requestParameters: StrategiesDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableOutcome>> {
-        const requestOptions = await this.strategiesDisableRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDisableOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Disable a strategy
-     */
-    async strategiesDisable(requestParameters: StrategiesDisableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableOutcome> {
-        const response = await this.strategiesDisableRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesDisableMany without sending the request
-     */
-    async strategiesDisableManyRequestOpts(requestParameters: StrategiesDisableManyRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['idsInput'] == null) {
-            throw new runtime.RequiredError(
-                'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling strategiesDisableMany().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/disable`;
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: IdsInputToJSON(requestParameters['idsInput']),
-        };
-    }
-
-    /**
-     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Disable several strategies
-     */
-    async strategiesDisableManyRaw(requestParameters: StrategiesDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesDisableManyOutcome>> {
-        const requestOptions = await this.strategiesDisableManyRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesDisableManyOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Disable several strategies
-     */
-    async strategiesDisableMany(requestParameters: StrategiesDisableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesDisableManyOutcome> {
-        const response = await this.strategiesDisableManyRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesEnable without sending the request
-     */
-    async strategiesEnableRequestOpts(requestParameters: StrategiesEnableRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesEnable().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}/enable`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Enable a strategy
-     */
-    async strategiesEnableRaw(requestParameters: StrategiesEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableOutcome>> {
-        const requestOptions = await this.strategiesEnableRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesEnableOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Enable a strategy
-     */
-    async strategiesEnable(requestParameters: StrategiesEnableRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableOutcome> {
-        const response = await this.strategiesEnableRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesEnableMany without sending the request
-     */
-    async strategiesEnableManyRequestOpts(requestParameters: StrategiesEnableManyRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['idsInput'] == null) {
-            throw new runtime.RequiredError(
-                'idsInput',
-                'Required parameter "idsInput" was null or undefined when calling strategiesEnableMany().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/enable`;
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: IdsInputToJSON(requestParameters['idsInput']),
-        };
-    }
-
-    /**
-     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Enable several strategies
-     */
-    async strategiesEnableManyRaw(requestParameters: StrategiesEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesEnableManyOutcome>> {
-        const requestOptions = await this.strategiesEnableManyRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesEnableManyOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the subscriptions of the strategies trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), as the MCP server does, and a dry run needs the same.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Enable several strategies
-     */
-    async strategiesEnableMany(requestParameters: StrategiesEnableManyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesEnableManyOutcome> {
-        const response = await this.strategiesEnableManyRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesGet without sending the request
-     */
-    async strategiesGetRequestOpts(requestParameters: StrategiesGetRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesGet().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
-     * Get a strategy
-     */
-    async strategiesGetRaw(requestParameters: StrategiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Strategy>> {
-        const requestOptions = await this.strategiesGetRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategyFromJSON(jsonValue));
-    }
-
-    /**
-     * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner\'s setup null; any other strategy is a 404.  Needs the `read:trading` scope.
-     * Get a strategy
-     */
-    async strategiesGet(requestParameters: StrategiesGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Strategy> {
-        const response = await this.strategiesGetRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesList without sending the request
-     */
-    async strategiesListRequestOpts(requestParameters: StrategiesListRequest): Promise<runtime.RequestOpts> {
+    async listStrategiesRequestOpts(requestParameters: ListStrategiesRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['owned'] != null) {
@@ -1688,8 +1680,8 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * The strategies of the account, each with its webhook (the address signals are sent to is a secret and has its own endpoint, `GET /v1/strategies/{id}/webhook`) and the trade configuration its subscriptions start from. Narrow them with `name`, `symbol`, `webhook_id`, `allow_any_ticker`, `asset_class`, `enabled` and `visibility`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each strategy (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); a `webhook_id` that is not on the account is a 404. Pass `owned=false` to list instead the strategies of other accounts that you may subscribe to (the public ones and the ones whose owner gave you access): the same shape with `owned` false and everything that is its owner\'s setup (`published`, `defaults`, `allow_batch_signals`, `trade_locking_enabled`, `webhook`, `trade_configuration`) null, narrowed by `name`, `asset_class` and `enabled` only. Subscribe to one with `POST /v1/subscriptions`; it can not be changed here.  Needs the `read:trading` scope.
      * List strategies
      */
-    async strategiesListRaw(requestParameters: StrategiesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyList>> {
-        const requestOptions = await this.strategiesListRequestOpts(requestParameters);
+    async listStrategiesRaw(requestParameters: ListStrategiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyList>> {
+        const requestOptions = await this.listStrategiesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => StrategyListFromJSON(jsonValue));
@@ -1699,19 +1691,155 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * The strategies of the account, each with its webhook (the address signals are sent to is a secret and has its own endpoint, `GET /v1/strategies/{id}/webhook`) and the trade configuration its subscriptions start from. Narrow them with `name`, `symbol`, `webhook_id`, `allow_any_ticker`, `asset_class`, `enabled` and `visibility`, order them with `order_by` (default `newest_first`, whatever sort the web app shows), and send `fields` to get only some of the members of each strategy (`id` and the ones named; `trade_configuration` is the heavy one, and is not worked out when it is left out); a `webhook_id` that is not on the account is a 404. Pass `owned=false` to list instead the strategies of other accounts that you may subscribe to (the public ones and the ones whose owner gave you access): the same shape with `owned` false and everything that is its owner\'s setup (`published`, `defaults`, `allow_batch_signals`, `trade_locking_enabled`, `webhook`, `trade_configuration`) null, narrowed by `name`, `asset_class` and `enabled` only. Subscribe to one with `POST /v1/subscriptions`; it can not be changed here.  Needs the `read:trading` scope.
      * List strategies
      */
-    async strategiesList(requestParameters: StrategiesListRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyList> {
-        const response = await this.strategiesListRaw(requestParameters, initOverrides);
+    async listStrategies(requestParameters: ListStrategiesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyList> {
+        const response = await this.listStrategiesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Creates request options for strategiesUpdate without sending the request
+     * Creates request options for listStrategyAccess without sending the request
      */
-    async strategiesUpdateRequestOpts(requestParameters: StrategiesUpdateRequest): Promise<runtime.RequestOpts> {
+    async listStrategyAccessRequestOpts(requestParameters: ListStrategyAccessRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
-                'Required parameter "id" was null or undefined when calling strategiesUpdate().'
+                'Required parameter "id" was null or undefined when calling listStrategyAccess().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        if (requestParameters['cursor'] != null) {
+            queryParameters['cursor'] = requestParameters['cursor'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["read:trading"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}/access`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
+     * List the accounts that have access to a strategy
+     */
+    async listStrategyAccessRaw(requestParameters: ListStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategyAccessList>> {
+        const requestOptions = await this.listStrategyAccessRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategyAccessListFromJSON(jsonValue));
+    }
+
+    /**
+     * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts.  Needs the `read:trading` scope.
+     * List the accounts that have access to a strategy
+     */
+    async listStrategyAccess(requestParameters: ListStrategyAccessRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategyAccessList> {
+        const response = await this.listStrategyAccessRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for rotateStrategyWebhook without sending the request
+     */
+    async rotateStrategyWebhookRequestOpts(requestParameters: RotateStrategyWebhookRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling rotateStrategyWebhook().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['dryRun'] != null) {
+            queryParameters['dry_run'] = requestParameters['dryRun'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/strategies/{id}/rotate-webhook`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Rotate a strategy webhook address
+     */
+    async rotateStrategyWebhookRaw(requestParameters: RotateStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesWebhookRotateOutcome>> {
+        const requestOptions = await this.rotateStrategyWebhookRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesWebhookRotateOutcomeFromJSON(jsonValue));
+    }
+
+    /**
+     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
+     * Rotate a strategy webhook address
+     */
+    async rotateStrategyWebhook(requestParameters: RotateStrategyWebhookRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesWebhookRotateOutcome> {
+        const response = await this.rotateStrategyWebhookRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for updateStrategy without sending the request
+     */
+    async updateStrategyRequestOpts(requestParameters: UpdateStrategyRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling updateStrategy().'
             );
         }
 
@@ -1759,8 +1887,8 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). A strategy that has live subscriptions, or paper ones that submit by themselves, hands every change of its trade settings, tickers and flags down to them, so changing any member but `name`, `description`, `style`, `notifications_choice` and `emails_to_notify` also needs the write:trading:live scope for the live ones and write:trading:paper for those paper ones (as MCP does, and also with `dry_run=true`); a strategy without such subscriptions needs only write:config. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs what sending the strategy a signal needs (as `POST /v1/signals` and reading the webhook address do): `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. A strategy hands its settings down only while `defaults` is true, and only to your own subscriptions that follow it (`synced_with_strategy`, the default of a subscription made while `defaults` was true until its own settings are edited); each takes every setting the strategy has except what its broker cannot use. `synced_subscriptions` lists the ids of those whose settings the change alters, in the answer and in `preview`. With `dry_run=true` it changes nothing and answers the strategy as it would be after the change (the same object the write answers), `changed`, the members whose value would change, including ones that were not sent, and `synced_subscriptions`.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a strategy
      */
-    async strategiesUpdateRaw(requestParameters: StrategiesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesUpdateOutcome>> {
-        const requestOptions = await this.strategiesUpdateRequestOpts(requestParameters);
+    async updateStrategyRaw(requestParameters: UpdateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesUpdateOutcome>> {
+        const requestOptions = await this.updateStrategyRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesUpdateOutcomeFromJSON(jsonValue));
@@ -1770,136 +1898,8 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method\'s member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). A strategy that has live subscriptions, or paper ones that submit by themselves, hands every change of its trade settings, tickers and flags down to them, so changing any member but `name`, `description`, `style`, `notifications_choice` and `emails_to_notify` also needs the write:trading:live scope for the live ones and write:trading:paper for those paper ones (as MCP does, and also with `dry_run=true`); a strategy without such subscriptions needs only write:config. Sending any of `allowed_sender`, `limit_to_ip_addresses`, `allow_any_ticker` or `tickers`, which decide which signals the webhook accepts, also needs what sending the strategy a signal needs (as `POST /v1/signals` and reading the webhook address do): `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. A strategy hands its settings down only while `defaults` is true, and only to your own subscriptions that follow it (`synced_with_strategy`, the default of a subscription made while `defaults` was true until its own settings are edited); each takes every setting the strategy has except what its broker cannot use. `synced_subscriptions` lists the ids of those whose settings the change alters, in the answer and in `preview`. With `dry_run=true` it changes nothing and answers the strategy as it would be after the change (the same object the write answers), `changed`, the members whose value would change, including ones that were not sent, and `synced_subscriptions`.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: nothing more; `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * Update a strategy
      */
-    async strategiesUpdate(requestParameters: StrategiesUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesUpdateOutcome> {
-        const response = await this.strategiesUpdateRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesWebhookGet without sending the request
-     */
-    async strategiesWebhookGetRequestOpts(requestParameters: StrategiesWebhookGetRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesWebhookGet().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}/webhook`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Get a strategy webhook address
-     */
-    async strategiesWebhookGetRaw(requestParameters: StrategiesWebhookGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WebhookUrl>> {
-        const requestOptions = await this.strategiesWebhookGetRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => WebhookUrlFromJSON(jsonValue));
-    }
-
-    /**
-     * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. It needs the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does: `write:trading:live` for a strategy with live subscriptions, `write:trading:paper` for one with paper subscriptions that submit by themselves, and `write:trading:paper` at least when it has none. It is never part of the strategy itself. Keep it out of logs and shared documents; `POST /v1/strategies/{id}/rotate-webhook` replaces it with a new one and stops the old one working.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Get a strategy webhook address
-     */
-    async strategiesWebhookGet(requestParameters: StrategiesWebhookGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WebhookUrl> {
-        const response = await this.strategiesWebhookGetRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for strategiesWebhookRotate without sending the request
-     */
-    async strategiesWebhookRotateRequestOpts(requestParameters: StrategiesWebhookRotateRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['id'] == null) {
-            throw new runtime.RequiredError(
-                'id',
-                'Required parameter "id" was null or undefined when calling strategiesWebhookRotate().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        if (requestParameters['dryRun'] != null) {
-            queryParameters['dry_run'] = requestParameters['dryRun'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            // oauth required
-            headerParameters["Authorization"] = await this.configuration.accessToken("oauth2", ["write:config", "write:trading:paper"]);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("bearerAuth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/v1/strategies/{id}/rotate-webhook`;
-        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Rotate a strategy webhook address
-     */
-    async strategiesWebhookRotateRaw(requestParameters: StrategiesWebhookRotateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StrategiesWebhookRotateOutcome>> {
-        const requestOptions = await this.strategiesWebhookRotateRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => StrategiesWebhookRotateOutcomeFromJSON(jsonValue));
-    }
-
-    /**
-     * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. It is a secret: anyone who has it can send the strategy a signal without a credential, so rotating it needs what reading it needs: the `write:config` scope and the trading write scope of every side the strategy trades on, as `POST /v1/signals` does (`write:trading:paper` at least). With `dry_run=true` it rotates nothing and needs the same scopes.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
-     * Rotate a strategy webhook address
-     */
-    async strategiesWebhookRotate(requestParameters: StrategiesWebhookRotateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesWebhookRotateOutcome> {
-        const response = await this.strategiesWebhookRotateRaw(requestParameters, initOverrides);
+    async updateStrategy(requestParameters: UpdateStrategyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StrategiesUpdateOutcome> {
+        const response = await this.updateStrategyRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -1909,7 +1909,7 @@ export class StrategiesApi extends runtime.BaseAPI implements StrategiesApiInter
   * @export
   * @enum {string}
   */
-export enum StrategiesListVisibilityEnum {
+export enum ListStrategiesVisibilityEnum {
     Private = 'private',
     Unlisted = 'unlisted',
 }

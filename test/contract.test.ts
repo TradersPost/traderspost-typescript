@@ -42,7 +42,7 @@ test(
     'generated: account get sends the bearer token and parses the account',
     { skip },
     async () => {
-        const account = await new AccountApi(generated(token)).accountGet()
+        const account = await new AccountApi(generated(token)).getAccount()
 
         assert.equal(account.id, '9a4c2e17-3d58-4b60-a1f9-7c0e5d8b3a26')
         assert.equal(account.name, 'Wage Capital')
@@ -62,7 +62,7 @@ test(
     { skip },
     async () => {
         const error = await new AccountApi(generated('wrong-token'))
-            .accountGet()
+            .getAccount()
             .then(
                 () => assert.fail('the call should have been refused'),
                 (reason: unknown) => reason,
@@ -83,7 +83,7 @@ test(
     async () => {
         const outcome = await new StrategiesApi(
             generated(token),
-        ).strategiesEnable({ id: strategyId, idempotencyKey: key })
+        ).enableStrategy({ id: strategyId, idempotencyKey: key })
 
         assert.equal(
             (outcome as { result: { enabled: boolean } }).result.enabled,
@@ -109,7 +109,7 @@ test(
     async () => {
         const outcome = await new StrategiesApi(
             generated(token),
-        ).strategiesEnable({ id: strategyId, dryRun: true })
+        ).enableStrategy({ id: strategyId, dryRun: true })
 
         assert.ok(instanceOfStrategiesEnablePreviewed(outcome))
         assert.equal(outcome.dryRun, true)
