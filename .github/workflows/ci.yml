@@ -34,7 +34,6 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx tsc -p tsconfig.json
-      - run: node --test dist/test/
+      - run: npm test
       - name: The package contains what it should
         run: npm pack --dry-run
