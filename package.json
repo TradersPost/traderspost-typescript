@@ -2,9 +2,24 @@
     "name": "@traderspost/sdk",
     "version": "0.1.0",
     "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-typescript.git"
+    },
     "description": "The TradersPost API client for TypeScript and JavaScript.",
     "main": "dist/src/index.js",
     "types": "dist/src/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/src/index.d.ts",
+            "default": "./dist/src/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist/src",
+        "dist/generated"
+    ],
     "engines": {
         "node": ">=20"
     },

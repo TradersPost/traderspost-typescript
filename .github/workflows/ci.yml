@@ -48,6 +48,13 @@ jobs:
           npm test
       - name: The package contains what it should
         run: npm pack --dry-run
+      - name: The packed package installs and imports by its package name only
+        run: |
+          npm pack --silent --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --silent "$RUNNER_TEMP"/traderspost-sdk-*.tgz
+          node -e "const sdk = require('@traderspost/sdk'); if (typeof sdk.createClient !== 'function') process.exit(1); console.log('import ok')"
       - name: The README quick start is the example, and the example compiles (npm test ran tsc over examples)
         run: |
           node contract/check-readme.js README.md examples/quickstart.ts ts

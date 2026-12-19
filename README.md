@@ -1,6 +1,6 @@
 # TradersPost TypeScript SDK
 
-The TypeScript client for the [TradersPost API](https://docs.traderspost.io), generated from the API's OpenAPI description. Use it to
+The TypeScript client for the [TradersPost API](https://docs.traderspost.io). Use it to
 read and change your account, strategies, subscriptions, orders and positions from TypeScript code.
 
 | | |
@@ -15,8 +15,8 @@ read and change your account, strategies, subscriptions, orders and positions fr
 Until the package is published to npm, build it from the repository:
 
 ```bash
-git clone https://github.com/TradersPost/typescript-sdk.git
-cd typescript-sdk && npm install && npm run build
+git clone https://github.com/TradersPost/traderspost-typescript.git
+cd traderspost-typescript && npm install && npm run build
 ```
 
 Once published: `npm install @traderspost/sdk`.
