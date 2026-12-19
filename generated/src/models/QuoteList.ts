@@ -24,9 +24,9 @@ import {
 /**
  * The broker's own current quotes of many symbols, read live in one call. A symbol the broker has no quote for is listed in `missing` and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once.
  * @export
- * @interface Quotes
+ * @interface QuoteList
  */
-export interface Quotes {
+export interface QuoteList {
     /**
      * The quotes the broker returned, in the order the symbols were asked.
      */
@@ -38,19 +38,19 @@ export interface Quotes {
 }
 
 /**
- * Check if a given object implements the Quotes interface.
+ * Check if a given object implements the QuoteList interface.
  */
-export function instanceOfQuotes(value: object): value is Quotes {
+export function instanceOfQuoteList(value: object): value is QuoteList {
     if (!('data' in value) || value['data'] === undefined) return false;
     if (!('missing' in value) || value['missing'] === undefined) return false;
     return true;
 }
 
-export function QuotesFromJSON(json: any): Quotes {
-    return QuotesFromJSONTyped(json, false);
+export function QuoteListFromJSON(json: any): QuoteList {
+    return QuoteListFromJSONTyped(json, false);
 }
 
-export function QuotesFromJSONTyped(json: any, ignoreDiscriminator: boolean): Quotes {
+export function QuoteListFromJSONTyped(json: any, ignoreDiscriminator: boolean): QuoteList {
     if (json == null) {
         return json;
     }
@@ -61,11 +61,11 @@ export function QuotesFromJSONTyped(json: any, ignoreDiscriminator: boolean): Qu
     };
 }
 
-export function QuotesToJSON(json: any): Quotes {
-    return QuotesToJSONTyped(json, false);
+export function QuoteListToJSON(json: any): QuoteList {
+    return QuoteListToJSONTyped(json, false);
 }
 
-export function QuotesToJSONTyped(value?: Quotes | null, ignoreDiscriminator: boolean = false): any {
+export function QuoteListToJSONTyped(value?: QuoteList | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

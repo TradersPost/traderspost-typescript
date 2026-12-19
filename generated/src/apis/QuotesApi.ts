@@ -24,10 +24,10 @@ import {
     QuoteToJSON,
 } from '../models/Quote';
 import {
-    type Quotes,
-    QuotesFromJSON,
-    QuotesToJSON,
-} from '../models/Quotes';
+    type QuoteList,
+    QuoteListFromJSON,
+    QuoteListToJSON,
+} from '../models/QuoteList';
 import {
     type TickerAssetClass,
     TickerAssetClassFromJSON,
@@ -136,13 +136,13 @@ export interface QuotesApiInterface {
      * @throws {RequiredError}
      * @memberof QuotesApiInterface
      */
-    connectionAccountsQuotesListRaw(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Quotes>>;
+    connectionAccountsQuotesListRaw(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<QuoteList>>;
 
     /**
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
      * Get quotes
      */
-    connectionAccountsQuotesList(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Quotes>;
+    connectionAccountsQuotesList(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<QuoteList>;
 
 }
 
@@ -293,18 +293,18 @@ export class QuotesApi extends runtime.BaseAPI implements QuotesApiInterface {
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
      * Get quotes
      */
-    async connectionAccountsQuotesListRaw(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Quotes>> {
+    async connectionAccountsQuotesListRaw(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<QuoteList>> {
         const requestOptions = await this.connectionAccountsQuotesListRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => QuotesFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => QuoteListFromJSON(jsonValue));
     }
 
     /**
      * The broker\'s own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Each quote is the same object as `GET .../quote`. A symbol the broker has no quote for is not an error: it is listed in `missing`, and the quotes it did return still come back, in the order asked. A symbol asked twice is quoted once. A broker without a quote API is a 422, and a symbol that cannot be read, or more than 25, a 422 on `symbols`.  Needs the `read:trading` scope.
      * Get quotes
      */
-    async connectionAccountsQuotesList(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Quotes> {
+    async connectionAccountsQuotesList(requestParameters: ConnectionAccountsQuotesListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<QuoteList> {
         const response = await this.connectionAccountsQuotesListRaw(requestParameters, initOverrides);
         return await response.value();
     }

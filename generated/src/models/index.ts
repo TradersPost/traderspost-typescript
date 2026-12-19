@@ -1,6 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
-export * from './Account';
+export * from './AccountDetails';
 export * from './AllowedSender';
 export * from './AmountOrPercent';
 export * from './AssetClass';
@@ -229,7 +229,7 @@ export * from './ProfitLossValueType';
 export * from './Quantity';
 export * from './QuantityCalculationMethod';
 export * from './Quote';
-export * from './Quotes';
+export * from './QuoteList';
 export * from './ResetConnectionAccountInput';
 export * from './ResetConnectionAccountInputResetAmount';
 export * from './Scope';

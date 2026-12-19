@@ -16,9 +16,9 @@ import { mapValues } from '../runtime';
 /**
  * The account a credential was granted for.
  * @export
- * @interface Account
+ * @interface AccountDetails
  */
-export interface Account {
+export interface AccountDetails {
     /**
      * The id of the account.
      */
@@ -30,7 +30,7 @@ export interface Account {
     /**
      * The billing state of the account: complimentary, paid, paid_deactivated, paid_canceled, trial_waiting, trial_active, trial_paused or trial_expired.
      */
-    status: AccountStatusEnum;
+    status: AccountDetailsStatusEnum;
     /**
      * The IANA timezone of the account, such as America/New_York. Trading windows are read in it.
      */
@@ -45,7 +45,7 @@ export interface Account {
 * @export
 * @enum {string}
 */
-export enum AccountStatusEnum {
+export enum AccountDetailsStatusEnum {
     Complimentary = 'complimentary',
     Paid = 'paid',
     PaidDeactivated = 'paid_deactivated',
@@ -58,9 +58,9 @@ export enum AccountStatusEnum {
 
 
 /**
- * Check if a given object implements the Account interface.
+ * Check if a given object implements the AccountDetails interface.
  */
-export function instanceOfAccount(value: object): value is Account {
+export function instanceOfAccountDetails(value: object): value is AccountDetails {
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('status' in value) || value['status'] === undefined) return false;
@@ -69,11 +69,11 @@ export function instanceOfAccount(value: object): value is Account {
     return true;
 }
 
-export function AccountFromJSON(json: any): Account {
-    return AccountFromJSONTyped(json, false);
+export function AccountDetailsFromJSON(json: any): AccountDetails {
+    return AccountDetailsFromJSONTyped(json, false);
 }
 
-export function AccountFromJSONTyped(json: any, ignoreDiscriminator: boolean): Account {
+export function AccountDetailsFromJSONTyped(json: any, ignoreDiscriminator: boolean): AccountDetails {
     if (json == null) {
         return json;
     }
@@ -87,11 +87,11 @@ export function AccountFromJSONTyped(json: any, ignoreDiscriminator: boolean): A
     };
 }
 
-export function AccountToJSON(json: any): Account {
-    return AccountToJSONTyped(json, false);
+export function AccountDetailsToJSON(json: any): AccountDetails {
+    return AccountDetailsToJSONTyped(json, false);
 }
 
-export function AccountToJSONTyped(value?: Account | null, ignoreDiscriminator: boolean = false): any {
+export function AccountDetailsToJSONTyped(value?: AccountDetails | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

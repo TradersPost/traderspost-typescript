@@ -14,10 +14,10 @@
 
 import * as runtime from '../runtime';
 import {
-    type Account,
-    AccountFromJSON,
-    AccountToJSON,
-} from '../models/Account';
+    type AccountDetails,
+    AccountDetailsFromJSON,
+    AccountDetailsToJSON,
+} from '../models/AccountDetails';
 import {
     type Problem,
     ProblemFromJSON,
@@ -45,13 +45,13 @@ export interface AccountApiInterface {
      * @throws {RequiredError}
      * @memberof AccountApiInterface
      */
-    accountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Account>>;
+    accountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDetails>>;
 
     /**
      * The account the credential was granted for.  Needs the `read:account` scope.
      * Get the account
      */
-    accountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Account>;
+    accountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDetails>;
 
 }
 
@@ -96,18 +96,18 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
      * The account the credential was granted for.  Needs the `read:account` scope.
      * Get the account
      */
-    async accountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Account>> {
+    async accountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDetails>> {
         const requestOptions = await this.accountGetRequestOpts();
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => AccountFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => AccountDetailsFromJSON(jsonValue));
     }
 
     /**
      * The account the credential was granted for.  Needs the `read:account` scope.
      * Get the account
      */
-    async accountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Account> {
+    async accountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDetails> {
         const response = await this.accountGetRaw(initOverrides);
         return await response.value();
     }
