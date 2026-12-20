@@ -1,0 +1,1477 @@
+import type { StreamingSession } from '../generated/src/models/StreamingSession'
+import { TradersPostError } from './errors'
+import { decode } from './stream-decode'
+import type {
+    ClosedEvent,
+    StreamEndpointName,
+    StreamEvent,
+    SyntheticEvent,
+} from './stream-types'
+
+export * from './stream-types'
+
+// ---------------------------------------------------------------------------------------------------------------- errors
+
+/** The stream ended with an error and will not reconnect: the access was removed (close 4403) or the client broke the protocol (4400). */
+export class StreamClosedError extends TradersPostError {
+    /** The endpoint whose socket ended. */
+    readonly endpoint: StreamEndpointName
+    /** The WebSocket close code (4403, 4400), when the server closed the socket. */
+    readonly closeCode: number | undefined
+
+    constructor(
+        message: string,
+        endpoint: StreamEndpointName,
+        closeCode?: number,
+        cause?: unknown,
+    ) {
+        super(message, { cause })
+        this.endpoint = endpoint
+        this.closeCode = closeCode
+    }
+
+    override get retryable(): boolean {
+        return false
+    }
+}
+
+/** There is no WebSocket in this runtime and the optional package `ws` is not installed: `npm install ws`. */
+export class StreamUnavailableError extends TradersPostError {
+    override get retryable(): boolean {
+        return false
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------ transport
+
+/** The part of a WebSocket the stream uses: the global `WebSocket` of Node 22+, Bun, Deno and browsers, and the `ws` package, fit it. */
+export interface WebSocketLike {
+    send(data: string): void
+    close(code?: number, reason?: string): void
+    addEventListener(type: string, listener: (event: any) => void): void // eslint-disable-line @typescript-eslint/no-explicit-any
+    removeEventListener(type: string, listener: (event: any) => void): void // eslint-disable-line @typescript-eslint/no-explicit-any
+    /**
+     * Only the `ws` package has it: its `unexpected-response` event is how a refused handshake (HTTP 503, 429) shows its status and
+     * `Retry-After`. The global `WebSocket` hides both, so with it a refused handshake is only a close with code 1006.
+     */
+    on?(
+        event: 'unexpected-response',
+        listener: (
+            request: { destroy?(): void },
+            response: HandshakeResponse,
+        ) => void,
+    ): unknown
+}
+
+export interface HandshakeResponse {
+    statusCode?: number
+    headers: Record<string, string | string[] | undefined>
+    resume?(): void
+}
+
+/** `new WebSocket(url, protocols)`; `ws` also takes `{ headers }` as a third argument. */
+export type WebSocketConstructor = new (
+    url: string,
+    protocols?: string | string[],
+    options?: { headers?: Record<string, string> },
+) => WebSocketLike
+
+/** Time, so a test can run a stream without waiting. */
+export interface StreamClock {
+    now(): number
+    setTimeout(callback: () => void, milliseconds: number): unknown
+    clearTimeout(handle: unknown): void
+}
+
+const systemClock: StreamClock = {
+    now: () => Date.now(),
+    setTimeout: (callback, milliseconds) => setTimeout(callback, milliseconds),
+    clearTimeout: handle =>
+        clearTimeout(handle as ReturnType<typeof setTimeout>),
+}
+
+interface Transport {
+    create: WebSocketConstructor
+    /** `ws` sends the ticket as a header, the global WebSocket (which cannot) as the subprotocol `ticket.<ticket>`. */
+    header: boolean
+}
+
+async function transportFor(
+    custom: WebSocketConstructor | undefined,
+): Promise<Transport> {
+    if (custom !== undefined) {
+        return { create: custom, header: false }
+    }
+
+    const global = (globalThis as { WebSocket?: unknown }).WebSocket
+
+    if (typeof global === 'function') {
+        return { create: global as WebSocketConstructor, header: false }
+    }
+
+    try {
+        const name = 'ws'
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const module: any = await import(name)
+        const create = module.WebSocket ?? module.default ?? module
+
+        if (typeof create === 'function') {
+            return { create: create as WebSocketConstructor, header: true }
+        }
+    } catch {
+        // falls through to the error below
+    }
+
+    throw new StreamUnavailableError(
+        'Streaming needs a WebSocket, and this runtime has none (Node.js 20 has no global one). Install the optional package: npm install ws',
+    )
+}
+
+// ------------------------------------------------------------------------------------------------------------- options
+
+export type StreamChannelName = 'quotes' | 'orders' | 'positions'
+
+/** What to receive. `quotes` come from the market endpoint, `orders` and `positions` from the trading one; the stream opens what it needs. */
+export interface SubscriptionRequest {
+    channels: StreamChannelName[]
+    /** The symbols to quote: required for `quotes` unless `sources` are named (`AAPL`, `BTC-USD`, `ESZ2026`). */
+    symbols?: string[] | undefined
+    /** `'all'` (the default, accounts added later included) or the accounts: ids, or `{ connectionAccountId, mode }`. */
+    accounts?:
+        | 'all'
+        | (
+              | string
+              | { connectionAccountId: string; mode?: string | undefined }
+          )[]
+        | undefined
+    /** Market data sources of TradersPost (`massive`) to take `quotes` from, instead of an account. */
+    sources?: string[] | undefined
+    /** Narrows `orders` and `positions`. */
+    assetClasses?: string[] | undefined
+    /** Narrows `orders` to some order events. */
+    events?: string[] | undefined
+    /** The most often a quote of one symbol is sent, 0 to 60000. Default: every quote. */
+    minIntervalMs?: number | undefined
+}
+
+export interface StreamOptions {
+    /** Subscribed at once, on every connection (resubscribed after each reconnect). Add more with `stream.subscribe()`. */
+    subscriptions?: SubscriptionRequest[] | undefined
+    /** Ends the stream when aborted, like `stream.close()`. */
+    signal?: AbortSignal | undefined
+    /**
+     * The most events held for a consumer that reads slowly. Default 1000. Quotes are conflated first (an unread quote of a symbol
+     * is replaced by the newer one, so a slow reader sees the latest value, never a backlog); orders, positions and snapshots are never
+     * replaced. When the bound is reached all the same, the unread data of that endpoint is dropped, a `stream.gap` event tells you
+     * so, and the endpoint reconnects to receive fresh snapshots. Events are never dropped silently.
+     */
+    maxQueue?: number | undefined
+    /** Reconnect after close 4409 (a newer connection replaced this one) instead of stopping. Default false: two clients would take the stream from each other forever. */
+    reconnectOnReplaced?: boolean | undefined
+    /** The WebSocket to use: a class like the global `WebSocket`, or the `ws` package's (`import WebSocket from 'ws'`). Default: the global `WebSocket`, else the `ws` package. */
+    webSocket?: WebSocketConstructor | undefined
+    /**
+     * Passed to the WebSocket constructor as its third argument, for what the global `WebSocket` cannot take: with `ws`, `{ ca }` to
+     * trust a certificate authority of your own, `{ agent }` for a proxy, `{ rejectUnauthorized: false }` for a throwaway local
+     * certificate. Giving it sends the ticket as the `Authorization` header (see `ticketIn`).
+     */
+    webSocketOptions?: Record<string, unknown> | undefined
+    /**
+     * How the ticket reaches the gateway: `'header'` as `Authorization: Bearer <ticket>` (what `ws` does; a browser cannot), or
+     * `'subprotocol'` as the second subprotocol `ticket.<ticket>` (what the global `WebSocket` does). Default: `'header'` when the
+     * `ws` package is used or `webSocketOptions` is given, otherwise `'subprotocol'`.
+     */
+    ticketIn?: 'header' | 'subprotocol' | undefined
+    /**
+     * The WebSocket gateway to connect to instead of the one the session names, for a staging or local gateway or a relay:
+     * `wss://relay.internal:8443`. Its scheme, host and port replace those of each address the session returns, and the session
+     * address's path (`/stream/market`) is kept; `http` and `https` mean `ws` and `wss`. A value with a path, query, credentials or
+     * another scheme is refused at once with a `TypeError`. Default: the environment variable `TRADERSPOST_GATEWAY_URL`, else the
+     * session's own address, which is the one that can move. (Another path needs the `webSocket` option.) The sessions themselves
+     * still go to the client's `baseUrl`.
+     */
+    gatewayUrl?: string | undefined
+    /** Time, for a test. */
+    clock?: StreamClock | undefined
+    /** Randomness for the jitter of the back-off, for a test. */
+    random?: (() => number) | undefined
+    /** Milliseconds between the pings that prove a connection alive. Default 20000. */
+    pingIntervalMs?: number | undefined
+    /** A connection that has said nothing for this long is dead: it is closed and reconnected. Default 60000. */
+    silenceTimeoutMs?: number | undefined
+    /** How long before its session ends a socket is renewed with `reauthorize`. Default 180000. */
+    renewLeadMs?: number | undefined
+    /** The first back-off wait, which doubles at each attempt (with up to this much jitter added). Default 1000. */
+    backoffBaseMs?: number | undefined
+    /** The longest back-off wait. Default 30000. */
+    backoffMaxMs?: number | undefined
+    /** Called with the error a listener of `on()` threw. Default: it is rethrown as an uncaught error, as `EventEmitter` does. */
+    onListenerError?: ((error: unknown) => void) | undefined
+}
+
+/** A subscription you made; it is replayed on every reconnect until you end it. */
+export interface StreamSubscription {
+    readonly id: number
+    /** Stops the subscription on the server and stops replaying it. */
+    unsubscribe(): void
+}
+
+type Listener = (event: StreamEvent) => void
+
+// ---------------------------------------------------------------------------------------------------------------- stream
+
+const KNOWN = new Set([
+    'hello',
+    'subscribed',
+    'unsubscribed',
+    'modified',
+    'quote',
+    'order',
+    'position',
+    'snapshot',
+    'account.status',
+    'source.status',
+    'access.changed',
+    'reauthorized',
+    'goodbye',
+    'error',
+])
+/** The events a slow consumer may lose to a gap (the snapshots of the reconnect restore them). */
+const DATA = new Set([
+    'quote',
+    'order',
+    'position',
+    'snapshot',
+    'account.status',
+    'source.status',
+])
+const CHANNEL_ENDPOINT: Record<StreamChannelName, StreamEndpointName> = {
+    quotes: 'market',
+    orders: 'trading',
+    positions: 'trading',
+}
+const STAYED_UP = 30_000
+const LONGEST_RETRY_AFTER = 300_000
+
+interface Part {
+    readonly local: number
+    readonly endpoint: StreamEndpointName
+    readonly command: Record<string, unknown>
+    /** The id the server gave this subscription on the current connection. */
+    serverId?: string
+}
+
+interface Outcome {
+    code: number
+    reason: string
+    goodbyeMs?: number
+    retryAfterMs?: number
+    error?: Error
+    /** The stream must not reconnect this endpoint. */
+    stop?: { cause: ClosedEvent['cause']; error?: Error }
+    stayedUp: boolean
+}
+
+interface Waiter {
+    resolve(result: IteratorResult<StreamEvent>): void
+    reject(error: unknown): void
+}
+
+interface Held {
+    event: StreamEvent
+    key?: string
+}
+
+function isRefused(error: unknown): boolean {
+    const status = error instanceof TradersPostError ? error.status : undefined
+
+    return (
+        status !== undefined &&
+        status >= 400 &&
+        status < 500 &&
+        status !== 408 &&
+        status !== 429
+    )
+}
+
+function asError(value: unknown): Error {
+    return value instanceof Error ? value : new Error(String(value))
+}
+
+function accountsOf(
+    accounts: NonNullable<SubscriptionRequest['accounts']>,
+): unknown {
+    return accounts === 'all'
+        ? 'all'
+        : accounts.map(account =>
+              typeof account === 'string'
+                  ? account
+                  : {
+                        connection_account_id: account.connectionAccountId,
+                        ...(account.mode === undefined
+                            ? {}
+                            : { mode: account.mode }),
+                    },
+          )
+}
+
+/**
+ * A live stream of quotes (market endpoint) and of orders and positions (trading endpoint): iterate it with `for await`, or listen
+ * with `on()` and `start()`. It keeps itself connected: a new session for every connection, `hello`, your subscriptions again, a ping
+ * every 20 seconds, the session renewed before it ends, and exponential back-off with jitter after a drop (see the README).
+ * `close()` (or `break` out of the loop, or aborting the `signal`) ends it and releases the sockets and timers.
+ */
+export class Stream implements AsyncIterableIterator<StreamEvent> {
+    private readonly clock: StreamClock
+    private readonly random: () => number
+    private readonly controller = new AbortController()
+    private readonly parts = new Map<number, Part[]>()
+    private readonly loops = new Map<StreamEndpointName, Endpoint>()
+    private readonly listeners = new Map<string, Set<Listener>>()
+    private readonly items: Held[] = []
+    private readonly pending = new Map<string, Held>()
+    private readonly waiters: Waiter[] = []
+    private readonly finished: Promise<void>
+    private resolveFinished!: () => void
+    private rejectFinished!: (error: unknown) => void
+    private nextLocal = 0
+    private active = 0
+    private started = false
+    private iterating = false
+    private ended = false
+    private closing = false
+    private failure: Error | undefined
+    private failureDelivered = false
+
+    /** The gateway of `gatewayUrl`, parsed. @internal */
+    readonly gateway: { protocol: 'ws:' | 'wss:'; host: string } | undefined
+
+    /** @internal */
+    constructor(
+        private readonly openSession: (
+            signal: AbortSignal,
+        ) => Promise<StreamingSession>,
+        readonly options: StreamOptions = {},
+    ) {
+        this.gateway =
+            options.gatewayUrl === undefined
+                ? undefined
+                : parseGatewayUrl(options.gatewayUrl)
+        this.clock = options.clock ?? systemClock
+        this.random = options.random ?? Math.random
+        this.finished = new Promise<void>((resolve, reject) => {
+            this.resolveFinished = resolve
+            this.rejectFinished = reject
+        })
+        this.finished.catch(() => undefined)
+
+        for (const request of options.subscriptions ?? []) {
+            this.register(request)
+        }
+
+        if (options.signal !== undefined) {
+            if (options.signal.aborted) {
+                void this.close()
+            } else {
+                options.signal.addEventListener(
+                    'abort',
+                    () => void this.close(),
+                    { once: true },
+                )
+            }
+        }
+    }
+
+    /** @internal */
+    get time(): StreamClock {
+        return this.clock
+    }
+
+    /** @internal */
+    get jitter(): () => number {
+        return this.random
+    }
+
+    /** @internal */
+    get signal(): AbortSignal {
+        return this.controller.signal
+    }
+
+    /** @internal */
+    get isClosing(): boolean {
+        return this.closing
+    }
+
+    /** @internal */
+    session(): Promise<StreamingSession> {
+        return this.openSession(this.controller.signal)
+    }
+
+    /** @internal */
+    partsOf(endpoint: StreamEndpointName): Part[] {
+        return [...this.parts.values()]
+            .flat()
+            .filter(part => part.endpoint === endpoint)
+    }
+
+    // ------------------------------------------------------------------------------------------------------ subscriptions
+
+    private register(request: SubscriptionRequest): number {
+        const channels = request.channels ?? []
+
+        for (const channel of channels) {
+            if (!(channel in CHANNEL_ENDPOINT)) {
+                throw new TypeError(
+                    `Unknown channel "${String(channel)}": use quotes, orders or positions.`,
+                )
+            }
+        }
+
+        if (channels.length === 0) {
+            throw new TypeError(
+                'A subscription needs at least one channel: quotes, orders or positions.',
+            )
+        }
+
+        const quotes = channels.filter(channel => channel === 'quotes')
+        const trading = channels.filter(channel => channel !== 'quotes')
+
+        if (
+            quotes.length > 0 &&
+            (request.symbols ?? []).length === 0 &&
+            (request.sources ?? []).length === 0
+        ) {
+            throw new TypeError(
+                'A quotes subscription needs symbols (or sources).',
+            )
+        }
+
+        const local = ++this.nextLocal
+        const parts: Part[] = []
+        const shared: Record<string, unknown> = {}
+
+        if (request.accounts !== undefined) {
+            shared.accounts = accountsOf(request.accounts)
+        }
+
+        if (quotes.length > 0) {
+            parts.push({
+                local,
+                endpoint: 'market',
+                command: {
+                    channels: quotes,
+                    ...(request.symbols === undefined
+                        ? {}
+                        : { symbols: request.symbols }),
+                    ...(request.sources === undefined
+                        ? {}
+                        : { sources: request.sources }),
+                    ...(request.minIntervalMs === undefined
+                        ? {}
+                        : { min_interval_ms: request.minIntervalMs }),
+                    ...shared,
+                },
+            })
+        }
+
+        if (trading.length > 0) {
+            parts.push({
+                local,
+                endpoint: 'trading',
+                command: {
+                    channels: trading,
+                    ...(request.assetClasses === undefined
+                        ? {}
+                        : { asset_classes: request.assetClasses }),
+                    ...(request.events === undefined
+                        ? {}
+                        : { events: request.events }),
+                    ...shared,
+                },
+            })
+        }
+
+        this.parts.set(local, parts)
+
+        return local
+    }
+
+    /**
+     * Subscribes now, and again after every reconnect. The server's answer arrives as a `subscribed` event (or an `error` event when it
+     * refuses, for instance `limit_exceeded`).
+     *
+     * @throws TypeError for a subscription that cannot be valid; Error when the stream has ended.
+     */
+    subscribe(request: SubscriptionRequest): StreamSubscription {
+        if (this.ended || this.closing) {
+            throw new Error(
+                'The stream has ended: create a new one with client.stream().',
+            )
+        }
+
+        const local = this.register(request)
+
+        if (this.started) {
+            for (const part of this.parts.get(local) ?? []) {
+                this.endpoint(part.endpoint).subscribeNow(part)
+            }
+        }
+
+        return {
+            id: local,
+            unsubscribe: () => {
+                for (const part of this.parts.get(local) ?? []) {
+                    this.loops.get(part.endpoint)?.unsubscribeNow(part)
+                }
+
+                this.parts.delete(local)
+            },
+        }
+    }
+
+    /**
+     * Asks for a new snapshot of the orders and positions after a gap (a `seq` that skipped): of one subscription or of all of them.
+     * The server refuses it with `limit_exceeded` when a snapshot of that account was sent in the last 5 seconds.
+     */
+    resync(
+        subscription?: StreamSubscription,
+        connectionAccountId?: string,
+    ): void {
+        for (const part of this.partsOf('trading')) {
+            if (subscription === undefined || part.local === subscription.id) {
+                this.loops.get('trading')?.resyncNow(part, connectionAccountId)
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------------------------------------------------- lifecycle
+
+    private endpoint(name: StreamEndpointName): Endpoint {
+        let loop = this.loops.get(name)
+
+        if (loop === undefined) {
+            loop = new Endpoint(name, this, this.transport)
+            this.loops.set(name, loop)
+            this.active++
+            void loop.run().then(
+                () => this.loopEnded(),
+                error => {
+                    this.failure ??= asError(error)
+                    this.loopEnded()
+                },
+            )
+        }
+
+        return loop
+    }
+
+    private transport!: Transport
+
+    /**
+     * Connects and runs until the stream ends: resolves when it is closed or every endpoint has stopped for good, rejects with the
+     * error that stopped it (`StreamClosedError`, an `AuthenticationError` for a refused token, ...). Use it with `on()`;
+     * a `for await` loop starts the stream by itself.
+     */
+    start(): Promise<void> {
+        if (!this.started) {
+            this.started = true
+            void transportFor(this.options.webSocket).then(
+                transport => {
+                    this.transport = transport
+
+                    if (this.closing) {
+                        return
+                    }
+
+                    for (const name of new Set(
+                        [...this.parts.values()]
+                            .flat()
+                            .map(part => part.endpoint),
+                    )) {
+                        this.endpoint(name)
+                    }
+                },
+                error => this.finish(asError(error)),
+            )
+        }
+
+        return this.finished
+    }
+
+    /** @internal */
+    failed(error: Error): void {
+        this.failure ??= error
+    }
+
+    private loopEnded(): void {
+        if (--this.active === 0 && this.started) {
+            this.finish(this.failure)
+        }
+    }
+
+    private finish(error?: Error): void {
+        if (this.ended) {
+            return
+        }
+
+        this.ended = true
+        this.failure ??= error
+
+        if (this.failure === undefined) {
+            this.resolveFinished()
+        } else {
+            this.rejectFinished(this.failure)
+        }
+
+        this.release()
+    }
+
+    /** Hands the end to the readers: the unread events first, then the end (or the error). */
+    private release(): void {
+        while (this.waiters.length > 0) {
+            const waiter = this.waiters.shift()!
+
+            if (this.failure !== undefined && !this.failureDelivered) {
+                this.failureDelivered = true
+                waiter.reject(this.failure)
+            } else {
+                waiter.resolve({ value: undefined, done: true })
+            }
+        }
+    }
+
+    /**
+     * Ends the stream: closes the sockets (code 1000), cancels the timers, the waits of the back-off and the session being opened, and
+     * ends the iteration. It is idempotent and resolves when everything is released.
+     */
+    async close(): Promise<void> {
+        if (!this.closing) {
+            this.closing = true
+            this.controller.abort()
+            this.items.length = 0
+            this.pending.clear()
+
+            for (const loop of this.loops.values()) {
+                loop.stop()
+            }
+
+            if (!this.started || this.active === 0) {
+                this.started = true
+                this.finish()
+            }
+        }
+
+        await this.finished.catch(() => undefined)
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- events
+
+    /** Listens to events of a `type` (`'quote'`, `'order'`, `'stream.reconnecting'`, ...) or to all of them (`'*'`). Call `start()` to run the stream. */
+    on<T extends StreamEvent['type']>(
+        type: T,
+        listener: (event: Extract<StreamEvent, { type: T }>) => void,
+    ): this
+    on(type: '*', listener: (event: StreamEvent) => void): this
+    on(type: string, listener: (event: never) => void): this {
+        const set = this.listeners.get(type) ?? new Set()
+        set.add(listener as Listener)
+        this.listeners.set(type, set)
+
+        return this
+    }
+
+    off(
+        type: StreamEvent['type'] | '*',
+        listener: (event: never) => void,
+    ): this {
+        this.listeners.get(type)?.delete(listener as Listener)
+
+        return this
+    }
+
+    /** @internal */
+    emit(event: StreamEvent): void {
+        for (const set of [
+            this.listeners.get(event.type),
+            this.listeners.get('*'),
+        ]) {
+            for (const listener of set ?? []) {
+                try {
+                    listener(event)
+                } catch (error) {
+                    // A listener that throws must not stop the stream: `onListenerError`, else an uncaught error, as an EventEmitter does.
+                    const report = this.options.onListenerError
+
+                    if (report !== undefined) {
+                        report(error)
+                    } else {
+                        queueMicrotask(() => {
+                            throw error
+                        })
+                    }
+                }
+            }
+        }
+
+        if (this.iterating && !this.ended) {
+            this.enqueue(event)
+        }
+    }
+
+    /** The address of a session's endpoint, with the scheme, host and port of the gateway when one is set; its path stays. @internal */
+    addressOf(address: string): string {
+        if (this.gateway === undefined) {
+            return address
+        }
+
+        const url = new URL(address)
+        url.protocol = this.gateway.protocol
+        url.host = this.gateway.host
+
+        return url.toString()
+    }
+
+    private enqueue(event: StreamEvent): void {
+        const waiter = this.waiters.shift()
+
+        if (waiter !== undefined) {
+            waiter.resolve({ value: event, done: false })
+
+            return
+        }
+
+        const key =
+            event.type === 'quote'
+                ? `${event.endpoint}|${event.source?.connectionAccountId ?? event.source?.source ?? ''}|${event.data?.symbol}`
+                : undefined
+        const held = key === undefined ? undefined : this.pending.get(key)
+
+        if (held !== undefined) {
+            held.event = event // the unread quote of this symbol is replaced by the newer one
+
+            return
+        }
+
+        const max = this.options.maxQueue ?? 1000
+
+        if (this.items.length >= max) {
+            this.overflow(event)
+
+            return
+        }
+
+        const entry: Held = key === undefined ? { event } : { event, key }
+        this.items.push(entry)
+
+        if (key !== undefined) {
+            this.pending.set(key, entry)
+        }
+    }
+
+    /** The queue is full of events nobody reads: drop the unread data of the endpoint, say so, and reconnect it for fresh snapshots. */
+    private overflow(event: StreamEvent): void {
+        if (!DATA.has(event.type) || !('endpoint' in event)) {
+            this.items.push({ event }) // a few control events may exceed the bound
+
+            return
+        }
+
+        const endpoint = event.endpoint
+        let dropped = 1
+
+        for (let index = this.items.length - 1; index >= 0; index--) {
+            const held = this.items[index]!
+
+            if (
+                'endpoint' in held.event &&
+                held.event.endpoint === endpoint &&
+                DATA.has(held.event.type)
+            ) {
+                this.items.splice(index, 1)
+                dropped++
+
+                if (held.key !== undefined) {
+                    this.pending.delete(held.key)
+                }
+            }
+        }
+
+        this.items.push({ event: { type: 'stream.gap', endpoint, dropped } })
+        this.loops.get(endpoint)?.reset()
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ iterator
+
+    [Symbol.asyncIterator](): this {
+        this.iterating = true
+        void this.start()
+
+        return this
+    }
+
+    async next(): Promise<IteratorResult<StreamEvent>> {
+        this[Symbol.asyncIterator]()
+        const held = this.items.shift()
+
+        if (held !== undefined) {
+            if (held.key !== undefined) {
+                this.pending.delete(held.key)
+            }
+
+            return { value: held.event, done: false }
+        }
+
+        if (this.ended) {
+            if (this.failure !== undefined && !this.failureDelivered) {
+                this.failureDelivered = true
+                throw this.failure
+            }
+
+            return { value: undefined, done: true }
+        }
+
+        return new Promise((resolve, reject) =>
+            this.waiters.push({ resolve, reject }),
+        )
+    }
+
+    /** Leaving a `for await` loop (break, return, throw) closes the stream. */
+    async return(): Promise<IteratorResult<StreamEvent>> {
+        await this.close()
+
+        return { value: undefined, done: true }
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------- endpoint
+
+/** One endpoint, for good: new session, connect, hello, subscribe, ping, renew, and reconnect with a back-off. */
+class Endpoint {
+    private connection:
+        | { send(command: object): void; end(outcome: Outcome): void }
+        | undefined
+    private wake: (() => void) | undefined
+    private subscribeCounter = 0
+    private everConnected = false
+
+    constructor(
+        private readonly name: StreamEndpointName,
+        private readonly hub: Stream,
+        private readonly transport: Transport,
+    ) {}
+
+    private get options(): StreamOptions {
+        return this.hub.options
+    }
+
+    subscribeNow(part: Part): void {
+        this.connection?.send(this.subscribeCommand(part))
+    }
+
+    unsubscribeNow(part: Part): void {
+        if (part.serverId !== undefined) {
+            this.connection?.send({
+                op: 'unsubscribe',
+                id: `u${++this.subscribeCounter}`,
+                subscription_id: part.serverId,
+            })
+        }
+    }
+
+    resyncNow(part: Part, connectionAccountId: string | undefined): void {
+        if (part.serverId !== undefined) {
+            this.connection?.send({
+                op: 'resync',
+                id: `y${++this.subscribeCounter}`,
+                subscription_id: part.serverId,
+                ...(connectionAccountId === undefined
+                    ? {}
+                    : { connection_account_id: connectionAccountId }),
+            })
+        }
+    }
+
+    /** Ends the current connection and the wait of the back-off; the loop then sees that the stream is closing. */
+    stop(): void {
+        this.connection?.end({
+            code: 1000,
+            reason: 'client closing',
+            stayedUp: true,
+        })
+        this.wake?.()
+    }
+
+    /** Drops the connection (a consumer too slow): the loop reconnects. */
+    reset(): void {
+        this.connection?.end({
+            code: 1008,
+            reason: 'slow consumer',
+            stayedUp: false,
+        })
+    }
+
+    private subscribeCommand(part: Part): Record<string, unknown> {
+        const id = `s${++this.subscribeCounter}`
+        this.pendingIds.set(id, part)
+
+        return { op: 'subscribe', id, ...part.command }
+    }
+
+    private pendingIds = new Map<string, Part>()
+
+    private emit(event: SyntheticEvent): void {
+        this.hub.emit(event)
+    }
+
+    async run(): Promise<void> {
+        let attempt = 0
+
+        for (;;) {
+            if (this.hub.isClosing) {
+                return
+            }
+
+            const startedAt = this.hub.time.now()
+            const outcome = await this.connectOnce()
+
+            if (this.hub.isClosing) {
+                return
+            }
+
+            if (
+                outcome.stayedUp &&
+                this.hub.time.now() - startedAt >= STAYED_UP
+            ) {
+                attempt = 0
+            }
+
+            const stop = this.stopFor(outcome)
+
+            if (stop !== undefined) {
+                this.emit({
+                    type: 'stream.closed',
+                    endpoint: this.name,
+                    code: outcome.code,
+                    reason: outcome.reason,
+                    cause: stop.cause,
+                    ...(stop.error === undefined ? {} : { error: stop.error }),
+                })
+
+                if (stop.error !== undefined) {
+                    this.hub.failed(stop.error)
+                }
+
+                return
+            }
+
+            attempt++
+            const delayMs = this.backoff(outcome, attempt)
+
+            this.emit({
+                type: 'stream.reconnecting',
+                endpoint: this.name,
+                attempt,
+                delayMs,
+                code: outcome.code,
+                reason: outcome.reason,
+                ...(outcome.error === undefined
+                    ? {}
+                    : { error: outcome.error }),
+            })
+            await this.sleep(delayMs)
+        }
+    }
+
+    private stopFor(
+        outcome: Outcome,
+    ): { cause: ClosedEvent['cause']; error?: Error } | undefined {
+        if (outcome.stop !== undefined) {
+            return outcome.stop
+        }
+
+        switch (outcome.code) {
+            case 4403:
+                return {
+                    cause: 'access-removed',
+                    error: new StreamClosedError(
+                        `The ${this.name} stream was closed: access was removed (close 4403). Check the token and its scopes.`,
+                        this.name,
+                        4403,
+                    ),
+                }
+            case 4400:
+                return {
+                    cause: 'protocol-error',
+                    error: new StreamClosedError(
+                        `The ${this.name} stream was closed for a protocol error (close 4400): ${outcome.reason || 'a frame the server could not read'}.`,
+                        this.name,
+                        4400,
+                    ),
+                }
+            case 4410:
+                return { cause: 'idle' }
+            case 4409:
+                return this.options.reconnectOnReplaced === true
+                    ? undefined
+                    : { cause: 'replaced' }
+            default:
+                return undefined
+        }
+    }
+
+    private backoff(outcome: Outcome, attempt: number): number {
+        const base = this.options.backoffBaseMs ?? 1000
+        const max = this.options.backoffMaxMs ?? 30_000
+        const random = this.hub.jitter
+
+        if (outcome.goodbyeMs !== undefined) {
+            return Math.round(
+                outcome.goodbyeMs + random() * outcome.goodbyeMs * 1.5,
+            )
+        }
+
+        if (outcome.retryAfterMs !== undefined) {
+            return Math.round(
+                Math.min(outcome.retryAfterMs, LONGEST_RETRY_AFTER) +
+                    random() * base,
+            )
+        }
+
+        return Math.round(
+            Math.min(max, base * 2 ** (attempt - 1)) + random() * base,
+        )
+    }
+
+    /** A wait that `stop()` interrupts. */
+    private sleep(milliseconds: number): Promise<void> {
+        return new Promise(resolve => {
+            const clock = this.hub.time
+            const handle = clock.setTimeout(() => {
+                this.wake = undefined
+                resolve()
+            }, milliseconds)
+
+            this.wake = () => {
+                this.wake = undefined
+                clock.clearTimeout(handle)
+                resolve()
+            }
+        })
+    }
+
+    private async connectOnce(): Promise<Outcome> {
+        let session: StreamingSession
+
+        try {
+            session = await this.hub.session()
+        } catch (error) {
+            const cause = asError(error)
+
+            if (this.hub.isClosing) {
+                return { code: 1000, reason: 'client closing', stayedUp: false }
+            }
+
+            const retryAfter =
+                error instanceof TradersPostError ? error.retryAfter : undefined
+
+            return {
+                code: 1006,
+                reason: `session: ${cause.message}`,
+                error: cause,
+                ...(retryAfter === undefined
+                    ? {}
+                    : { retryAfterMs: retryAfter * 1000 }),
+                ...(isRefused(error)
+                    ? {
+                          stop: {
+                              cause: 'session-refused' as const,
+                              error: cause,
+                          },
+                      }
+                    : {}),
+                stayedUp: false,
+            }
+        }
+
+        const endpoint = session.endpoints[this.name] ?? undefined
+
+        if (endpoint === undefined) {
+            const error = new StreamClosedError(
+                `The token cannot stream on the ${this.name} endpoint: it lacks the scope stream:${this.name === 'market' ? 'market' : 'trading'}.`,
+                this.name,
+            )
+
+            return {
+                code: 0,
+                reason: 'no scope',
+                stop: { cause: 'no-scope', error },
+                stayedUp: false,
+            }
+        }
+
+        if (this.hub.isClosing) {
+            return { code: 1000, reason: 'client closing', stayedUp: false }
+        }
+
+        let socket: WebSocketLike
+
+        try {
+            const url = this.hub.addressOf(endpoint.url)
+            const extra = this.options.webSocketOptions
+            const header =
+                (this.options.ticketIn ??
+                    (this.transport.header || extra !== undefined
+                        ? 'header'
+                        : 'subprotocol')) === 'header'
+
+            socket = header
+                ? new this.transport.create(url, [session.subprotocol], {
+                      ...extra,
+                      headers: {
+                          ...(extra?.['headers'] as
+                              | Record<string, string>
+                              | undefined),
+                          Authorization: `Bearer ${endpoint.ticket}`,
+                      },
+                  })
+                : new this.transport.create(
+                      url,
+                      [session.subprotocol, `ticket.${endpoint.ticket}`],
+                      ...(extra === undefined ? [] : [extra]),
+                  )
+        } catch (error) {
+            return {
+                code: 1006,
+                reason: 'could not connect',
+                error: asError(error),
+                stayedUp: false,
+            }
+        }
+
+        return this.drive(socket)
+    }
+
+    /** Runs one connection to its end. */
+    private drive(socket: WebSocketLike): Promise<Outcome> {
+        const clock = this.hub.time
+        const options = this.options
+        const pingMs = options.pingIntervalMs ?? 20_000
+        const silenceMs = options.silenceTimeoutMs ?? 60_000
+        const leadMs = options.renewLeadMs ?? 180_000
+        const reconnected = this.everConnected
+
+        return new Promise<Outcome>(resolve => {
+            let settled = false
+            let ready = false
+            let lastSeen = clock.now()
+            let openedAt = lastSeen
+            let goodbyeMs: number | undefined
+            let handshake:
+                | { status: number | undefined; retryAfter: number | undefined }
+                | undefined
+            let pingTimer: unknown
+            let renewTimer: unknown
+            let counter = 0
+
+            this.pendingIds.clear()
+
+            const send = (command: object): void => {
+                try {
+                    socket.send(JSON.stringify(command))
+                } catch {
+                    // the socket is closing: its close event ends the connection
+                }
+            }
+
+            const end = (outcome: Outcome, closeSocket = true): void => {
+                if (settled) {
+                    return
+                }
+
+                settled = true
+                clock.clearTimeout(pingTimer)
+                clock.clearTimeout(renewTimer)
+                socket.removeEventListener('message', onMessage)
+                socket.removeEventListener('close', onClose)
+                this.connection = undefined
+
+                for (const part of this.hub.partsOf(this.name)) {
+                    delete part.serverId
+                }
+
+                if (closeSocket) {
+                    try {
+                        socket.close(
+                            outcome.code === 1000 ? 1000 : 4000,
+                            outcome.reason.slice(0, 100),
+                        )
+                    } catch {
+                        // already closed
+                    }
+                }
+
+                resolve(outcome)
+            }
+
+            const scheduleRenewal = (expiresAt: unknown): void => {
+                clock.clearTimeout(renewTimer)
+                const at =
+                    expiresAt instanceof Date ? expiresAt.getTime() : Number.NaN
+                const wait = Number.isNaN(at)
+                    ? 600_000
+                    : Math.max(0, at - clock.now() - leadMs)
+
+                renewTimer = clock.setTimeout(() => void renew(), wait)
+            }
+
+            const renew = async (): Promise<void> => {
+                try {
+                    const next = await this.hub.session()
+                    const ticket = next.endpoints[this.name]?.ticket
+
+                    if (ticket === undefined) {
+                        throw new Error(
+                            `The new session has no ${this.name} endpoint.`,
+                        )
+                    }
+
+                    if (!settled) {
+                        send({ op: 'reauthorize', id: `r${++counter}`, ticket })
+                    }
+                } catch (error) {
+                    if (!settled && !this.hub.isClosing) {
+                        this.emit({
+                            type: 'stream.renewal_failed',
+                            endpoint: this.name,
+                            error: asError(error),
+                        })
+                    }
+                }
+            }
+
+            const tick = (): void => {
+                if (settled) {
+                    return
+                }
+
+                if (clock.now() - lastSeen >= silenceMs) {
+                    end({ code: 1006, reason: 'silent', stayedUp: ready })
+
+                    return
+                }
+
+                if (ready) {
+                    send({ op: 'ping', id: `p${++counter}` })
+                }
+
+                pingTimer = clock.setTimeout(tick, pingMs)
+            }
+
+            const onMessage = (event: { data: unknown }): void => {
+                lastSeen = clock.now()
+
+                if (typeof event.data !== 'string') {
+                    return
+                }
+
+                let raw: unknown
+
+                try {
+                    raw = JSON.parse(event.data)
+                } catch {
+                    this.hub.emit({
+                        type: 'unknown',
+                        endpoint: this.name,
+                        raw: event.data,
+                    })
+
+                    return
+                }
+
+                const type =
+                    typeof raw === 'object' && raw !== null
+                        ? (raw as { type?: unknown }).type
+                        : undefined
+
+                if (typeof type !== 'string' || !KNOWN.has(type)) {
+                    if (type !== 'pong') {
+                        this.hub.emit({
+                            type: 'unknown',
+                            endpoint: this.name,
+                            ...(typeof type === 'string'
+                                ? { messageType: type }
+                                : {}),
+                            raw,
+                        })
+                    }
+
+                    return
+                }
+
+                const message = decode(type, raw as Record<string, unknown>)
+
+                if (message === undefined) {
+                    this.hub.emit({
+                        type: 'unknown',
+                        endpoint: this.name,
+                        messageType: type,
+                        raw,
+                    })
+
+                    return
+                }
+
+                if (message.type === 'hello') {
+                    ready = true
+                    openedAt = clock.now()
+                    this.everConnected = true
+                    this.hub.emit({ ...message, endpoint: this.name })
+                    this.hub.emit({
+                        type: 'stream.connected',
+                        endpoint: this.name,
+                        sessionId: message.sessionId,
+                        reconnected,
+                    })
+
+                    for (const part of this.hub.partsOf(this.name)) {
+                        send(this.subscribeCommand(part))
+                    }
+
+                    scheduleRenewal(message.expiresAt)
+
+                    return
+                }
+
+                if (message.type === 'reauthorized') {
+                    scheduleRenewal(message.expiresAt)
+                } else if (message.type === 'goodbye') {
+                    goodbyeMs =
+                        typeof message.reconnectAfterMs === 'number'
+                            ? message.reconnectAfterMs
+                            : undefined
+                } else if (message.type === 'subscribed') {
+                    const part =
+                        message.id === undefined
+                            ? undefined
+                            : this.pendingIds.get(message.id)
+
+                    if (part !== undefined) {
+                        part.serverId = message.subscriptionId
+                    }
+                }
+
+                this.hub.emit({ ...message, endpoint: this.name })
+            }
+
+            const onClose = (event: {
+                code?: number
+                reason?: string
+            }): void => {
+                end(
+                    {
+                        code:
+                            typeof event.code === 'number' ? event.code : 1006,
+                        reason: event.reason ?? '',
+                        ...(goodbyeMs === undefined ? {} : { goodbyeMs }),
+                        ...(handshake?.retryAfter === undefined
+                            ? {}
+                            : { retryAfterMs: handshake.retryAfter * 1000 }),
+                        ...(handshake === undefined
+                            ? {}
+                            : {
+                                  error: new Error(
+                                      `The server refused the connection: HTTP ${handshake.status}.`,
+                                  ),
+                              }),
+                        stayedUp: ready && clock.now() - openedAt >= 0,
+                    },
+                    false,
+                )
+            }
+
+            // An error event always comes with a close event; this keeps `ws` from throwing it as an uncaught error.
+            socket.addEventListener('error', () => undefined)
+            socket.addEventListener('message', onMessage)
+            socket.addEventListener('close', onClose)
+            socket.on?.('unexpected-response', (request, response) => {
+                const header = response.headers['retry-after']
+                const seconds = Number(
+                    Array.isArray(header) ? header[0] : header,
+                )
+
+                handshake = {
+                    status: response.statusCode,
+                    retryAfter:
+                        Number.isFinite(seconds) && seconds >= 0
+                            ? seconds
+                            : undefined,
+                }
+                response.resume?.()
+                request.destroy?.()
+                onClose({
+                    code: 1006,
+                    reason: `handshake refused: HTTP ${response.statusCode}`,
+                })
+            })
+
+            this.connection = {
+                send,
+                end: outcome => end(outcome),
+            }
+            pingTimer = clock.setTimeout(tick, pingMs)
+        })
+    }
+}
+
+/** @internal */
+/**
+ * The gateway of `gatewayUrl`: only a scheme (`ws`, `wss`, `http`, `https`), a host and a port.
+ *
+ * @throws TypeError when the value is anything else, a configuration error.
+ */
+export function parseGatewayUrl(value: string): {
+    protocol: 'ws:' | 'wss:'
+    host: string
+} {
+    let url: URL
+
+    try {
+        url = new URL(value)
+    } catch {
+        throw new TypeError(
+            `gatewayUrl must be a URL such as wss://relay.internal:8443, got "${value}".`,
+        )
+    }
+
+    if (!['ws:', 'wss:', 'http:', 'https:'].includes(url.protocol)) {
+        throw new TypeError(
+            `gatewayUrl must use ws, wss, http or https, not ${url.protocol.replace(':', '')}.`,
+        )
+    }
+
+    if (
+        url.username !== '' ||
+        url.password !== '' ||
+        url.search !== '' ||
+        url.hash !== '' ||
+        (url.pathname !== '/' && url.pathname !== '') ||
+        /[?#]/.test(value)
+    ) {
+        throw new TypeError(
+            'gatewayUrl is a scheme, host and port only: no path, query, credentials or fragment (pass `webSocket` to change the path).',
+        )
+    }
+
+    return {
+        protocol:
+            url.protocol === 'ws:' || url.protocol === 'http:' ? 'ws:' : 'wss:',
+        host: url.host,
+    }
+}
+
+export function createStream(
+    openSession: (signal: AbortSignal) => Promise<StreamingSession>,
+    options?: StreamOptions,
+): Stream {
+    return new Stream(openSession, options)
+}
