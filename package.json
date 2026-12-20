@@ -1,0 +1,65 @@
+{
+    "name": "@traderspost/sdk",
+    "version": "0.1.0",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-typescript.git"
+    },
+    "description": "The TradersPost API client for TypeScript and JavaScript.",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "api",
+        "sdk"
+    ],
+    "sideEffects": false,
+    "main": "./dist/index.js",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.mts",
+                "default": "./dist/index.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            }
+        },
+        "./package.json": "./package.json",
+        "./testing": {
+            "import": {
+                "types": "./dist/testing.d.mts",
+                "default": "./dist/testing.mjs"
+            },
+            "require": {
+                "types": "./dist/testing.d.ts",
+                "default": "./dist/testing.js"
+            }
+        }
+    },
+    "files": [
+        "dist/index.js",
+        "dist/index.mjs",
+        "dist/index.d.ts",
+        "dist/index.d.mts",
+        "dist/testing.js",
+        "dist/testing.mjs",
+        "dist/testing.d.ts",
+        "dist/testing.d.mts"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "build": "tsup src/index.ts src/testing.ts --format esm,cjs --dts --target es2022 --out-dir dist --clean && tsc -p tsconfig.json",
+        "test": "npm run build && node --test dist/test/client.test.js dist/test/contract.test.js test/package.test.mjs"
+    },
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "tsup": "^8.3.0",
+        "typescript": "^5.6.0"
+    }
+}

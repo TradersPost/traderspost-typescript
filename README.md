@@ -1,2 +1,256 @@
-# typescript-TypeScript-sdk
- SDK for the TradersPost API
+# TradersPost TypeScript SDK
+
+The TypeScript client for the [TradersPost API](https://docs.traderspost.io). Use it to
+read and change your account, strategies, subscriptions, orders and positions from TypeScript code.
+
+| | |
+|---|---|
+| Package | `@traderspost/sdk` (npm) |
+| Requires | Node.js 20 or newer, or any runtime with `fetch` |
+| API | `https://api.traderspost.io`, version 1 (`/v1`) |
+| Status | **Preview.** Not published to npm yet. |
+
+## Install
+
+Until the package is published to npm, build it from the repository:
+
+```bash
+git clone https://github.com/TradersPost/traderspost-typescript.git
+cd traderspost-typescript && npm install && npm run build
+```
+
+Once published: `npm install @traderspost/sdk`.
+
+The package is ESM and CommonJS, with types for both (`import { createClient } from '@traderspost/sdk'` or
+`const { createClient } = require('@traderspost/sdk')`).
+
+## Authentication
+
+Every call sends `Authorization: Bearer <token>`. A token is one of:
+
+- a **personal API token**, made in your account settings, for your own account;
+- an **OAuth access token**, which a trader's approval gives your app, for the accounts that approved it.
+
+A token acts for one account and carries the scopes it was given. Live trading needs `write:trading:live`; the default scopes
+cover reading, configuration and paper trading. Keep tokens out of source control: the client reads `TRADERSPOST_TOKEN` from the
+environment when you do not pass one, and refuses to be created with no token at all.
+
+## Quick start
+
+```ts
+import { createClient } from '@traderspost/sdk'
+
+// Reads TRADERSPOST_TOKEN, and TRADERSPOST_BASE_URL (default https://api.traderspost.io, which is production).
+const client = createClient()
+
+async function main(): Promise<void> {
+    for await (const strategy of client.strategies.listAll({ owned: true })) {
+        console.log(strategy.id, strategy.name)
+    }
+}
+
+main().catch(error => {
+    console.error(error)
+    process.exit(1)
+})
+```
+
+[`examples/quickstart.ts`](examples/quickstart.ts) is this snippet, and CI compiles it.
+
+**The default API is production.** Unless `baseUrl` or `TRADERSPOST_BASE_URL` says otherwise, a client talks to
+`https://api.traderspost.io`, and a token for a live account trades with real money. Set `TRADERSPOST_BASE_URL` for development and
+tests, so a script cannot reach production by accident.
+
+[`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order, places it, and handles the errors.
+
+## Configuration
+
+```ts
+const client = createClient({
+    token: 'tp_...', // default: process.env.TRADERSPOST_TOKEN; creating a client with neither throws a TypeError
+    baseUrl: 'https://api.traderspost.io', // default: TRADERSPOST_BASE_URL, else this (production)
+    timeout: 30_000, // milliseconds to wait for a response to start, per attempt (default 30000; 0 waits forever)
+    maxRetries: 2, // default 2; 0 turns retries off
+    fetch: myFetch, // default: the global fetch (undici's with a proxy agent, a test double, ...)
+    userAgentSuffix: 'my-app/1.0', // appended to the User-Agent (traderspost-typescript/<VERSION> node/<version> my-app/1.0)
+    onResponse: info => console.log(info.status, info.headers.get('RateLimit-Remaining')), // see "Response details"
+})
+```
+
+The client holds no connection or state of its own, so one client can be shared by the whole program and by concurrent calls.
+Every call also takes a second argument with `signal` (an `AbortSignal`, to cancel the call and its retries) and `timeout` (for that
+call):
+
+```ts
+await client.account.get({ signal: AbortSignal.timeout(5_000) })
+```
+
+### Response details
+
+A call returns the model, not the response. To see how the API answered (rate limit headers, whether a repeated write was answered
+from its saved result, the request id, how many tries it took), pass `onResponse` to `createClient` for every call, or in the options
+of one call:
+
+```ts
+await client.orders.create({ id, body }, { onResponse: info => console.log(info.replayed, info.requestId, info.attempts) })
+```
+
+`info` has `status`, `headers`, `requestId`, `replayed` (the `Idempotent-Replayed` header), `attempts`, `method` and `url`. It is
+called once per call, after the retries, for failures too. The package also exports `VERSION`.
+
+## Types
+
+Every request is exported under the name of its generated operation (`ListStrategiesRequest`, `CreateConnectionAccountOrderRequest`,
+...), so a helper can name its parameter. Enums are string-literal unions with a constant of the same name: `status: 'open'` and
+`status: OrderStatusFilter.Open` both compile, and a value the API adds later is passed through to you as it is. Optional properties
+accept `undefined` (under `exactOptionalPropertyTypes` too) and are then left out of the request. The body of an operation whose body is
+optional is sent as `{}` when you leave it out.
+
+Models use camelCase property names (`nextCursor`, `isActive`); the API's JSON is snake_case. `JSON.stringify(model)` is therefore
+not the wire shape, which matters when you log or cache a model and compare it with the API documentation. Decimal values (prices,
+quantities) are strings everywhere.
+
+## Pagination
+
+A list takes the filters of the API, and `listAll` walks every page for you, asking for the next page only when the loop does:
+
+```ts
+for await (const strategy of client.strategies.listAll({ owned: true })) {
+    console.log(strategy.name)
+}
+```
+
+`client.strategies.list({ cursor })` answers one page, with `pagination.hasMore` and `pagination.nextCursor`.
+
+## Dry runs
+
+An operation that changes something can be previewed first. Each has two methods: `enable` changes things and answers what came of it, and `previewEnable`
+takes the same request, changes **nothing** and answers what `enable` would do:
+
+```ts
+const preview = await client.strategies.previewEnable({ id }) // preview.wouldChange, preview.unchanged, ...
+const result = await client.strategies.enable({ id }) // result.enabled, result.changed
+```
+
+## Errors
+
+Every error is a `TradersPostError`, with the `status` of the answer, the `code` of the problem (`not_found`, `validation_failed`,
+`rate_limited`, ...: switch on it, not on the message), the parsed `problem`, the `requestId` to quote to support, `retryAfter`
+in seconds and the `headers`. The message is the problem's `detail`; it never holds the response.
+
+| Class | When |
+|---|---|
+| `AuthenticationError` | 401: the token is missing, wrong, expired or revoked |
+| `PermissionDeniedError` | 403 (a scope is missing) and 402 (the plan does not include it) |
+| `NotFoundError` | 404 |
+| `ConflictError` | 409: a conflict with the state, or an Idempotency-Key in use or kept (`idempotency_in_progress`) |
+| `ValidationError` | 422, with `errors`: each `field` and its `message` (empty when the whole request is wrong, e.g. `code` `idempotency_key_reused`) |
+| `RateLimitError` | 429, with `retryAfter` |
+| `ServerError` | 5xx |
+| `APIConnectionError`, `APITimeoutError` | there was no answer (`status` is undefined) |
+
+```ts
+try {
+    await client.orders.create({ id, body: { symbol: 'AAPL', side: OrderSide.Buy, orderType: OrderTypeValue.Market, quantity: '1' } })
+} catch (error) {
+    if (error instanceof ValidationError) {
+        console.error(error.errors) // [{ field: 'quantity', message: '...' }]
+    } else if (error instanceof AuthenticationError) {
+        console.error('Check the token.')
+    } else if (error instanceof NotFoundError) {
+        console.error('No such account', error.requestId)
+    } else if (error instanceof RateLimitError) {
+        console.error('Try again in', error.retryAfter, 'seconds')
+    } else {
+        throw error
+    }
+}
+```
+
+`error.retryable` says whether trying the same call again can succeed. A call cancelled with your own `AbortSignal` rejects with
+that signal's reason (an `AbortError`), not with a `TradersPostError`.
+
+## Retries and idempotency
+
+Every write (POST, PUT, PATCH, DELETE) carries an `Idempotency-Key`: a random UUID, or the `idempotencyKey` you pass in the request.
+A call is tried again up to `maxRetries` times, with exponential backoff and jitter, waiting what `Retry-After` asks when it asks
+(a wait over 60 seconds is not made: you get the error, with `retryAfter` set). Every try of one call carries the same key.
+
+The rule is strict, because a missed order is better than a duplicate one:
+
+- A **read** is retried after a 429, 502, 503 or 504 and after any connection failure, including a timeout.
+- A **write** is retried only where nothing can have been applied: after a 429; after a 503 that carries `Retry-After`, whose body does
+  not say `outcome_unknown: true` and whose `Idempotency-Key-Kept` header is not `true`; and after a connection that failed before the
+  request was sent (refused, DNS, TLS).
+- An **order or position write** (create or modify an order, close a position or all positions, and their previews) is retried only after a 429 or a connection that failed before the request was sent, never after a 503, even one with `Retry-After`: the call may have reached the broker.
+- A write is **never** retried after a bare 502, a 503 without `Retry-After`, a 504, a connection reset, or a timeout while waiting
+  for the answer: the change may have been made. Read the state, then send it again with a new key if it was not.
+- No 4xx other than 429 is retried.
+
+## Safe trading
+
+- Preview a write before you send it, with the `preview...` method of the operation.
+- Send your own `idempotencyKey` on every order you may repeat from a restart of your program: the same key and request answers the
+  first result and places nothing twice.
+- Decimal amounts (quantities, prices) are **strings**, so nothing is rounded on the way.
+- Errors are `application/problem+json` (RFC 9457) with a stable `code`.
+
+## Testing your code
+
+The client is an interface (`TradersPostClient`) of plain objects, one interface a group (`StrategiesResource`, ...), so code that
+takes a client can be tested with a stub, and nothing needs a network:
+
+```ts
+import type { StrategiesResource, TradersPostClient } from '@traderspost/sdk'
+
+async function enabledNames(client: Pick<TradersPostClient, 'strategies'>): Promise<string[]> {
+    const names: string[] = []
+
+    for await (const strategy of client.strategies.listAll({ enabled: true })) {
+        names.push(strategy.name)
+    }
+
+    return names
+}
+
+// In a test: an object with the one method the code uses.
+const strategies = {
+    async *listAll() {
+        yield { id: '1', name: 'Momentum' }
+    },
+} as unknown as StrategiesResource
+
+console.assert((await enabledNames({ strategies })).join() === 'Momentum')
+```
+
+`@traderspost/sdk/testing` has a ready-made fake: methods you stub are used, any other call throws, so a test never reaches the network
+by accident, and no cast is needed:
+
+```ts
+import { fakeClient } from '@traderspost/sdk/testing'
+
+const client = fakeClient({ account: { get: async () => ({ id: '1', name: 'Test' } as AccountDetails) } })
+```
+
+To test the real client against a fake server instead, pass `fetch` to `createClient` and answer with a `Response`.
+
+## Versioning
+
+The package follows [semantic versioning](https://semver.org). While it is `0.x`, a minor version may change the API; every release
+is listed in the repository's releases. The API itself is versioned in the path (`/v1`): a new version of this package never
+changes what `/v1` does.
+
+## Documentation
+
+- [API reference and guides](https://docs.traderspost.io)
+- [The `tp` command line](https://github.com/TradersPost/traderspost-cli), for the same API from a terminal
+
+## Licence
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+## About this repository
+
+Most of it is generated by a pinned OpenAPI Generator from the API description and is rewritten on every sync: do not edit
+generated files by hand, because a sync replaces them. It is kept in step with the API by pull requests from the TradersPost
+team. Report a problem with this SDK by [opening an issue](../../issues); for the API or your account, contact TradersPost support. Security problems: see [SECURITY.md](SECURITY.md).
