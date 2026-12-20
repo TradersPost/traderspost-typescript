@@ -83,25 +83,71 @@ export interface QuoteMessage {
     data: Quote
 }
 
-/** The complete order after a change, as `client.orders.get()` shows it. */
+/** What one fill of an order was. */
+export interface OrderFill {
+    /** The broker's id of the execution. */
+    executionId?: string
+    /** The quantity of this fill, a decimal string. */
+    quantity: string
+    /** The price of this fill, a decimal string. */
+    price: string
+    [field: string]: unknown
+}
+
+/** What changed on an order. */
+export type OrderEvent = Tolerant<
+    | 'created'
+    | 'updated'
+    | 'partially_filled'
+    | 'filled'
+    | 'canceled'
+    | 'rejected'
+    | 'expired'
+    | 'replaced'
+>
+
+/** The complete order after a change, as `client.orders.get()` shows it. The wire carries it as `data`; the SDK names it `order`. */
 export interface OrderMessage {
     type: 'order'
     ts: Date
     seq?: number
     subscriptions?: string[]
+    connectionAccountId?: string
+    mode?: AccountMode
+    brokerSlug?: string
+    platformBrokerSlug?: string
+    event: OrderEvent
     order: Order
     /** What filled, when the change was a fill. */
-    fill?: { [field: string]: unknown } | null
+    fill?: OrderFill
     [field: string]: unknown
 }
 
-/** A change to one position, as `client.positions.get()` shows it. */
+/**
+ * A change to one position: not a full `Position` (no market value or profit and loss; compute those from quotes). `closed` is true when
+ * the position no longer exists, and `averageEntryPrice` is null when the broker does not say.
+ */
+export interface PositionChange {
+    symbol: string
+    assetClass?: string
+    side: Tolerant<'long' | 'short'>
+    /** Negative for a short, a decimal string. */
+    quantity: string
+    closed: boolean
+    averageEntryPrice?: string | null
+}
+
+/** A change to one position. The wire carries it as `data`; the SDK names it `position`. */
 export interface PositionMessage {
     type: 'position'
     ts: Date
     seq?: number
     subscriptions?: string[]
-    position: Position
+    connectionAccountId?: string
+    mode?: AccountMode
+    brokerSlug?: string
+    platformBrokerSlug?: string
+    position: PositionChange
     [field: string]: unknown
 }
 

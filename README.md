@@ -297,8 +297,8 @@ dispatcher: new Agent({ connect: { ca } }) }) })`) and the stream `webSocket: We
 `'trading'`). Messages are named and typed like the REST answers: camelCase (`connectionAccountId`, `brokerSlug`, `asOf`; the wire's
 underscores, documented on the
 [Stream messages](https://docs.traderspost.io/developer-resources/public-api-reference/streaming) page, are converted), times are `Date`,
-decimals are strings, and the `order`, `position` and `quote` of a message are the same `Order`, `Position` and `Quote` that
-`client.orders.get()`, `client.positions.get()` and `client.quotes.get()` return. An order's `status` is `OrderStatus` (constants such as
+decimals are strings, and the `order` of an `order` message (the wire's `data`, with the `event` that happened and the `fill`) and the `quote` of a quote message are the same `Order` and `Quote` that
+`client.orders.get()` and `client.quotes.get()` return. The `position` of a `position` message is a `PositionChange` (`symbol`, `assetClass`, `side`, `quantity`, `closed`, `averageEntryPrice`, null when the broker does not say), not a full `Position`; the items of a `positions` snapshot are full `Position`s. An order's `status` is `OrderStatus` (constants such as
 `OrderStatus.Filled`, and a type that is the known values or any other string), so a status a broker adds later is kept as it is.
 `quote`, `order`, `position`, `snapshot`, `account.status`, `source.status`, `access.changed`, `subscribed`, `error` and `goodbye` are
 typed; an enum the API grows keeps its unknown values. A message of a type this version does not know, or a frame that is not JSON,

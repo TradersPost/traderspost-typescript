@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
@@ -846,7 +848,7 @@ test('when orders pile up beyond the bound the unread data is dropped, a gap is 
             type: 'order',
             ts: 't',
             seq: n,
-            order: { id: `o${n}` },
+            data: { id: `o${n}`, symbol: 'AAPL', side: 'buy' },
         })
     }
 
@@ -1240,7 +1242,8 @@ test('orders, positions and snapshots are the REST models: camelCase, Date times
         type: 'order',
         ts: '2026-01-02T15:04:06Z',
         seq: 1,
-        order: {
+        event: 'filled',
+        data: {
             id: 'o1',
             symbol: 'AAPL',
             side: 'buy',
@@ -1251,20 +1254,19 @@ test('orders, positions and snapshots are the REST models: camelCase, Date times
             created_at: '2026-01-02T15:04:05Z',
             filled_at: null,
         },
-        fill: { fill_price: '100.05' },
+        fill: { execution_id: 'x1', quantity: '0.1', price: '100.05' },
     })
     h.sockets[0]!.say({
         type: 'position',
         ts: '2026-01-02T15:04:07Z',
         seq: 2,
-        position: {
+        data: {
             symbol: 'AAPL',
             asset_class: 'us_equity',
             side: 'long',
             quantity: '1.5',
-            average_entry_price: '100.05',
-            unrealized_pl: '0',
-            market_value: '150.075',
+            closed: false,
+            average_entry_price: null,
         },
     })
     h.sockets[0]!.say({
@@ -1314,9 +1316,15 @@ test('orders, positions and snapshots are the REST models: camelCase, Date times
     assert.equal(order.order.status, 'brand_new_status')
     assert.ok(order.order.createdAt instanceof Date)
     assert.equal(order.order.filledAt, null)
-    assert.deepEqual(order.fill, { fillPrice: '100.05' })
-    assert.equal(position.position.averageEntryPrice, '100.05')
-    assert.equal(position.position.marketValue, '150.075')
+    assert.equal(order.event, 'filled')
+    assert.deepEqual(order.fill, {
+        executionId: 'x1',
+        quantity: '0.1',
+        price: '100.05',
+    })
+    assert.equal(position.position.averageEntryPrice, null)
+    assert.equal(position.position.closed, false)
+    assert.equal(position.position.assetClass, 'us_equity')
     assert.ok(snapshot.asOf instanceof Date)
     assert.equal(snapshot.subscriptionId, 'sub_1')
     assert.equal(snapshot.stream, 'positions')
@@ -1403,4 +1411,112 @@ test('webSocketOptions go to the constructor and send the ticket as a header', a
     ])
     assert.deepEqual(sub.sockets[0]!.options, { ca: 'PEM' })
     await sub.stream.close()
+})
+
+test('every frame type the real gateway sent decodes: orders and positions from `data`, snapshots, quotes', async () => {
+    const frames = JSON.parse(
+        readFileSync(join(process.cwd(), 'test', 'real-frames.json'), 'utf8'),
+    ) as Record<string, unknown>[]
+    const h = harness({ subscriptions: [QUOTES, ORDERS] })
+    await settle()
+    h.hello(h.sockets[0]!)
+
+    for (const frame of frames) {
+        h.sockets[0]!.say(frame)
+    }
+
+    await settle()
+    assert.equal(
+        h.of('unknown').length,
+        0,
+        'no real frame falls through undecoded',
+    )
+
+    const orders = h.of('order').map(event => {
+        if (event.type !== 'order') return assert.fail('an order')
+        return event
+    })
+
+    assert.deepEqual(
+        orders.map(order => order.event),
+        ['created', 'updated', 'replaced', 'canceled', 'filled'],
+    )
+
+    for (const order of orders) {
+        assert.equal(typeof order.order.id, 'string')
+        assert.equal(order.order.symbol, 'BTC-USD')
+        assert.ok(order.order.createdAt instanceof Date)
+        assert.ok(order.ts instanceof Date)
+        assert.equal(order.brokerSlug, 'alpaca')
+    }
+
+    const filled = orders[4]!
+    assert.equal(filled.order.status, 'filled')
+    assert.equal(filled.order.averageFillPrice, '46509.6')
+    assert.deepEqual(filled.fill, {
+        executionId: '00000000-0000-4000-8000-000000000012',
+        quantity: '0.0029925',
+        price: '46509.6',
+    })
+
+    const position = h.of('position')[0]!
+    if (position.type !== 'position') return assert.fail('a position')
+    assert.equal(position.position.symbol, 'BTC-USD')
+    assert.equal(position.position.assetClass, 'crypto')
+    assert.equal(position.position.side, 'long')
+    assert.equal(position.position.quantity, '0.0029925')
+    assert.equal(position.position.closed, false)
+    assert.equal(position.position.averageEntryPrice, null)
+
+    const snapshots = h.of('snapshot')
+    const ordersSnapshot = snapshots.find(
+        event => event.type === 'snapshot' && event.stream === 'orders',
+    )
+    const positionsSnapshot = snapshots.find(
+        event => event.type === 'snapshot' && event.stream === 'positions',
+    )
+    if (
+        ordersSnapshot?.type !== 'snapshot' ||
+        ordersSnapshot.stream !== 'orders'
+    )
+        return assert.fail('orders snapshot')
+    if (
+        positionsSnapshot?.type !== 'snapshot' ||
+        positionsSnapshot.stream !== 'positions'
+    )
+        return assert.fail('positions snapshot')
+    assert.equal(ordersSnapshot.data[0]!.symbol, 'BTC-USD')
+    assert.ok(ordersSnapshot.data[0]!.createdAt instanceof Date)
+    assert.equal(positionsSnapshot.data[0]!.averageEntryPrice, '46533.561')
+    assert.ok(ordersSnapshot.asOf instanceof Date)
+
+    const quote = h.of('quote')[0]!
+    if (quote.type !== 'quote') return assert.fail('a quote')
+    assert.equal(quote.data.bid, '46523.05')
+    assert.ok(quote.data.quotedAt instanceof Date)
+
+    await h.stream.close()
+})
+
+test('an order or position message without the `data` of the wire is kept as an unknown event', async () => {
+    const h = harness({ subscriptions: [ORDERS] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({
+        type: 'order',
+        ts: '2026-01-02T15:04:06Z',
+        seq: 1,
+        event: 'created',
+        order: { id: 'x' },
+    })
+    h.sockets[0]!.say({
+        type: 'position',
+        ts: '2026-01-02T15:04:06Z',
+        seq: 2,
+        position: { symbol: 'AAPL' },
+    })
+    await settle()
+    assert.equal(h.of('unknown').length, 2)
+    assert.equal(h.of('order').length, 0)
+    await h.stream.close()
 })

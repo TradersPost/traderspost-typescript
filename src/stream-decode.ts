@@ -1,7 +1,7 @@
 import { OrderFromJSON } from '../generated/src/models/Order'
 import { PositionFromJSON } from '../generated/src/models/Position'
 import { QuoteFromJSON } from '../generated/src/models/Quote'
-import type { ServerMessage } from './stream-types'
+import type { PositionChange, ServerMessage } from './stream-types'
 
 /** The members of a message that are times; the wire sends them as ISO 8601 text, the SDK hands them over as `Date`, as REST does. */
 const TIMES = new Set(['ts', 'since', 'asOf', 'expiresAt'])
@@ -45,7 +45,7 @@ export function camelize(value: unknown): unknown {
 }
 
 /**
- * A message of the wire as the SDK shows it: camelCase, with `Date` times, and the `order`, `position` and `quote` it carries read by
+ * A message of the wire as the SDK shows it: camelCase, with `Date` times, and the `order` (the wire's `data`), `position` (its `data`) and `quote` it carries read by
  * the same converters as the REST answers. Returns `undefined` for a message whose payload is not what its type says, which the stream
  * hands on as an `unknown` event with the raw JSON instead of throwing.
  */
@@ -71,7 +71,7 @@ function convert(
     type: string,
     raw: Record<string, unknown>,
 ): ServerMessage | undefined {
-    const { data, order, position, fill, ...rest } = raw
+    const { data, fill, ...rest } = raw
 
     switch (type) {
         case 'quote':
@@ -82,18 +82,21 @@ function convert(
                   } as ServerMessage)
                 : undefined
         case 'order':
-            return isObject(order)
+            // The order is the `data` of the wire message, the same shape as a REST order (with `legs` empty when the broker has none).
+            return isObject(data)
                 ? ({
                       ...(camelize(rest) as object),
-                      order: orderOf(order),
-                      ...(fill === undefined ? {} : { fill: camelize(fill) }),
+                      order: orderOf(data),
+                      ...(fill === undefined || fill === null
+                          ? {}
+                          : { fill: camelize(fill) }),
                   } as ServerMessage)
                 : undefined
         case 'position':
-            return isObject(position)
+            return isObject(data) && typeof data['symbol'] === 'string'
                 ? ({
                       ...(camelize(rest) as object),
-                      position: PositionFromJSON(position),
+                      position: camelize(data) as PositionChange,
                   } as ServerMessage)
                 : undefined
         case 'snapshot': {
