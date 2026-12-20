@@ -147,7 +147,7 @@ export interface AccountStatusMessage {
     /** The stream the status is about: `quotes`, `orders` or `positions`. */
     channel?: StreamChannelValue
     since?: Date
-    state: Tolerant<'up' | 'down' | 'reconnecting' | 'closed'>
+    state: Tolerant<'connecting' | 'open' | 'reconnecting' | 'closed'>
     [field: string]: unknown
 }
 
@@ -155,7 +155,7 @@ export interface SourceStatusMessage {
     type: 'source.status'
     ts?: Date
     source?: string
-    state: Tolerant<'up' | 'down' | 'reconnecting' | 'closed'>
+    state: Tolerant<'connecting' | 'open' | 'reconnecting' | 'closed'>
     [field: string]: unknown
 }
 

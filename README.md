@@ -302,7 +302,7 @@ decimals are strings, and the `order`, `position` and `quote` of a message are t
 `OrderStatus.Filled`, and a type that is the known values or any other string), so a status a broker adds later is kept as it is.
 `quote`, `order`, `position`, `snapshot`, `account.status`, `source.status`, `access.changed`, `subscribed`, `error` and `goodbye` are
 typed; an enum the API grows keeps its unknown values. A message of a type this version does not know, or a frame that is not JSON,
-is an `unknown` event with the `raw` value: it never ends the stream. The stream adds its own events, named `stream.*`:
+is an `unknown` event with the `raw` value: it never ends the stream. The `state` of `account.status` and `source.status` is `'connecting'`, `'open'`, `'reconnecting'` or `'closed'`, and any other string a later gateway adds; `stream.reconnecting`'s `attempt` counts from 1. The stream adds its own events, named `stream.*`:
 
 | Event | When |
 |---|---|

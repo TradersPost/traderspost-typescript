@@ -288,6 +288,62 @@ test('connects with the subprotocol and the ticket of its own endpoint, then sub
     await h.stream.close()
 })
 
+test('account.status and source.status carry the documented states: connecting, open, reconnecting, closed', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({
+        type: 'account.status',
+        channel: 'quotes',
+        state: 'open',
+        since: '2026-01-02T15:04:05Z',
+    })
+    h.sockets[0]!.say({
+        type: 'source.status',
+        source: 'sip',
+        state: 'reconnecting',
+    })
+    h.sockets[0]!.say({
+        type: 'account.status',
+        channel: 'quotes',
+        state: 'something-new',
+    })
+    await settle()
+
+    const states = h.events
+        .filter(
+            event =>
+                event.type === 'account.status' ||
+                event.type === 'source.status',
+        )
+        .map(event => {
+            if (
+                event.type !== 'account.status' &&
+                event.type !== 'source.status'
+            ) {
+                return assert.fail('a status')
+            }
+
+            // a switch on the documented values compiles and matches; any other string is kept
+            switch (event.state) {
+                case 'connecting':
+                case 'open':
+                case 'reconnecting':
+                case 'closed':
+                    return `documented:${event.state}`
+                default:
+                    return `other:${event.state}`
+            }
+        })
+
+    assert.deepEqual(states, [
+        'documented:open',
+        'documented:reconnecting',
+        'other:something-new',
+    ])
+    await h.stream.close()
+})
+
 test('a quote and an order come out typed, with their endpoint, and decimals stay strings', async () => {
     const h = harness({ subscriptions: [QUOTES] })
     await settle()
