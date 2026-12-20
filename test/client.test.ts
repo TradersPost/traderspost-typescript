@@ -686,7 +686,10 @@ test('TRADERSPOST_GATEWAY_URL is the default gateway of a stream, and an option 
     try {
         process.env.TRADERSPOST_GATEWAY_URL = 'wss://env.example:1'
         assert.equal(withGateway(undefined).gatewayUrl, 'wss://env.example:1')
-        assert.equal(withGateway({ gatewayUrl: 'wss://mine.example' }).gatewayUrl, 'wss://mine.example')
+        assert.equal(
+            withGateway({ gatewayUrl: 'wss://mine.example' }).gatewayUrl,
+            'wss://mine.example',
+        )
         delete process.env.TRADERSPOST_GATEWAY_URL
         assert.equal(withGateway(undefined).gatewayUrl, undefined)
     } finally {

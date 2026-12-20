@@ -1184,14 +1184,32 @@ test('orders, positions and snapshots are the REST models: camelCase, Date times
         type: 'order',
         ts: '2026-01-02T15:04:06Z',
         seq: 1,
-        order: { id: 'o1', symbol: 'AAPL', side: 'buy', status: 'brand_new_status', quantity: '0.123456789', filled_quantity: '0', limit_price: '100.05', created_at: '2026-01-02T15:04:05Z', filled_at: null },
+        order: {
+            id: 'o1',
+            symbol: 'AAPL',
+            side: 'buy',
+            status: 'brand_new_status',
+            quantity: '0.123456789',
+            filled_quantity: '0',
+            limit_price: '100.05',
+            created_at: '2026-01-02T15:04:05Z',
+            filled_at: null,
+        },
         fill: { fill_price: '100.05' },
     })
     h.sockets[0]!.say({
         type: 'position',
         ts: '2026-01-02T15:04:07Z',
         seq: 2,
-        position: { symbol: 'AAPL', asset_class: 'us_equity', side: 'long', quantity: '1.5', average_entry_price: '100.05', unrealized_pl: '0', market_value: '150.075' },
+        position: {
+            symbol: 'AAPL',
+            asset_class: 'us_equity',
+            side: 'long',
+            quantity: '1.5',
+            average_entry_price: '100.05',
+            unrealized_pl: '0',
+            market_value: '150.075',
+        },
     })
     h.sockets[0]!.say({
         type: 'snapshot',
@@ -1201,16 +1219,36 @@ test('orders, positions and snapshots are the REST models: camelCase, Date times
         as_of: '2026-01-02T15:04:08Z',
         subscription_id: 'sub_1',
         connection_account_id: 'a1',
-        data: [{ symbol: 'MSFT', asset_class: 'us_equity', side: 'short', quantity: '-2', average_entry_price: '1', unrealized_pl: '0', market_value: '-2' }],
+        data: [
+            {
+                symbol: 'MSFT',
+                asset_class: 'us_equity',
+                side: 'short',
+                quantity: '-2',
+                average_entry_price: '1',
+                unrealized_pl: '0',
+                market_value: '-2',
+            },
+        ],
     })
-    h.sockets[0]!.say({ type: 'snapshot', ts: '2026-01-02T15:04:09Z', stream: 'future', seq: 4, data: [] })
+    h.sockets[0]!.say({
+        type: 'snapshot',
+        ts: '2026-01-02T15:04:09Z',
+        stream: 'future',
+        seq: 4,
+        data: [],
+    })
     await settle()
 
     const order = h.of('order')[0]!
     const position = h.of('position')[0]!
     const snapshot = h.of('snapshot')[0]!
 
-    if (order.type !== 'order' || position.type !== 'position' || snapshot.type !== 'snapshot') {
+    if (
+        order.type !== 'order' ||
+        position.type !== 'position' ||
+        snapshot.type !== 'snapshot'
+    ) {
         assert.fail('the messages')
     }
 
@@ -1226,42 +1264,87 @@ test('orders, positions and snapshots are the REST models: camelCase, Date times
     assert.ok(snapshot.asOf instanceof Date)
     assert.equal(snapshot.subscriptionId, 'sub_1')
     assert.equal(snapshot.stream, 'positions')
-    assert.equal((snapshot.data as { symbol: string; quantity: string }[])[0]?.quantity, '-2')
-    assert.equal(h.of('unknown').length, 1, 'a snapshot of a stream the SDK does not know is an unknown event')
+    assert.equal(
+        (snapshot.data as { symbol: string; quantity: string }[])[0]?.quantity,
+        '-2',
+    )
+    assert.equal(
+        h.of('unknown').length,
+        1,
+        'a snapshot of a stream the SDK does not know is an unknown event',
+    )
     await h.stream.close()
 })
 
 test('gatewayUrl replaces the scheme, host and port of each session address and keeps its path; http means ws and https means wss', async () => {
-    const wss = harness({ subscriptions: [QUOTES, ORDERS], gatewayUrl: 'wss://relay.internal:8443' })
+    const wss = harness({
+        subscriptions: [QUOTES, ORDERS],
+        gatewayUrl: 'wss://relay.internal:8443',
+    })
     await settle()
-    assert.deepEqual(wss.sockets.map(socket => socket.url).sort(), ['wss://relay.internal:8443/market', 'wss://relay.internal:8443/trading'])
+    assert.deepEqual(wss.sockets.map(socket => socket.url).sort(), [
+        'wss://relay.internal:8443/market',
+        'wss://relay.internal:8443/trading',
+    ])
     await wss.stream.close()
 
-    for (const [given, scheme] of [['http://127.0.0.1:9000', 'ws'], ['https://relay.internal/', 'wss'], ['ws://localhost:1', 'ws']] as const) {
+    for (const [given, scheme] of [
+        ['http://127.0.0.1:9000', 'ws'],
+        ['https://relay.internal/', 'wss'],
+        ['ws://localhost:1', 'ws'],
+    ] as const) {
         const h = harness({ subscriptions: [QUOTES], gatewayUrl: given })
         await settle()
         assert.equal(new URL(h.sockets[0]!.url).protocol, `${scheme}:`)
-        assert.ok(h.sockets[0]!.url.endsWith('/market'), 'the path of the session address is kept')
+        assert.ok(
+            h.sockets[0]!.url.endsWith('/market'),
+            'the path of the session address is kept',
+        )
         await h.stream.close()
     }
 })
 
 test('gatewayUrl with a path, query, fragment, credentials or another scheme is a configuration error at once', () => {
-    for (const bad of ['wss://relay.internal/stream', 'wss://relay.internal?x=1', 'wss://relay.internal#x', 'wss://user:pw@relay.internal', 'ftp://relay.internal', 'relay.internal', '']) {
-        assert.throws(() => harness({ subscriptions: [QUOTES], gatewayUrl: bad }), TypeError, bad)
+    for (const bad of [
+        'wss://relay.internal/stream',
+        'wss://relay.internal?x=1',
+        'wss://relay.internal#x',
+        'wss://user:pw@relay.internal',
+        'ftp://relay.internal',
+        'relay.internal',
+        '',
+    ]) {
+        assert.throws(
+            () => harness({ subscriptions: [QUOTES], gatewayUrl: bad }),
+            TypeError,
+            bad,
+        )
     }
 })
 
 test('webSocketOptions go to the constructor and send the ticket as a header', async () => {
-    const custom = harness({ subscriptions: [QUOTES], webSocketOptions: { ca: 'PEM', headers: { 'X-Mine': '1' } } })
+    const custom = harness({
+        subscriptions: [QUOTES],
+        webSocketOptions: { ca: 'PEM', headers: { 'X-Mine': '1' } },
+    })
     await settle()
     assert.deepEqual(custom.sockets[0]!.protocols, ['traderspost.v1'])
-    assert.deepEqual(custom.sockets[0]!.options, { ca: 'PEM', headers: { 'X-Mine': '1', Authorization: 'Bearer market-ticket-1' } })
+    assert.deepEqual(custom.sockets[0]!.options, {
+        ca: 'PEM',
+        headers: { 'X-Mine': '1', 'Authorization': 'Bearer market-ticket-1' },
+    })
     await custom.stream.close()
 
-    const sub = harness({ subscriptions: [QUOTES], webSocketOptions: { ca: 'PEM' }, ticketIn: 'subprotocol' })
+    const sub = harness({
+        subscriptions: [QUOTES],
+        webSocketOptions: { ca: 'PEM' },
+        ticketIn: 'subprotocol',
+    })
     await settle()
-    assert.deepEqual(sub.sockets[0]!.protocols, ['traderspost.v1', 'ticket.market-ticket-1'])
+    assert.deepEqual(sub.sockets[0]!.protocols, [
+        'traderspost.v1',
+        'ticket.market-ticket-1',
+    ])
     assert.deepEqual(sub.sockets[0]!.options, { ca: 'PEM' })
     await sub.stream.close()
 })

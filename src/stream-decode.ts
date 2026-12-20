@@ -61,7 +61,9 @@ export function decode(
 }
 
 /** An order as the REST converter reads it: a broker that reports no `legs` has none. */
-function orderOf(order: Record<string, unknown>): ReturnType<typeof OrderFromJSON> {
+function orderOf(
+    order: Record<string, unknown>,
+): ReturnType<typeof OrderFromJSON> {
     return OrderFromJSON({ legs: [], ...order })
 }
 

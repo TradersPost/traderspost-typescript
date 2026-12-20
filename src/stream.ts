@@ -1216,9 +1216,7 @@ class Endpoint {
             const scheduleRenewal = (expiresAt: unknown): void => {
                 clock.clearTimeout(renewTimer)
                 const at =
-                    expiresAt instanceof Date
-                        ? expiresAt.getTime()
-                        : Number.NaN
+                    expiresAt instanceof Date ? expiresAt.getTime() : Number.NaN
                 const wait = Number.isNaN(at)
                     ? 600_000
                     : Math.max(0, at - clock.now() - leadMs)
@@ -1465,7 +1463,8 @@ export function parseGatewayUrl(value: string): {
     }
 
     return {
-        protocol: url.protocol === 'ws:' || url.protocol === 'http:' ? 'ws:' : 'wss:',
+        protocol:
+            url.protocol === 'ws:' || url.protocol === 'http:' ? 'ws:' : 'wss:',
         host: url.host,
     }
 }

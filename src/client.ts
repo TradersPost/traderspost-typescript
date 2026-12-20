@@ -63,7 +63,9 @@ export function withGateway(options: StreamOptions | undefined): StreamOptions {
     const gatewayUrl =
         options?.gatewayUrl ?? environment('TRADERSPOST_GATEWAY_URL')
 
-    return gatewayUrl === undefined ? (options ?? {}) : { ...options, gatewayUrl }
+    return gatewayUrl === undefined
+        ? (options ?? {})
+        : { ...options, gatewayUrl }
 }
 
 function runtime(): string | undefined {
