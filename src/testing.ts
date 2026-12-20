@@ -1,7 +1,12 @@
 import type { TradersPostClient } from './operations.gen'
 
 type Stubs = {
-    [Group in keyof TradersPostClient]?: Partial<TradersPostClient[Group]>
+    [Group in Exclude<keyof TradersPostClient, 'stream'>]?: Partial<
+        TradersPostClient[Group]
+    >
+} & {
+    /** What `client.stream()` returns in the test: a `Stream` over a fake `webSocket`, see the README. */
+    stream?: TradersPostClient['stream']
 }
 
 /**
@@ -12,14 +17,29 @@ type Stubs = {
 export function fakeClient(stubs: Stubs = {}): TradersPostClient {
     return new Proxy({} as TradersPostClient, {
         get(_target, group: string) {
-            const stubbed = (stubs as Record<string, Record<string, unknown> | undefined>)[group]
+            if (group === 'stream') {
+                return (
+                    stubs.stream ??
+                    (() => {
+                        throw new Error(
+                            'fakeClient: client.stream() was called but not stubbed.',
+                        )
+                    })
+                )
+            }
+
+            const stubbed = (
+                stubs as Record<string, Record<string, unknown> | undefined>
+            )[group]
 
             return new Proxy(stubbed ?? {}, {
                 get(target, method: string) {
                     return (
                         target[method] ??
                         (() => {
-                            throw new Error(`fakeClient: client.${group}.${method}() was called but not stubbed.`)
+                            throw new Error(
+                                `fakeClient: client.${group}.${method}() was called but not stubbed.`,
+                            )
                         })
                     )
                 },

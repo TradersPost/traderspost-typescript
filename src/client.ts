@@ -1,9 +1,13 @@
-import { ProblemFromJSON, instanceOfProblem } from '../generated/src/models/Problem'
+import {
+    ProblemFromJSON,
+    instanceOfProblem,
+} from '../generated/src/models/Problem'
 import { Configuration, type Middleware } from '../generated/src/runtime'
 import { APIConnectionError, APITimeoutError, errorFor } from './errors'
 import { callOptions, withoutCall, type ResponseInfo } from './internal'
 import { VERSION } from './version'
 import operations, { type TradersPostClient } from './operations.gen'
+import { createStream, type StreamOptions } from './stream'
 
 export interface ClientOptions {
     /** A personal API token or an OAuth access token. Default: the environment variable `TRADERSPOST_TOKEN` (Node.js and other runtimes with `process.env`). */
@@ -49,11 +53,15 @@ const DEFAULT_MAX_RETRIES = 2
 const LONGEST_WAIT = 60_000
 
 function environment(name: string): string | undefined {
-    return typeof process !== 'undefined' ? process.env?.[name] || undefined : undefined
+    return typeof process !== 'undefined'
+        ? process.env?.[name] || undefined
+        : undefined
 }
 
 function runtime(): string | undefined {
-    return typeof process !== 'undefined' && process.versions?.node ? `node/${process.versions.node}` : undefined
+    return typeof process !== 'undefined' && process.versions?.node
+        ? `node/${process.versions.node}`
+        : undefined
 }
 
 /** The deepest reason of a failed fetch (`ECONNREFUSED connect ECONNREFUSED 127.0.0.1:443`), for the message of the error. */
@@ -62,7 +70,10 @@ function reason(error: unknown): string {
 
     for (let cause = error; cause instanceof Error; cause = cause.cause) {
         const code = (cause as { code?: unknown }).code
-        const text = typeof code === 'string' ? `${code} ${cause.message}` : cause.message
+        const text =
+            typeof code === 'string'
+                ? `${code} ${cause.message}`
+                : cause.message
 
         if (text !== '' && !parts.some(part => part.includes(text))) {
             parts.push(text)
@@ -109,7 +120,9 @@ function retryAfterSeconds(response: Response): number | undefined {
 
     const date = Date.parse(header)
 
-    return Number.isNaN(date) ? undefined : Math.max((date - Date.now()) / 1000, 0)
+    return Number.isNaN(date)
+        ? undefined
+        : Math.max((date - Date.now()) / 1000, 0)
 }
 
 /** How long to wait before attempt `attempt + 1`: what Retry-After asks, else exponential backoff with jitter; undefined when the wait is too long. */
@@ -118,7 +131,8 @@ function delay(
     attempt: number,
     random: () => number,
 ): number | undefined {
-    const asked = response === undefined ? undefined : retryAfterSeconds(response)
+    const asked =
+        response === undefined ? undefined : retryAfterSeconds(response)
 
     if (asked !== undefined) {
         return asked * 1000 > LONGEST_WAIT ? undefined : asked * 1000
@@ -132,7 +146,13 @@ function failedBeforeSend(error: unknown): boolean {
     for (let cause = error; cause instanceof Error; cause = cause.cause) {
         const code = (cause as { code?: unknown }).code
 
-        if (typeof code === 'string' && (BEFORE_SEND.has(code) || /^(CERT_|ERR_TLS|ERR_SSL|DEPTH_ZERO|UNABLE_TO_|SELF_SIGNED)/.test(code))) {
+        if (
+            typeof code === 'string' &&
+            (BEFORE_SEND.has(code) ||
+                /^(CERT_|ERR_TLS|ERR_SSL|DEPTH_ZERO|UNABLE_TO_|SELF_SIGNED)/.test(
+                    code,
+                ))
+        ) {
             return true
         }
     }
@@ -155,7 +175,9 @@ async function writeMayRepeat(response: Response): Promise<boolean> {
     }
 
     try {
-        const body = (await response.clone().json()) as { outcome_unknown?: unknown }
+        const body = (await response.clone().json()) as {
+            outcome_unknown?: unknown
+        }
 
         return body.outcome_unknown !== true
     } catch {
@@ -219,8 +241,14 @@ async function once(
         }
 
         throw timedOut
-            ? new APITimeoutError(`The request timed out after ${timeout} ms.`, { cause })
-            : new APIConnectionError(`The TradersPost API could not be reached: ${reason(cause)}`, { cause })
+            ? new APITimeoutError(
+                  `The request timed out after ${timeout} ms.`,
+                  { cause },
+              )
+            : new APIConnectionError(
+                  `The TradersPost API could not be reached: ${reason(cause)}`,
+                  { cause },
+              )
     } finally {
         clearTimeout(timer)
         caller?.removeEventListener('abort', abort)
@@ -242,7 +270,11 @@ function retryingFetch(
     const wait = internals.sleep ?? sleep
     const random = internals.random ?? Math.random
     const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES
-    const userAgent = [`traderspost-typescript/${VERSION}`, runtime(), options.userAgentSuffix]
+    const userAgent = [
+        `traderspost-typescript/${VERSION}`,
+        runtime(),
+        options.userAgentSuffix,
+    ]
         .filter(Boolean)
         .join(' ')
 
@@ -265,7 +297,13 @@ function retryingFetch(
             let failure: unknown
 
             try {
-                response = await once(base, input, request, call.signal, timeout)
+                response = await once(
+                    base,
+                    input,
+                    request,
+                    call.signal,
+                    timeout,
+                )
             } catch (error) {
                 failure = error
             }
@@ -279,7 +317,10 @@ function retryingFetch(
                         ? response.status === 429
                         : await writeMayRepeat(response)
                     : READ_RETRIED.has(response.status)
-            } else if (attempt < maxRetries && failure instanceof APIConnectionError) {
+            } else if (
+                attempt < maxRetries &&
+                failure instanceof APIConnectionError
+            ) {
                 retry = write ? failedBeforeSend(failure) : true
             }
 
@@ -290,7 +331,13 @@ function retryingFetch(
                     throw failure
                 }
 
-                notify(response as Response, method, String(input), attempt + 1, [options.onResponse, call.onResponse])
+                notify(
+                    response as Response,
+                    method,
+                    String(input),
+                    attempt + 1,
+                    [options.onResponse, call.onResponse],
+                )
 
                 return response as Response
             }
@@ -321,7 +368,10 @@ const problems: Middleware = {
                 : undefined
 
         const plain =
-            typeof json === 'object' && json !== null && 'message' in json && typeof json.message === 'string'
+            typeof json === 'object' &&
+            json !== null &&
+            'message' in json &&
+            typeof json.message === 'string'
                 ? json.message
                 : undefined
 
@@ -353,7 +403,7 @@ const problems: Middleware = {
 
 /**
  * The client: `client.strategies.list()`, `client.orders.create({ id, body })`, `for await (const s of client.strategies.listAll())`.
- * It is reusable and safe to share between concurrent calls; it holds no connection of its own.
+ * It is reusable and safe to share between concurrent calls; it holds no connection of its own, until you open a `client.stream()`.
  *
  * @throws TypeError when there is no token, in `options.token` or in `TRADERSPOST_TOKEN`.
  */
@@ -382,12 +432,25 @@ export function buildClient(
         )
     }
 
-    return operations(
+    const resources = operations(
         new Configuration({
-            basePath: (options.baseUrl ?? environment('TRADERSPOST_BASE_URL') ?? DEFAULT_BASE_URL).replace(/\/$/, ''),
+            basePath: (
+                options.baseUrl ??
+                environment('TRADERSPOST_BASE_URL') ??
+                DEFAULT_BASE_URL
+            ).replace(/\/$/, ''),
             accessToken: token,
             fetchApi: retryingFetch(options, base.bind(globalThis), internals),
             middleware: [problems],
         }),
     )
+
+    return {
+        ...resources,
+        stream: (streamOptions?: StreamOptions) =>
+            createStream(
+                signal => resources.streaming.open(undefined, { signal }),
+                streamOptions,
+            ),
+    }
 }

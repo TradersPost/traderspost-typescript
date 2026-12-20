@@ -10,11 +10,19 @@ export type Loose<T> = T extends (infer U)[]
     : T extends Date | Blob | ((...args: never[]) => unknown)
       ? T
       : T extends object
-        ? { [K in keyof T]: {} extends Pick<T, K> ? Loose<T[K]> | undefined : Loose<T[K]> }
+        ? {
+              [K in keyof T]: {} extends Pick<T, K>
+                  ? Loose<T[K]> | undefined
+                  : Loose<T[K]>
+          }
         : T
 
 /** The lists the API reads as one comma separated string; a caller may pass an array. */
-export type Lists<T> = { [K in keyof T]: K extends 'symbols' | 'assetClasses' ? string | string[] | undefined : T[K] }
+export type Lists<T> = {
+    [K in keyof T]: K extends 'symbols' | 'assetClasses'
+        ? string | string[] | undefined
+        : T[K]
+}
 
 /** The request with its list properties joined with commas. @internal */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,13 +68,27 @@ export interface RequestOptions {
 const CALL = Symbol('traderspost.call')
 
 /** The `RequestInit` the generated classes pass on to the client's fetch, which reads the per-call options back. @internal */
-export function callInit(options?: RequestOptions, brokerWrite = false): RequestInit {
-    return { signal: options?.signal, [CALL]: { ...options, brokerWrite } } as RequestInit
+export function callInit(
+    options?: RequestOptions,
+    brokerWrite = false,
+): RequestInit {
+    return {
+        signal: options?.signal,
+        [CALL]: { ...options, brokerWrite },
+    } as RequestInit
 }
 
 /** @internal */
-export function callOptions(init: RequestInit | undefined): RequestOptions & { brokerWrite?: boolean } {
-    return (init as { [CALL]?: RequestOptions & { brokerWrite?: boolean } } | undefined)?.[CALL] ?? {}
+export function callOptions(
+    init: RequestInit | undefined,
+): RequestOptions & { brokerWrite?: boolean } {
+    return (
+        (
+            init as
+                | { [CALL]?: RequestOptions & { brokerWrite?: boolean } }
+                | undefined
+        )?.[CALL] ?? {}
+    )
 }
 
 /** The init without the per-call options, which are no business of `fetch`. @internal */

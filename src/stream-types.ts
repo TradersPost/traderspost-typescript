@@ -1,0 +1,270 @@
+/**
+ * The messages of the streaming API, as the wire carries them: the names are the ones of the Stream messages page of the docs
+ * (`connection_account_id`, `broker_slug`), decimals are strings, and a value the SDK does not know stays what it is.
+ */
+
+/** A closed set the API may grow: the members are typed, any other value the server sends is kept as it is. */
+export type Tolerant<T extends string> = T | (string & {})
+
+export type StreamEndpointName = 'market' | 'trading'
+export type StreamChannelValue = Tolerant<'quotes' | 'orders' | 'positions'>
+export type AccountMode = Tolerant<'paper' | 'live'>
+
+/** Where a quote or an event came from: a connection account of yours, or a market data source of TradersPost. */
+export interface StreamSource {
+    connection_account_id?: string
+    mode?: AccountMode
+    broker_slug?: string
+    platform_broker_slug?: string
+    /** The id of a market data source (`massive`), when the quote is not from an account. */
+    source?: string
+}
+
+export interface HelloAccount {
+    connection_account_id: string
+    mode: AccountMode
+    broker_slug: string
+    platform_broker_slug: string
+    channels: StreamChannelValue[]
+}
+
+export interface HelloMessage {
+    type: 'hello'
+    ts: string
+    protocol: string
+    session_id: string
+    /** When the session of this socket ends unless it is renewed (the SDK renews it for you). */
+    expires_at: string
+    heartbeat_interval_ms: number
+    limits: {
+        max_subscriptions: number
+        max_symbols: number
+        max_message_bytes: number
+    }
+    accounts: HelloAccount[]
+    sources?: { source: string; channels: StreamChannelValue[] }[]
+}
+
+export interface SubscribedMessage {
+    type: 'subscribed'
+    id?: string
+    subscription_id: string
+    accounts?: unknown[]
+    rejected_symbols?: { symbol: string; reason?: string; code?: string }[]
+    min_interval_ms?: number
+}
+
+export interface UnsubscribedMessage {
+    type: 'unsubscribed'
+    id?: string
+    subscription_id?: string
+}
+
+export interface ModifiedMessage {
+    type: 'modified'
+    id?: string
+    subscription_id?: string
+    [field: string]: unknown
+}
+
+export interface QuoteData {
+    symbol: string
+    asset_class?: string
+    bid: string | null
+    ask: string | null
+    last: string | null
+    /** `null` when the broker sent none. */
+    mark?: string | null
+    quoted_at?: string | null
+    [field: string]: unknown
+}
+
+export interface QuoteMessage {
+    type: 'quote'
+    ts: string
+    subscriptions: string[]
+    source: StreamSource
+    data: QuoteData
+}
+
+/** The complete order after a change, in the shape REST uses. */
+export interface OrderMessage {
+    type: 'order'
+    ts: string
+    seq?: number
+    subscriptions?: string[]
+    order: { [field: string]: unknown }
+    fill?: { [field: string]: unknown } | null
+    [field: string]: unknown
+}
+
+export interface PositionMessage {
+    type: 'position'
+    ts: string
+    seq?: number
+    subscriptions?: string[]
+    position: { [field: string]: unknown }
+    [field: string]: unknown
+}
+
+/** The full state of the `orders` or `positions` of one account; it is whole when `parts` chunks sharing one `seq` have arrived. */
+export interface SnapshotMessage {
+    type: 'snapshot'
+    ts: string
+    stream: Tolerant<'orders' | 'positions'>
+    seq: number
+    as_of?: string
+    reason?: Tolerant<
+        | 'subscribe'
+        | 'upstream_reconnected'
+        | 'client_requested'
+        | 'access_changed'
+    >
+    part?: number
+    parts?: number
+    subscription_id?: string
+    connection_account_id?: string
+    data: unknown[]
+    [field: string]: unknown
+}
+
+export interface AccountStatusMessage {
+    type: 'account.status'
+    ts?: string
+    state: Tolerant<'up' | 'down' | 'reconnecting' | 'closed'>
+    [field: string]: unknown
+}
+
+export interface SourceStatusMessage {
+    type: 'source.status'
+    ts?: string
+    source?: string
+    state: Tolerant<'up' | 'down' | 'reconnecting' | 'closed'>
+    [field: string]: unknown
+}
+
+export interface AccessChangedMessage {
+    type: 'access.changed'
+    ts?: string
+    grant_version?: string
+    [field: string]: unknown
+}
+
+export interface ReauthorizedMessage {
+    type: 'reauthorized'
+    id?: string
+    expires_at: string
+}
+
+export interface GoodbyeMessage {
+    type: 'goodbye'
+    reason?: Tolerant<'replaced' | 'idle' | 'restart' | 'access_removed'>
+    reconnect_after_ms?: number
+}
+
+/** The answer to a command that was refused; the socket stays open. */
+export interface ErrorMessage {
+    type: 'error'
+    id?: string
+    code: Tolerant<
+        | 'invalid_command'
+        | 'limit_exceeded'
+        | 'wrong_endpoint'
+        | 'insufficient_scope'
+        | 'validation_failed'
+        | 'not_found'
+    >
+    message?: string
+    [field: string]: unknown
+}
+
+/** A message of a type this version of the SDK does not know: never an error, the raw JSON is here for you. */
+export interface UnknownMessage {
+    type: 'unknown'
+    /** The `type` the server sent, when it sent a string. */
+    messageType?: string
+    raw: unknown
+}
+
+export type ServerMessage =
+    | HelloMessage
+    | SubscribedMessage
+    | UnsubscribedMessage
+    | ModifiedMessage
+    | QuoteMessage
+    | OrderMessage
+    | PositionMessage
+    | SnapshotMessage
+    | AccountStatusMessage
+    | SourceStatusMessage
+    | AccessChangedMessage
+    | ReauthorizedMessage
+    | GoodbyeMessage
+    | ErrorMessage
+    | UnknownMessage
+
+/** The stream's own news, which the server never sends. Their `type` starts with `stream.`. */
+export interface ConnectedEvent {
+    type: 'stream.connected'
+    endpoint: StreamEndpointName
+    /** The `session_id` of this socket, for a support request. */
+    sessionId: string
+    /** `true` for a reconnect: replace what you hold with the snapshots that follow. */
+    reconnected: boolean
+}
+
+export interface ReconnectingEvent {
+    type: 'stream.reconnecting'
+    endpoint: StreamEndpointName
+    /** The attempt number this wait is for, from 1. */
+    attempt: number
+    delayMs: number
+    /** The close code of the connection that ended; 1006 for one that never opened or went silent. */
+    code: number
+    reason: string
+    /** What the failure was, when the connection or the session never opened. */
+    error?: Error
+}
+
+export interface ClosedEvent {
+    type: 'stream.closed'
+    endpoint: StreamEndpointName
+    code: number
+    reason: string
+    /** Why the SDK does not reconnect: 4403 and 4400 are errors, the rest are a decision. */
+    cause:
+        | 'access-removed'
+        | 'protocol-error'
+        | 'idle'
+        | 'replaced'
+        | 'no-scope'
+        | 'session-refused'
+        | 'closed'
+    /** Set when the stream ends with an error (it is thrown out of the iterator and rejects `start()`). */
+    error?: Error
+}
+
+/** Events were dropped because the consumer was too slow: replace what you hold with the snapshots of the reconnect that follows. */
+export interface GapEvent {
+    type: 'stream.gap'
+    endpoint: StreamEndpointName
+    dropped: number
+}
+
+/** The session could not be renewed; the socket ends with its session and the stream reconnects. */
+export interface RenewalFailedEvent {
+    type: 'stream.renewal_failed'
+    endpoint: StreamEndpointName
+    error: Error
+}
+
+export type SyntheticEvent =
+    | ConnectedEvent
+    | ReconnectingEvent
+    | ClosedEvent
+    | GapEvent
+    | RenewalFailedEvent
+
+export type StreamEvent =
+    | (ServerMessage & { endpoint: StreamEndpointName })
+    | SyntheticEvent

@@ -132,7 +132,10 @@ test('a 429 is retried after Retry-After; a read carries the token and no Idempo
     assert.equal(seen.length, 2)
     assert.equal(seen[0].authorization, 'Bearer t0ken')
     assert.equal(seen[0].key, undefined)
-    assert.match(seen[0].userAgent ?? '', new RegExp(`^traderspost-typescript/${VERSION} node/\\S+ my-app/1.0$`))
+    assert.match(
+        seen[0].userAgent ?? '',
+        new RegExp(`^traderspost-typescript/${VERSION} node/\\S+ my-app/1.0$`),
+    )
     server.close()
 })
 
@@ -147,32 +150,33 @@ test('a write gets an Idempotency-Key that survives the retries, and a 422 raise
             : {
                   status: 422,
                   body: {
-                      ...problem(422, 'validation_failed', 'quantity is required'),
+                      ...problem(
+                          422,
+                          'validation_failed',
+                          'quantity is required',
+                      ),
                       errors: [{ field: 'quantity', message: 'is required' }],
                   },
               },
     )
     const client = buildClient({ token: 't', baseUrl: url }, { sleep: noSleep })
 
-    await assert.rejects(
-        client.strategies.enable({ id }),
-        (error: unknown) => {
-            assert.ok(error instanceof ValidationError)
-            assert.ok(error instanceof TradersPostError)
-            assert.equal(error.status, 422)
-            assert.equal(error.code, 'validation_failed')
-            assert.equal(error.message, 'quantity is required')
-            assert.equal(error.requestId, 'req-1')
-            assert.deepEqual(
-                error.errors.map(e => [e.field, e.message]),
-                [['quantity', 'is required']],
-            )
-            assert.equal(error.problem?.code, 'validation_failed')
-            assert.equal(error.retryable, false)
+    await assert.rejects(client.strategies.enable({ id }), (error: unknown) => {
+        assert.ok(error instanceof ValidationError)
+        assert.ok(error instanceof TradersPostError)
+        assert.equal(error.status, 422)
+        assert.equal(error.code, 'validation_failed')
+        assert.equal(error.message, 'quantity is required')
+        assert.equal(error.requestId, 'req-1')
+        assert.deepEqual(
+            error.errors.map(e => [e.field, e.message]),
+            [['quantity', 'is required']],
+        )
+        assert.equal(error.problem?.code, 'validation_failed')
+        assert.equal(error.retryable, false)
 
-            return true
-        },
-    )
+        return true
+    })
 
     assert.equal(seen.length, 2)
     assert.match(seen[0].key ?? '', /^[0-9a-f-]{36}$/)
@@ -252,7 +256,9 @@ test('429 raises RateLimitError with retryAfter and 404 NotFoundError', async ()
     }))
 
     await assert.rejects(
-        createClient({ token: 't', baseUrl: missing.url }).strategies.get({ id }),
+        createClient({ token: 't', baseUrl: missing.url }).strategies.get({
+            id,
+        }),
         (error: unknown) =>
             error instanceof NotFoundError && error.code === 'not_found',
     )
@@ -337,7 +343,10 @@ test('a write is never retried after a bare 502, a 504, a 503 without Retry-Afte
             {
                 status: 503,
                 headers: { 'Retry-After': '1' },
-                body: { ...problem(503, 'order_outcome_unknown', 'x'), outcome_unknown: true },
+                body: {
+                    ...problem(503, 'order_outcome_unknown', 'x'),
+                    outcome_unknown: true,
+                },
             },
             1,
             3,
@@ -356,7 +365,10 @@ test('a write is never retried after a bare 502, a 504, a 503 without Retry-Afte
     for (const [reply, writes, reads] of replies) {
         const write = await serve(() => reply)
         await assert.rejects(
-            buildClient({ token: 't', baseUrl: write.url }, { sleep: noSleep }).orders.create({ id, body: order }),
+            buildClient(
+                { token: 't', baseUrl: write.url },
+                { sleep: noSleep },
+            ).orders.create({ id, body: order }),
             TradersPostError,
         )
         assert.equal(write.seen.length, writes)
@@ -364,7 +376,10 @@ test('a write is never retried after a bare 502, a 504, a 503 without Retry-Afte
 
         const read = await serve(() => reply)
         await assert.rejects(
-            buildClient({ token: 't', baseUrl: read.url }, { sleep: noSleep }).strategies.get({ id }),
+            buildClient(
+                { token: 't', baseUrl: read.url },
+                { sleep: noSleep },
+            ).strategies.get({ id }),
             TradersPostError,
         )
         assert.equal(read.seen.length, reads)
@@ -380,18 +395,27 @@ test('a write that timed out waiting for the answer is not sent again', async ()
     let requests = 0
     server.on('request', () => requests++)
     const client = buildClient(
-        { token: 't', baseUrl: `http://127.0.0.1:${address.port}`, timeout: 50 },
+        {
+            token: 't',
+            baseUrl: `http://127.0.0.1:${address.port}`,
+            timeout: 50,
+        },
         { sleep: noSleep },
     )
 
-    await assert.rejects(client.orders.create({ id, body: order }), APITimeoutError)
+    await assert.rejects(
+        client.orders.create({ id, body: order }),
+        APITimeoutError,
+    )
     assert.equal(requests, 1)
     server.closeAllConnections()
     server.close()
 })
 
 test('a call that takes longer than the timeout raises APITimeoutError', async () => {
-    const server = createServer((_request: IncomingMessage, _response: ServerResponse) => undefined)
+    const server = createServer(
+        (_request: IncomingMessage, _response: ServerResponse) => undefined,
+    )
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const address = server.address()
     assert(address !== null && typeof address === 'object')
@@ -474,12 +498,20 @@ test('a write answers its result and its preview method answers the preview', as
                   body: {
                       dry_run: true,
                       result: null,
-                      preview: { would_change: [{ id: 'a', name: 'A' }], unchanged: [], not_found: [] },
+                      preview: {
+                          would_change: [{ id: 'a', name: 'A' }],
+                          unchanged: [],
+                          not_found: [],
+                      },
                   },
               }
             : {
                   status: 200,
-                  body: { dry_run: false, result: { id: 'a', enabled: true, changed: true }, preview: null },
+                  body: {
+                      dry_run: false,
+                      result: { id: 'a', enabled: true, changed: true },
+                      preview: null,
+                  },
               },
     )
     const client = createClient({ token: 't', baseUrl: url })
@@ -510,10 +542,14 @@ test('an answer that is not the variant asked for raises an error instead of a w
 })
 
 test('code that takes a client can be tested with an object that implements the part it uses', async () => {
-    async function enabledNames(client: Pick<TradersPostClient, 'strategies'>): Promise<string[]> {
+    async function enabledNames(
+        client: Pick<TradersPostClient, 'strategies'>,
+    ): Promise<string[]> {
         const names: string[] = []
 
-        for await (const strategy of client.strategies.listAll({ enabled: true })) {
+        for await (const strategy of client.strategies.listAll({
+            enabled: true,
+        })) {
             names.push(strategy.name)
         }
 
@@ -530,13 +566,18 @@ test('code that takes a client can be tested with an object that implements the 
 })
 
 test('VERSION is the version of package.json', () => {
-    const pkg = JSON.parse(readFileSync(`${__dirname}/../../package.json`, 'utf8')) as { version: string }
+    const pkg = JSON.parse(
+        readFileSync(`${__dirname}/../../package.json`, 'utf8'),
+    ) as { version: string }
 
     assert.equal(VERSION, pkg.version)
 })
 
 test('enums accept string literals, and optional properties accept undefined', async () => {
-    const { server, url } = await serve(() => ({ status: 200, body: page([], null) }))
+    const { server, url } = await serve(() => ({
+        status: 200,
+        body: page([], null),
+    }))
     const client = createClient({ token: 't', baseUrl: url })
 
     await client.orders.list({ id, status: 'open', limit: undefined })
@@ -545,10 +586,22 @@ test('enums accept string literals, and optional properties accept undefined', a
 })
 
 test('onResponse reports the answer of a call after its retries, with the replay and request id', async () => {
-    const { server, url } = await serve((_request, attempt): Reply =>
-        attempt === 1
-            ? { status: 429, headers: { 'Retry-After': '0' }, body: problem(429, 'rate_limited', 'x') }
-            : { status: 200, headers: { 'Idempotent-Replayed': 'true', 'X-Request-Id': 'req-9' }, body: page([], null) },
+    const { server, url } = await serve(
+        (_request, attempt): Reply =>
+            attempt === 1
+                ? {
+                      status: 429,
+                      headers: { 'Retry-After': '0' },
+                      body: problem(429, 'rate_limited', 'x'),
+                  }
+                : {
+                      status: 200,
+                      headers: {
+                          'Idempotent-Replayed': 'true',
+                          'X-Request-Id': 'req-9',
+                      },
+                      body: page([], null),
+                  },
     )
     const infos: unknown[] = []
     const call: unknown[] = []
@@ -562,7 +615,11 @@ test('onResponse reports the answer of a call after its retries, with the replay
     assert.equal(infos.length, 1)
     assert.equal(call.length, 1)
     assert.deepEqual(
-        [(infos[0] as { replayed: boolean }).replayed, (infos[0] as { requestId: string }).requestId, (infos[0] as { attempts: number }).attempts],
+        [
+            (infos[0] as { replayed: boolean }).replayed,
+            (infos[0] as { requestId: string }).requestId,
+            (infos[0] as { attempts: number }).attempts,
+        ],
         [true, 'req-9', 2],
     )
     server.close()
@@ -573,8 +630,15 @@ test('a connection error names its cause, and a body that is not a problem gives
     closed.server.close()
 
     await assert.rejects(
-        createClient({ token: 't', baseUrl: closed.url, maxRetries: 0 }).strategies.get({ id }),
-        (error: unknown) => error instanceof APIConnectionError && /ECONNREFUSED/.test(error.message) && error.cause instanceof Error,
+        createClient({
+            token: 't',
+            baseUrl: closed.url,
+            maxRetries: 0,
+        }).strategies.get({ id }),
+        (error: unknown) =>
+            error instanceof APIConnectionError &&
+            /ECONNREFUSED/.test(error.message) &&
+            error.cause instanceof Error,
     )
 
     const { server, url } = await serve(() => ({
@@ -584,15 +648,24 @@ test('a connection error names its cause, and a body that is not a problem gives
     }))
 
     await assert.rejects(
-        createClient({ token: 't', baseUrl: url, maxRetries: 0 }).strategies.get({ id }),
+        createClient({
+            token: 't',
+            baseUrl: url,
+            maxRetries: 0,
+        }).strategies.get({ id }),
         (error: unknown) =>
-            error instanceof ServerError && error.message === 'Internal server error' && error.requestId === 'req-5',
+            error instanceof ServerError &&
+            error.message === 'Internal server error' &&
+            error.requestId === 'req-5',
     )
     server.close()
 })
 
 test('TRADERSPOST_BASE_URL is the default base url, and an option wins', async () => {
-    const { server, url, seen } = await serve(() => ({ status: 200, body: page([], null) }))
+    const { server, url, seen } = await serve(() => ({
+        status: 200,
+        body: page([], null),
+    }))
     const before = process.env.TRADERSPOST_BASE_URL
 
     try {
@@ -612,28 +685,41 @@ test('an optional body that is left out is sent as an empty object', async () =>
     const fake = (async (_input: unknown, init?: RequestInit) => {
         body = String(init?.body)
 
-        return new Response(JSON.stringify({ dry_run: false, result: {}, preview: null }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-        })
+        return new Response(
+            JSON.stringify({ dry_run: false, result: {}, preview: null }),
+            {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            },
+        )
     }) as unknown as typeof fetch
 
-    await createClient({ token: 't', fetch: fake }).connectionAccounts.enable({ id })
+    await createClient({ token: 't', fetch: fake }).connectionAccounts.enable({
+        id,
+    })
 
     assert.equal(body, '{}')
 })
 
 test('fakeClient uses what is stubbed and throws on the rest', async () => {
-    const client = fakeClient({ strategies: { get: async () => ({ id: 'x' }) as never } })
+    const client = fakeClient({
+        strategies: { get: async () => ({ id: 'x' }) as never },
+    })
 
     assert.deepEqual(await client.strategies.get({ id }), { id: 'x' })
     assert.throws(() => client.account.get(), /not stubbed/)
 })
 
 test('a list of symbols may be an array, and is sent comma separated', async () => {
-    const { server, url, seen } = await serve(() => ({ status: 200, body: page([], null) }))
+    const { server, url, seen } = await serve(() => ({
+        status: 200,
+        body: page([], null),
+    }))
 
-    await createClient({ token: 't', baseUrl: url }).orders.list({ id, symbols: ['AAPL', 'MSFT'] })
+    await createClient({ token: 't', baseUrl: url }).orders.list({
+        id,
+        symbols: ['AAPL', 'MSFT'],
+    })
 
     assert.match(seen[0].url, /symbols=AAPL(,|%2C)MSFT/)
     server.close()
@@ -651,9 +737,15 @@ test('an order write is retried after a 429 only, never after a 503 with Retry-A
             headers: { 'Retry-After': '0' },
             body: problem(status, 'x', 'no'),
         }))
-        const client = buildClient({ token: 't', baseUrl: url }, { sleep: noSleep })
+        const client = buildClient(
+            { token: 't', baseUrl: url },
+            { sleep: noSleep },
+        )
 
-        await assert.rejects(client.orders.create({ id, body: order }), TradersPostError)
+        await assert.rejects(
+            client.orders.create({ id, body: order }),
+            TradersPostError,
+        )
         assert.equal(seen.length, expected)
         server.close()
     }

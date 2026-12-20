@@ -2,6 +2,7 @@
 import * as api from '../generated/src/apis';
 import * as models from '../generated/src/models';
 import type { Configuration } from '../generated/src/runtime';
+import type { Stream, StreamOptions } from './stream';
 import { callInit, paginate, previewed, written, csv, type Lists, type Loose, type RequestOptions } from './internal';
 
 /** The request of `brokers.get`, optional properties accepting `undefined`. */
@@ -1244,10 +1245,12 @@ export interface TradersPostClient {
     readonly subscriptions: SubscriptionsResource;
     readonly tickers: TickersResource;
     readonly trades: TradesResource;
+    /** A live stream of quotes, orders and positions over WebSockets: `for await (const event of client.stream({ subscriptions }))`. */
+    stream(options?: StreamOptions): Stream;
 }
 
 /** @internal */
-export default function operations(configuration: Configuration): TradersPostClient {
+export default function operations(configuration: Configuration): Omit<TradersPostClient, 'stream'> {
     const account = new api.AccountApi(configuration);
     const brokers = new api.BrokersApi(configuration);
     const connectionAccounts = new api.ConnectionAccountsApi(configuration);

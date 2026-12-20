@@ -21,6 +21,9 @@ cd traderspost-typescript && npm install && npm run build
 
 Once published: `npm install @traderspost/sdk`.
 
+Streaming needs a WebSocket: the global one of Node.js 22+, Bun, Deno and browsers, or on Node.js 20 the optional peer dependency
+`ws` (`npm install ws`). Nothing else is needed, and nothing is installed for you.
+
 The package is ESM and CommonJS, with types for both (`import { createClient } from '@traderspost/sdk'` or
 `const { createClient } = require('@traderspost/sdk')`).
 
@@ -77,7 +80,7 @@ const client = createClient({
 })
 ```
 
-The client holds no connection or state of its own, so one client can be shared by the whole program and by concurrent calls.
+The client holds no connection or state of its own (a `client.stream()` holds its own sockets, see Streaming), so one client can be shared by the whole program and by concurrent calls.
 Every call also takes a second argument with `signal` (an `AbortSignal`, to cancel the call and its retries) and `timeout` (for that
 call):
 
@@ -194,6 +197,122 @@ The rule is strict, because a missed order is better than a duplicate one:
   first result and places nothing twice.
 - Decimal amounts (quantities, prices) are **strings**, so nothing is rounded on the way.
 - Errors are `application/problem+json` (RFC 9457) with a stable `code`.
+
+## Streaming
+
+`client.stream()` gives real-time **quotes, orders and positions** over WebSockets. It is an async iterator of typed events, and it keeps
+itself connected for hours: a new session for every connection, your subscriptions again after each reconnect, a ping every 20 seconds,
+the session renewed before it ends, and exponential back-off with jitter after a drop. Quotes come from the market endpoint, orders
+and positions from the trading endpoint; the stream opens the sockets your subscriptions need, each with its own loop.
+
+```ts
+import { createClient, StreamClosedError } from '@traderspost/sdk'
+
+// Reads TRADERSPOST_TOKEN, and TRADERSPOST_BASE_URL (default https://api.traderspost.io, which is production).
+const client = createClient()
+
+async function main(): Promise<void> {
+    // Quotes come from the market endpoint, orders and positions from the trading one: the stream opens what it needs.
+    const stream = client.stream({
+        subscriptions: [
+            {
+                channels: ['quotes'],
+                symbols: ['AAPL', 'MSFT'],
+                minIntervalMs: 250,
+            },
+            { channels: ['orders', 'positions'] },
+        ],
+    })
+
+    process.once('SIGINT', () => void stream.close()) // ends the loop below
+
+    try {
+        for await (const event of stream) {
+            switch (event.type) {
+                case 'quote':
+                    console.log(
+                        event.data.symbol,
+                        event.data.bid,
+                        event.data.ask,
+                    ) // decimals are strings
+                    break
+                case 'snapshot':
+                    console.log(
+                        `${event.stream}: ${event.data.length} items, replace what you hold`,
+                    )
+                    break
+                case 'order':
+                    console.log('order', event.order.id, event.order.status)
+                    break
+                case 'stream.reconnecting':
+                    console.log(
+                        `${event.endpoint} dropped (${event.code}), back in ${event.delayMs} ms`,
+                    )
+                    break
+            }
+        }
+    } catch (error) {
+        if (error instanceof StreamClosedError) {
+            console.error(
+                `${error.endpoint} stream ended for good (close ${error.closeCode}): check the token's scopes`,
+            )
+        } else {
+            throw error
+        }
+    }
+}
+
+main().catch(error => {
+    console.error(error)
+    process.exit(1)
+})
+```
+
+[`examples/stream.ts`](examples/stream.ts) is this snippet, and CI compiles it.
+
+**Which WebSocket.** The stream uses the global `WebSocket` (Node.js 22+, Bun, Deno, browsers), and sends the ticket as the subprotocol
+`ticket.<ticket>`. On Node.js 20 there is none: install the optional package with `npm install ws` and the stream finds it (it sends the
+ticket as an `Authorization` header), or pass any other implementation as `webSocket`. Without either, `start()` and the loop fail with a
+`StreamUnavailableError` that says to install `ws`. The global `WebSocket` hides the handshake's status and headers, so when the server
+refuses a handshake with 503 or 429 the stream only sees a failed connection and backs off by its own schedule: the server's
+`Retry-After` is not available. `ws` exposes the refused response, so with `ws` the stream honours `Retry-After`; to have that on Node.js
+22 too, pass `webSocket: WebSocket` from `ws`.
+
+**Events.** Each event has a `type` you can switch on, and every server message has the `endpoint` it came on (`'market'` or
+`'trading'`). Messages keep the names of the wire (`connection_account_id`, `broker_slug`, `as_of`), documented on the
+[Stream messages](https://docs.traderspost.io/developer-resources/public-api-reference/streaming) page, and decimals are strings.
+`quote`, `order`, `position`, `snapshot`, `account.status`, `source.status`, `access.changed`, `subscribed`, `error` and `goodbye` are
+typed; an enum the API grows keeps its unknown values. A message of a type this version does not know, or a frame that is not JSON,
+is an `unknown` event with the `raw` value: it never ends the stream. The stream adds its own events, named `stream.*`:
+
+| Event | When |
+|---|---|
+| `stream.connected` | An endpoint said `hello` (`reconnected` is true after a drop). After a reconnect, replace what you hold with the snapshots that follow. |
+| `stream.reconnecting` | A connection ended and the stream waits `delayMs` before it tries again (`code`, `reason`, and the `error` of a refused handshake). |
+| `stream.closed` | An endpoint stopped for good: `cause` is `access-removed` (close 4403), `protocol-error` (4400), `idle` (4410), `replaced` (4409), `no-scope` or `session-refused`. |
+| `stream.gap` | You read too slowly and `dropped` events were lost; the endpoint reconnects for fresh snapshots. |
+| `stream.renewal_failed` | The session could not be renewed; the socket ends with its session and the stream reconnects. |
+
+**Stopping.** `await stream.close()` ends the stream (closes the sockets with 1000, cancels the timers, the back-off waits and a session
+being opened) and is safe to call twice. So are leaving the `for await` loop with `break`, and aborting the `signal` option. Closes 4403
+and 4400 are fatal: the loop throws a `StreamClosedError` after the events before it, and a refused session throws the usual
+`AuthenticationError` or `PermissionDeniedError`. Close 4410 (idle) ends that endpoint quietly. Close 4409 (a newer connection replaced
+this one) is not reconnected unless you pass `reconnectOnReplaced: true`, because two clients would take the stream from each other
+forever. No error or event the stream writes ever holds a token or a ticket.
+
+**Slow readers.** Events wait in a queue of `maxQueue` (default 1000). Quotes are conflated: an unread quote of a symbol is replaced by the
+newer one, so a slow reader sees the latest value and never a backlog. Orders, positions and snapshots are never replaced; if they pile up
+to the bound all the same, the unread data of that endpoint is dropped, a `stream.gap` event says so, and the endpoint reconnects to
+receive snapshots. Nothing is lost silently.
+
+**Callbacks instead of a loop.** `stream.on('quote', event => ...)` (or `'*'`) and `await stream.start()`, which resolves when the stream
+ends and rejects with the error that ended it. More subscriptions can be added while it runs with `stream.subscribe({ ... })`, which
+returns a handle with `unsubscribe()`; `stream.resync(subscription?)` asks for new snapshots after a gap in `seq`.
+
+**Testing.** `client.stream({ webSocket, clock, random })` takes a `WebSocket` constructor, a clock (`now`, `setTimeout`,
+`clearTimeout`) and the randomness of the jitter, so a test runs a stream against a fake gateway without a network or a real wait.
+Tuning: `pingIntervalMs` (20000), `silenceTimeoutMs` (60000: a connection that says nothing for that long is dropped), `renewLeadMs`
+(180000), `backoffBaseMs` (1000) and `backoffMaxMs` (30000).
 
 ## Testing your code
 

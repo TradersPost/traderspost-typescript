@@ -19,6 +19,8 @@ const names = [
     'ServerError',
     'APIConnectionError',
     'APITimeoutError',
+    'StreamClosedError',
+    'StreamUnavailableError',
     'OrderSide',
     'VERSION',
 ]
@@ -37,6 +39,8 @@ test('the package imports as ESM and as CommonJS with the same names', async () 
     assert.equal(typeof require('@traderspost/sdk/testing').fakeClient, 'function')
     assert.equal(typeof esm.createClient({ token: 't' }).strategies.previewEnable, 'function')
     assert.equal(typeof cjs.createClient({ token: 't' }).strategies.listAll, 'function')
+    assert.equal(typeof esm.createClient({ token: 't' }).stream, 'function')
+    assert.equal(typeof cjs.createClient({ token: 't' }).stream, 'function')
 })
 
 test('nothing generated leaks into the public names', async () => {
@@ -72,4 +76,12 @@ test('the shipped types resolve for an ESM and a CommonJS consumer under node16 
 
         assert.equal(result.status, 0, `${file}: ${result.stdout}${result.stderr}`)
     }
+})
+
+test('the README streaming example is the example file, which CI compiles', async () => {
+    const { readFileSync } = await import('node:fs')
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+    const example = readFileSync(new URL('../examples/stream.ts', import.meta.url), 'utf8')
+
+    assert.ok(readme.includes('```ts\n' + example.trim() + '\n```'), 'README.md must contain examples/stream.ts as a ts block')
 })

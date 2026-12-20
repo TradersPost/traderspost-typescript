@@ -74,7 +74,8 @@ export class ValidationError extends TradersPostError {
     constructor(message: string, options: TradersPostErrorOptions = {}) {
         super(message, options)
         this.errors = (options.problem?.errors ?? []).filter(
-            (entry): entry is FieldError => 'field' in entry && 'message' in entry,
+            (entry): entry is FieldError =>
+                'field' in entry && 'message' in entry,
         )
     }
 }
