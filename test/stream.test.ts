@@ -1,0 +1,1267 @@
+import assert from 'node:assert/strict'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { test } from 'node:test'
+import { WebSocket as WS, WebSocketServer } from 'ws'
+import {
+    PermissionDeniedError,
+    StreamClosedError,
+    createClient,
+    type StreamEvent,
+} from '../src'
+import {
+    createStream,
+    type StreamClock,
+    type StreamOptions,
+    type WebSocketConstructor,
+    type WebSocketLike,
+} from '../src/stream'
+import type { StreamingSession } from '../generated/src/models/StreamingSession'
+
+// --------------------------------------------------------------------------------------------------------- fakes
+
+const settle = async (): Promise<void> => {
+    for (let i = 0; i < 5; i++) {
+        await new Promise(resolve => setImmediate(resolve))
+    }
+}
+
+/** Time that moves only when the test says so. */
+class FakeClock implements StreamClock {
+    time = Date.parse('2026-01-02T15:04:05Z')
+    private timers = new Map<number, { at: number; run: () => void }>()
+    private counter = 0
+
+    now(): number {
+        return this.time
+    }
+
+    setTimeout(run: () => void, milliseconds: number): unknown {
+        const id = ++this.counter
+        this.timers.set(id, { at: this.time + milliseconds, run })
+
+        return id
+    }
+
+    clearTimeout(handle: unknown): void {
+        this.timers.delete(handle as number)
+    }
+
+    get pending(): number {
+        return this.timers.size
+    }
+
+    async advance(milliseconds: number): Promise<void> {
+        const end = this.time + milliseconds
+
+        for (;;) {
+            await settle()
+            const due = [...this.timers.entries()]
+                .filter(([, timer]) => timer.at <= end)
+                .sort((a, b) => a[1].at - b[1].at)[0]
+
+            if (due === undefined) {
+                break
+            }
+
+            this.timers.delete(due[0])
+            this.time = Math.max(this.time, due[1].at)
+            due[1].run()
+        }
+
+        this.time = end
+        await settle()
+    }
+}
+
+type Listener = (event: {
+    data?: unknown
+    code?: number
+    reason?: string
+}) => void
+
+class FakeSocket implements WebSocketLike {
+    readonly sent: Record<string, unknown>[] = []
+    closedWith: [number | undefined, string | undefined] | undefined
+    private listeners = new Map<string, Set<Listener>>()
+
+    constructor(
+        readonly url: string,
+        readonly protocols: string | string[] | undefined,
+        readonly options: { headers?: Record<string, string> } | undefined,
+    ) {}
+
+    addEventListener(type: string, listener: Listener): void {
+        const set = this.listeners.get(type) ?? new Set()
+        set.add(listener)
+        this.listeners.set(type, set)
+    }
+
+    removeEventListener(type: string, listener: Listener): void {
+        this.listeners.get(type)?.delete(listener)
+    }
+
+    /** Answers every ping, as a healthy gateway does. */
+    pong = false
+
+    send(data: string): void {
+        const command = JSON.parse(data) as Record<string, unknown>
+        this.sent.push(command)
+
+        if (this.pong && command.op === 'ping') {
+            queueMicrotask(() => this.say({ type: 'pong', id: command.id }))
+        }
+    }
+
+    close(code?: number, reason?: string): void {
+        this.closedWith = [code, reason]
+    }
+
+    get listening(): number {
+        return [...this.listeners.values()].reduce(
+            (sum, set) => sum + set.size,
+            0,
+        )
+    }
+
+    /** The server says something. */
+    say(message: unknown): void {
+        for (const listener of this.listeners.get('message') ?? []) {
+            listener({
+                data:
+                    typeof message === 'string'
+                        ? message
+                        : JSON.stringify(message),
+            })
+        }
+    }
+
+    /** The server (or the network) ends the connection. */
+    drop(code: number, reason = ''): void {
+        for (const listener of [...(this.listeners.get('close') ?? [])]) {
+            listener({ code, reason })
+        }
+    }
+
+    commands(op: string): Record<string, unknown>[] {
+        return this.sent.filter(command => command.op === op)
+    }
+}
+
+function sessionOf(n: number): StreamingSession {
+    const endpoint = (name: string) => ({
+        url: `wss://stream.example/${name}`,
+        ticket: `${name}-ticket-${n}`,
+        expiresAt: new Date(),
+    })
+
+    return {
+        subprotocol: 'traderspost.v1',
+        endpoints: { market: endpoint('market'), trading: endpoint('trading') },
+        accounts: [],
+        limits: {
+            maxConnections: 2,
+            maxSubscriptions: 25,
+            maxSymbols: 100,
+            maxMessageBytes: 16384,
+        },
+    } as unknown as StreamingSession
+}
+
+function harness(
+    options: StreamOptions = {},
+    open?: (n: number) => Promise<StreamingSession>,
+    pong = false,
+) {
+    const clock = new FakeClock()
+    const sockets: FakeSocket[] = []
+    const events: StreamEvent[] = []
+    let sessions = 0
+
+    class Recorded extends FakeSocket {
+        constructor(
+            url: string,
+            protocols?: string | string[],
+            socketOptions?: { headers?: Record<string, string> },
+        ) {
+            super(url, protocols, socketOptions)
+            this.pong = pong
+            sockets.push(this)
+        }
+    }
+
+    const stream = createStream(
+        async () => {
+            sessions++
+
+            return open === undefined ? sessionOf(sessions) : open(sessions)
+        },
+        {
+            clock,
+            random: () => 0,
+            webSocket: Recorded as unknown as WebSocketConstructor,
+            ...options,
+        },
+    )
+
+    stream.on('*', event => events.push(event))
+    const finished = stream.start().then(
+        () => undefined,
+        (error: unknown) => error as Error,
+    )
+
+    return {
+        stream,
+        clock,
+        sockets,
+        events,
+        finished,
+        sessions: () => sessions,
+        of: (type: string) => events.filter(event => event.type === type),
+        hello(socket: FakeSocket, sessionId = 'ses_1', ttlMs = 900_000): void {
+            socket.say({
+                type: 'hello',
+                ts: new Date(clock.time).toISOString(),
+                protocol: 'traderspost.stream.v1',
+                session_id: sessionId,
+                expires_at: new Date(clock.time + ttlMs).toISOString(),
+                heartbeat_interval_ms: 25000,
+                limits: {
+                    max_subscriptions: 25,
+                    max_symbols: 100,
+                    max_message_bytes: 16384,
+                },
+                accounts: [],
+            })
+        },
+    }
+}
+
+const QUOTES = { channels: ['quotes' as const], symbols: ['AAPL'] }
+const ORDERS = { channels: ['orders' as const, 'positions' as const] }
+
+// ------------------------------------------------------------------------------------------------------ the protocol
+
+test('connects with the subprotocol and the ticket of its own endpoint, then subscribes after hello', async () => {
+    const h = harness({ subscriptions: [QUOTES, ORDERS] })
+    await settle()
+
+    assert.equal(h.sockets.length, 2)
+    const market = h.sockets.find(socket => socket.url.endsWith('/market'))!
+    const trading = h.sockets.find(socket => socket.url.endsWith('/trading'))!
+    assert.deepEqual(market.protocols, [
+        'traderspost.v1',
+        'ticket.market-ticket-1',
+    ])
+    assert.deepEqual(trading.protocols, [
+        'traderspost.v1',
+        `ticket.trading-ticket-2`,
+    ])
+    assert.equal(market.sent.length, 0, 'nothing is sent before hello')
+
+    h.hello(market)
+    await settle()
+    assert.equal(market.sent.length, 1)
+    assert.deepEqual(market.sent[0], {
+        op: 'subscribe',
+        id: 's1',
+        channels: ['quotes'],
+        symbols: ['AAPL'],
+    })
+    assert.equal(trading.sent.length, 0)
+    assert.deepEqual(
+        h
+            .of('stream.connected')
+            .map(event => (event as { endpoint: string }).endpoint),
+        ['market'],
+    )
+
+    market.say({ type: 'subscribed', id: 's1', subscription_id: 'sub_1' })
+    h.hello(trading, 'ses_2')
+    await settle()
+    assert.deepEqual(trading.sent[0], {
+        op: 'subscribe',
+        id: 's1',
+        channels: ['orders', 'positions'],
+    })
+
+    await h.stream.close()
+})
+
+test('a quote and an order come out typed, with their endpoint, and decimals stay strings', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({
+        type: 'quote',
+        ts: '2026-01-02T15:04:06Z',
+        subscriptions: ['sub_1'],
+        source: {
+            connection_account_id: 'a1',
+            mode: 'paper',
+            broker_slug: 'alpaca',
+            platform_broker_slug: 'alpaca',
+        },
+        data: {
+            symbol: 'AAPL',
+            asset_class: 'us_equity',
+            bid: '189.10',
+            ask: '189.12',
+            last: '189.11',
+            mark: null,
+            quoted_at: '2026-01-02T15:04:05Z',
+            status: 'realtime',
+        },
+    })
+    await settle()
+
+    const quote = h.of('quote')[0]!
+
+    if (quote.type !== 'quote') {
+        assert.fail('a quote')
+    }
+
+    assert.equal(quote.endpoint, 'market')
+    assert.equal(quote.data.bid, '189.10')
+    assert.equal(quote.data.mark, null)
+    assert.equal(quote.source.brokerSlug, 'alpaca')
+    assert.equal(quote.source.connectionAccountId, 'a1')
+    assert.equal(quote.data.assetClass, 'us_equity') // the REST Quote model: camelCase
+    assert.ok(quote.data.quotedAt instanceof Date)
+    assert.ok(quote.ts instanceof Date)
+    await h.stream.close()
+})
+
+test('a message of an unknown type, and a frame that is not JSON, are kept as unknown events and never crash the stream', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({ type: 'future.thing', shiny: true })
+    h.sockets[0]!.say('not json')
+    h.sockets[0]!.say({
+        type: 'quote',
+        ts: 'x',
+        subscriptions: [],
+        source: {},
+        data: { symbol: 'AAPL', bid: null, ask: null, last: null },
+        brandNewField: 1,
+    })
+    await settle()
+
+    const unknown = h.of('unknown') as { messageType?: string; raw: unknown }[]
+    assert.equal(unknown.length, 2)
+    assert.equal(unknown[0]!.messageType, 'future.thing')
+    assert.deepEqual(unknown[0]!.raw, { type: 'future.thing', shiny: true })
+    assert.equal(unknown[1]!.raw, 'not json')
+    assert.equal(h.of('quote').length, 1, 'the stream carries on')
+    await h.stream.close()
+})
+
+test('pings with an id every 20 seconds, and a connection silent for 60 seconds is dropped and reconnected with a new session', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    const first = h.sockets[0]!
+    h.hello(first)
+    await settle()
+
+    await h.clock.advance(20_000)
+    assert.deepEqual(
+        first.commands('ping').map(command => command.id),
+        ['p1'],
+    )
+    first.say({ type: 'pong', id: 'p1' })
+    await h.clock.advance(20_000)
+    assert.equal(first.commands('ping').length, 2)
+    assert.equal(h.of('stream.reconnecting').length, 0, 'a pong is life')
+
+    // now the server says nothing
+    await h.clock.advance(60_000)
+    assert.equal(h.of('stream.reconnecting').length, 1)
+    assert.equal(
+        (h.of('stream.reconnecting')[0] as { reason: string }).reason,
+        'silent',
+    )
+    assert.ok(first.closedWith, 'the dead socket is closed, not waited for')
+
+    await h.clock.advance(1000)
+    assert.equal(h.sockets.length, 2)
+    assert.equal(h.sessions(), 2, 'a new session for the new connection')
+    assert.deepEqual(h.sockets[1]!.protocols, [
+        'traderspost.v1',
+        'ticket.market-ticket-2',
+    ])
+    await h.stream.close()
+})
+
+test('resubscribes everything after a reconnect, and a subscription added later too', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    await settle()
+    h.stream.subscribe({
+        channels: ['quotes'],
+        symbols: ['MSFT'],
+        minIntervalMs: 250,
+    })
+    assert.equal(h.sockets[0]!.commands('subscribe').length, 2)
+
+    h.sockets[0]!.drop(1006)
+    await h.clock.advance(1000)
+    h.hello(h.sockets[1]!, 'ses_2')
+    await settle()
+
+    assert.deepEqual(
+        h.sockets[1]!.commands('subscribe').map(({ id, ...rest }) => rest),
+        [
+            { op: 'subscribe', channels: ['quotes'], symbols: ['AAPL'] },
+            {
+                op: 'subscribe',
+                channels: ['quotes'],
+                symbols: ['MSFT'],
+                min_interval_ms: 250,
+            },
+        ],
+    )
+    assert.equal(
+        (h.of('stream.connected')[1] as { reconnected: boolean }).reconnected,
+        true,
+    )
+    await h.stream.close()
+})
+
+test('unsubscribe stops a subscription on the server and stops replaying it', async () => {
+    const h = harness({})
+    await settle()
+    const subscription = h.stream.subscribe({
+        channels: ['quotes'],
+        symbols: ['AAPL'],
+    })
+    await settle()
+    h.hello(h.sockets[0]!)
+    await settle()
+    h.sockets[0]!.say({
+        type: 'subscribed',
+        id: 's1',
+        subscription_id: 'sub_9',
+    })
+    subscription.unsubscribe()
+    assert.deepEqual(
+        h.sockets[0]!.commands('unsubscribe').map(({ id, ...rest }) => rest),
+        [{ op: 'unsubscribe', subscription_id: 'sub_9' }],
+    )
+
+    h.sockets[0]!.drop(1006)
+    await h.clock.advance(1000)
+    h.hello(h.sockets[1]!)
+    await settle()
+    assert.equal(h.sockets[1]!.commands('subscribe').length, 0)
+    await h.stream.close()
+})
+
+test('renews the session before it ends with the ticket of its own endpoint, and schedules the next renewal from the answer', async () => {
+    const h = harness({ subscriptions: [QUOTES] }, undefined, true)
+    await settle()
+    h.hello(h.sockets[0]!, 'ses_1', 900_000)
+    await settle()
+    assert.equal(h.sessions(), 1)
+
+    await h.clock.advance(719_000)
+    assert.equal(h.sessions(), 1)
+    await h.clock.advance(2000)
+    assert.equal(h.sessions(), 2)
+    const [reauthorize] = h.sockets[0]!.commands('reauthorize')
+    assert.equal(reauthorize!.ticket, 'market-ticket-2')
+
+    h.sockets[0]!.say({
+        type: 'reauthorized',
+        id: reauthorize!.id,
+        expires_at: new Date(h.clock.time + 900_000).toISOString(),
+    })
+    await h.clock.advance(721_000)
+    assert.equal(h.sessions(), 3)
+    assert.equal(h.sockets[0]!.commands('reauthorize').length, 2)
+    assert.equal(h.sockets.length, 1, 'the stream was never dropped')
+    await h.stream.close()
+})
+
+test('a failed renewal is reported, and the stream goes on until its session ends', async () => {
+    let fail = false
+    const h = harness(
+        { subscriptions: [QUOTES] },
+        async n => {
+            if (fail) {
+                throw new Error('network down')
+            }
+
+            return sessionOf(n)
+        },
+        true,
+    )
+    await settle()
+    h.hello(h.sockets[0]!, 'ses_1', 900_000)
+    await settle()
+    fail = true
+    await h.clock.advance(721_000)
+    assert.equal(h.of('stream.renewal_failed').length, 1)
+    assert.equal(h.sockets[0]!.commands('reauthorize').length, 0)
+    assert.equal(h.sockets.length, 1)
+    await h.stream.close()
+})
+
+// ------------------------------------------------------------------------------------------------- close codes
+
+test('close 4403 is fatal: no reconnect, a closed event, and the error rejects start()', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.drop(4403)
+    await h.clock.advance(120_000)
+
+    const error = await h.finished
+    assert.ok(error instanceof StreamClosedError)
+    assert.equal(error.closeCode, 4403)
+    assert.equal(error.endpoint, 'market')
+    assert.equal(h.sockets.length, 1)
+    assert.equal(
+        (h.of('stream.closed')[0] as { cause: string }).cause,
+        'access-removed',
+    )
+    assert.equal(h.clock.pending, 0)
+})
+
+test('close 4400 is fatal too', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.drop(4400, 'bad frame')
+    await settle()
+
+    const error = await h.finished
+    assert.ok(error instanceof StreamClosedError)
+    assert.equal(error.closeCode, 4400)
+    assert.equal(h.sockets.length, 1)
+})
+
+test('close 4410 stops the endpoint without an error', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({
+        type: 'goodbye',
+        reason: 'idle',
+        reconnect_after_ms: 1000,
+    })
+    h.sockets[0]!.drop(4410)
+    await h.clock.advance(60_000)
+
+    assert.equal(await h.finished, undefined)
+    assert.equal(h.sockets.length, 1)
+    assert.equal((h.of('stream.closed')[0] as { cause: string }).cause, 'idle')
+})
+
+test('close 4409 (replaced) is surfaced and not reconnected, unless asked for', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({ type: 'goodbye', reason: 'replaced' })
+    h.sockets[0]!.drop(4409)
+    await h.clock.advance(60_000)
+
+    assert.equal(await h.finished, undefined)
+    assert.equal(h.sockets.length, 1)
+    assert.equal(
+        (h.of('stream.closed')[0] as { cause: string }).cause,
+        'replaced',
+    )
+    assert.equal(h.of('goodbye').length, 1)
+
+    const again = harness({
+        subscriptions: [QUOTES],
+        reconnectOnReplaced: true,
+    })
+    await settle()
+    again.hello(again.sockets[0]!)
+    again.sockets[0]!.drop(4409)
+    await again.clock.advance(1500)
+    assert.equal(again.sockets.length, 2)
+    await again.stream.close()
+})
+
+for (const code of [4401, 4408, 4429, 4500, 4509, 1000, 1006]) {
+    test(`close ${code} reconnects with a back-off`, async () => {
+        const h = harness({ subscriptions: [QUOTES] })
+        await settle()
+        h.hello(h.sockets[0]!)
+        h.sockets[0]!.drop(code)
+        await h.clock.advance(1000)
+        assert.equal(h.sockets.length, 2)
+        await h.stream.close()
+    })
+}
+
+// ------------------------------------------------------------------------------------------------------- back-off
+
+test('the back-off doubles up to its maximum, with jitter, and a goodbye sets the wait with up to 1.5 times of jitter', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    const delays = () =>
+        h
+            .of('stream.reconnecting')
+            .map(event => (event as { delayMs: number }).delayMs)
+
+    for (let n = 0; n < 7; n++) {
+        h.sockets[n]!.drop(1006)
+        await h.clock.advance(40_000)
+    }
+
+    assert.deepEqual(delays(), [1000, 2000, 4000, 8000, 16000, 30000, 30000])
+    await h.stream.close()
+
+    const slow = harness({ subscriptions: [QUOTES], random: () => 1 })
+    await settle()
+    slow.hello(slow.sockets[0]!)
+    slow.sockets[0]!.say({
+        type: 'goodbye',
+        reason: 'restart',
+        reconnect_after_ms: 2000,
+    })
+    slow.sockets[0]!.drop(4503)
+    await settle()
+    assert.equal(
+        (slow.of('stream.reconnecting')[0] as { delayMs: number }).delayMs,
+        2000 + 3000,
+    )
+    await slow.clock.advance(4999)
+    assert.equal(slow.sockets.length, 1)
+    await slow.clock.advance(2)
+    assert.equal(slow.sockets.length, 2)
+    await slow.stream.close()
+})
+
+test('a connection that stayed up for 30 seconds starts the back-off again', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.sockets[0]!.drop(1006)
+    await h.clock.advance(1000)
+    h.sockets[1]!.drop(1006)
+    await h.clock.advance(2000)
+    h.hello(h.sockets[2]!)
+    await h.clock.advance(31_000)
+    h.sockets[2]!.drop(1006)
+    await settle()
+
+    const delays = h
+        .of('stream.reconnecting')
+        .map(event => (event as { delayMs: number }).delayMs)
+    assert.deepEqual(delays, [1000, 2000, 1000])
+    await h.stream.close()
+})
+
+test('close() interrupts a back-off wait at once and leaves no timer, session or socket behind', async () => {
+    const h = harness({ subscriptions: [QUOTES, ORDERS] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.drop(1006)
+    await settle()
+    assert.equal(h.of('stream.reconnecting').length, 1)
+
+    await h.stream.close() // no clock.advance: the wait must not need time to pass
+    await h.stream.close() // idempotent
+    assert.equal(await h.finished, undefined)
+    assert.equal(h.clock.pending, 0)
+    assert.ok(
+        h.sockets.every(
+            socket =>
+                socket.closedWith !== undefined || socket === h.sockets[0],
+        ),
+    )
+    assert.equal(h.sockets[1]!.closedWith?.[0], 1000)
+    assert.equal(
+        h.sockets[1]!.listening,
+        0 + 1,
+        'only the error guard is left on the closed socket',
+    )
+})
+
+test('an aborted signal ends the stream like close()', async () => {
+    const controller = new AbortController()
+    const h = harness({ subscriptions: [QUOTES], signal: controller.signal })
+    await settle()
+    h.hello(h.sockets[0]!)
+    controller.abort()
+    assert.equal(await h.finished, undefined)
+    assert.equal(h.sockets[0]!.closedWith?.[0], 1000)
+    assert.equal(h.clock.pending, 0)
+})
+
+// -------------------------------------------------------------------------------------------------- the session
+
+test('a session the API refuses (403) stops the stream with that error; one it cannot give now is retried', async () => {
+    const denied = harness({ subscriptions: [QUOTES] }, async () => {
+        throw new PermissionDeniedError('no scope', { status: 403 })
+    })
+    const error = await denied.finished
+    assert.ok(error instanceof PermissionDeniedError)
+    assert.equal(denied.sockets.length, 0)
+
+    const flaky = harness({ subscriptions: [QUOTES] }, async n => {
+        if (n === 1) {
+            throw new Error('connection reset')
+        }
+
+        return sessionOf(n)
+    })
+    await settle()
+    assert.equal(flaky.sockets.length, 0)
+    assert.equal(flaky.of('stream.reconnecting').length, 1)
+    await flaky.clock.advance(1000)
+    assert.equal(flaky.sockets.length, 1)
+    await flaky.stream.close()
+})
+
+test('a token without the scope of an endpoint stops that endpoint with a clear error', async () => {
+    const h = harness({ subscriptions: [ORDERS] }, async n => {
+        const session = sessionOf(n)
+
+        return {
+            ...session,
+            endpoints: { market: session.endpoints.market },
+        } as unknown as StreamingSession
+    })
+    const error = await h.finished
+    assert.ok(error instanceof StreamClosedError)
+    assert.match(error.message, /stream:trading/)
+})
+
+test('no ticket is ever in a message or an event the stream itself writes', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.drop(4403)
+    const error = (await h.finished) as Error
+    const written = JSON.stringify([
+        error.message,
+        h.events.map(event => ('reason' in event ? event.reason : '')),
+    ])
+    assert.ok(!written.includes('ticket-'))
+})
+
+// ----------------------------------------------------------------------------------------------- slow consumers
+
+test('a slow consumer sees the latest quote of a symbol, not a backlog', async () => {
+    const h = harness({ subscriptions: [QUOTES], maxQueue: 10 })
+    const iterator = h.stream[Symbol.asyncIterator]()
+    await settle()
+    h.hello(h.sockets[0]!)
+
+    for (let n = 1; n <= 50; n++) {
+        h.sockets[0]!.say({
+            type: 'quote',
+            ts: 't',
+            subscriptions: [],
+            source: { source: 'massive' },
+            data: { symbol: 'AAPL', bid: String(n), ask: null, last: null },
+        })
+    }
+
+    await settle()
+    const seen: StreamEvent[] = []
+
+    for (let n = 0; n < 3; n++) {
+        seen.push((await iterator.next()).value as StreamEvent)
+    }
+
+    assert.deepEqual(
+        seen.map(event => event.type),
+        ['hello', 'stream.connected', 'quote'],
+    )
+    assert.equal((seen[2] as { data: { bid: string } }).data.bid, '50')
+    await h.stream.close()
+})
+
+test('when orders pile up beyond the bound the unread data is dropped, a gap is reported, and the endpoint reconnects', async () => {
+    const h = harness({ subscriptions: [ORDERS], maxQueue: 3 })
+    const iterator = h.stream[Symbol.asyncIterator]()
+    await settle()
+    h.hello(h.sockets[0]!)
+
+    for (let n = 1; n <= 5; n++) {
+        h.sockets[0]!.say({
+            type: 'order',
+            ts: 't',
+            seq: n,
+            order: { id: `o${n}` },
+        })
+    }
+
+    await settle()
+    assert.ok(
+        h.sockets[0]!.closedWith,
+        'the socket is dropped to be reconnected',
+    )
+    await h.clock.advance(1500)
+    assert.equal(h.sockets.length, 2)
+
+    const types: string[] = []
+
+    for (let n = 0; n < 4; n++) {
+        types.push(((await iterator.next()).value as StreamEvent).type)
+    }
+
+    assert.deepEqual(types, [
+        'hello',
+        'stream.connected',
+        'stream.gap',
+        'stream.reconnecting',
+    ])
+    await h.stream.close()
+})
+
+// ---------------------------------------------------------------------------------------------------- iteration
+
+test('for await yields the events, break closes the stream, and a fatal close throws after the events before it', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    const seen: string[] = []
+
+    queueMicrotask(() => undefined)
+    const reading = (async () => {
+        for await (const event of h.stream) {
+            seen.push(event.type)
+
+            if (event.type === 'stream.connected') {
+                break
+            }
+        }
+    })()
+    await settle()
+    h.hello(h.sockets[0]!)
+    await reading
+
+    assert.deepEqual(seen, ['hello', 'stream.connected'])
+    assert.equal(h.sockets[0]!.closedWith?.[0], 1000)
+    assert.equal(h.clock.pending, 0)
+
+    const fatal = harness({ subscriptions: [QUOTES] })
+    const types: string[] = []
+    const failing = (async () => {
+        for await (const event of fatal.stream) {
+            types.push(event.type)
+        }
+    })()
+    await settle()
+    fatal.hello(fatal.sockets[0]!)
+    fatal.sockets[0]!.drop(4403)
+    await assert.rejects(failing, StreamClosedError)
+    assert.deepEqual(types, ['hello', 'stream.connected', 'stream.closed'])
+})
+
+test('a listener that throws does not stop the stream', async () => {
+    const thrown: unknown[] = []
+    const h = harness({
+        subscriptions: [QUOTES],
+        onListenerError: error => thrown.push(error),
+    })
+
+    h.stream.on('hello', () => {
+        throw new Error('listener bug')
+    })
+    await settle()
+    h.hello(h.sockets[0]!)
+    await settle()
+    assert.equal(h.of('stream.connected').length, 1)
+    assert.equal(thrown.length, 1)
+    await h.stream.close()
+})
+
+test('bad subscriptions are refused at once', () => {
+    const h = harness({})
+    assert.throws(() => h.stream.subscribe({ channels: ['quotes'] }), TypeError)
+    assert.throws(() => h.stream.subscribe({ channels: [] }), TypeError)
+    assert.throws(
+        () =>
+            h.stream.subscribe({
+                channels: ['bars' as 'quotes'],
+                symbols: ['A'],
+            }),
+        TypeError,
+    )
+    void h.stream.close()
+})
+
+test('client.stream() opens its sessions through the client', async () => {
+    const calls: string[] = []
+    const sockets: FakeSocket[] = []
+    const clock = new FakeClock()
+
+    class Recorded extends FakeSocket {
+        constructor(url: string, protocols?: string | string[]) {
+            super(url, protocols, undefined)
+            sockets.push(this)
+        }
+    }
+
+    const client = createClient({
+        token: 'tp_test',
+        baseUrl: 'https://api.example',
+        fetch: async (input, init) => {
+            calls.push(`${init?.method} ${String(input)}`)
+            const endpoint = {
+                url: 'wss://stream.example/market',
+                ticket: 'abc',
+                expires_at: '2026-01-02T15:05:05Z',
+            }
+
+            return new Response(
+                JSON.stringify({
+                    subprotocol: 'traderspost.v1',
+                    endpoints: { market: endpoint },
+                    accounts: [],
+                    limits: {
+                        max_connections: 2,
+                        max_subscriptions: 25,
+                        max_symbols: 100,
+                        max_message_bytes: 16384,
+                    },
+                }),
+                {
+                    status: 201,
+                    headers: { 'content-type': 'application/json' },
+                },
+            )
+        },
+    })
+    const stream = client.stream({
+        subscriptions: [QUOTES],
+        clock,
+        webSocket: Recorded as unknown as WebSocketConstructor,
+    })
+    void stream.start()
+    await settle()
+
+    assert.deepEqual(calls, ['POST https://api.example/v1/streaming/sessions'])
+    assert.deepEqual(sockets[0]!.protocols, ['traderspost.v1', 'ticket.abc'])
+    await stream.close()
+})
+
+// ---------------------------------------------------------------------------------------- real sockets (a gateway)
+
+interface Gateway {
+    port: number
+    connections: {
+        endpoint: string
+        via: 'header' | 'subprotocol'
+        ticket: string | undefined
+    }[]
+    refuse(count: number): void
+    close(): Promise<void>
+}
+
+async function gateway(): Promise<Gateway> {
+    let refusals = 0
+    const server: Server = createServer()
+    const wss = new WebSocketServer({
+        noServer: true,
+        handleProtocols: protocols =>
+            protocols.has('traderspost.v1') ? 'traderspost.v1' : false,
+    })
+    const fake: Gateway = {
+        port: 0,
+        connections: [],
+        refuse: count => void (refusals = count),
+        close: async () => {
+            wss.clients.forEach(client => client.terminate())
+            wss.close()
+            await new Promise(resolve => server.close(resolve))
+        },
+    }
+
+    server.on('upgrade', (request, socket, head) => {
+        if (refusals > 0) {
+            refusals--
+            socket.write(
+                'HTTP/1.1 503 Service Unavailable\r\nRetry-After: 2\r\nConnection: close\r\n\r\n',
+            )
+            socket.destroy()
+
+            return
+        }
+
+        const protocols = String(
+            request.headers['sec-websocket-protocol'] ?? '',
+        )
+            .split(',')
+            .map(protocol => protocol.trim())
+        const header = /^Bearer (.+)$/.exec(
+            request.headers.authorization ?? '',
+        )?.[1]
+        const viaProtocol = protocols
+            .find(protocol => protocol.startsWith('ticket.'))
+            ?.slice(7)
+        const endpoint = String(request.url).split('/').pop()!
+
+        wss.handleUpgrade(request, socket, head, ws => {
+            fake.connections.push({
+                endpoint,
+                via: header === undefined ? 'subprotocol' : 'header',
+                ticket: header ?? viaProtocol,
+            })
+            ws.send(
+                JSON.stringify({
+                    type: 'hello',
+                    ts: 't',
+                    protocol: 'traderspost.stream.v1',
+                    session_id: 'ses_real',
+                    expires_at: new Date(Date.now() + 900_000).toISOString(),
+                    heartbeat_interval_ms: 25000,
+                    limits: {},
+                    accounts: [],
+                }),
+            )
+            ws.on('message', raw => {
+                const command = JSON.parse(String(raw)) as {
+                    op: string
+                    id: string
+                }
+
+                if (command.op === 'subscribe') {
+                    ws.send(
+                        JSON.stringify({
+                            type: 'subscribed',
+                            id: command.id,
+                            subscription_id: 'sub_real',
+                        }),
+                    )
+                    ws.send(
+                        JSON.stringify({
+                            type: 'quote',
+                            ts: 't',
+                            subscriptions: ['sub_real'],
+                            source: { source: 'massive' },
+                            data: {
+                                symbol: 'AAPL',
+                                bid: '1.5',
+                                ask: '1.6',
+                                last: null,
+                            },
+                        }),
+                    )
+                } else if (command.op === 'ping') {
+                    ws.send(JSON.stringify({ type: 'pong', id: command.id }))
+                }
+            })
+        })
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    fake.port = (server.address() as AddressInfo).port
+
+    return fake
+}
+
+function clientFor(gw: Gateway) {
+    return createClient({
+        token: 'tp_test',
+        baseUrl: 'http://127.0.0.1:9',
+        fetch: async () => {
+            const endpoint = (name: string) => ({
+                url: `ws://127.0.0.1:${gw.port}/stream/${name}`,
+                ticket: `real-${name}-${Math.random().toString(16).slice(2)}`,
+                expires_at: '2026-01-02T15:05:05Z',
+            })
+
+            return new Response(
+                JSON.stringify({
+                    subprotocol: 'traderspost.v1',
+                    endpoints: {
+                        market: endpoint('market'),
+                        trading: endpoint('trading'),
+                    },
+                    accounts: [],
+                    limits: {
+                        max_connections: 2,
+                        max_subscriptions: 25,
+                        max_symbols: 100,
+                        max_message_bytes: 16384,
+                    },
+                }),
+                {
+                    status: 201,
+                    headers: { 'content-type': 'application/json' },
+                },
+            )
+        },
+    })
+}
+
+async function waitFor(condition: () => boolean, what: string): Promise<void> {
+    const until = Date.now() + 5000
+
+    while (!condition()) {
+        assert.ok(Date.now() < until, `timed out waiting for ${what}`)
+        await new Promise(resolve => setTimeout(resolve, 10))
+    }
+}
+
+test('the default WebSocket of this runtime streams quotes: the global one on Node 22 (ticket as a subprotocol), else ws (ticket as a header)', async () => {
+    const gw = await gateway()
+    const stream = clientFor(gw).stream({ subscriptions: [QUOTES] })
+
+    try {
+        const events: string[] = []
+
+        for await (const event of stream) {
+            events.push(event.type)
+
+            if (event.type === 'quote') {
+                assert.equal(event.data.bid, '1.5')
+                break
+            }
+        }
+
+        assert.deepEqual(events, [
+            'hello',
+            'stream.connected',
+            'subscribed',
+            'quote',
+        ])
+        assert.equal(
+            gw.connections[0]!.via,
+            typeof (globalThis as { WebSocket?: unknown }).WebSocket ===
+                'function'
+                ? 'subprotocol'
+                : 'header',
+        )
+        assert.match(gw.connections[0]!.ticket ?? '', /^real-market-/)
+    } finally {
+        await stream.close()
+        await gw.close()
+    }
+})
+
+test('with the ws package, a refused handshake shows its Retry-After and the stream waits that long before it connects', async () => {
+    const gw = await gateway()
+    gw.refuse(1)
+    const clock = new FakeClock()
+    const stream = clientFor(gw).stream({
+        subscriptions: [QUOTES],
+        webSocket: WS as unknown as WebSocketConstructor,
+        clock,
+        random: () => 0,
+    })
+    const events: StreamEvent[] = []
+    stream.on('*', event => events.push(event))
+    void stream.start()
+
+    try {
+        await waitFor(
+            () => events.some(event => event.type === 'stream.reconnecting'),
+            'the refusal',
+        )
+        const reconnecting = events.find(
+            event => event.type === 'stream.reconnecting',
+        )
+
+        assert.ok(reconnecting?.type === 'stream.reconnecting')
+        assert.equal(reconnecting.delayMs, 2000, 'Retry-After: 2')
+        assert.match(reconnecting.error?.message ?? '', /HTTP 503/)
+
+        await clock.advance(2000)
+        await waitFor(
+            () => events.some(event => event.type === 'stream.connected'),
+            'the connection',
+        )
+        assert.equal(gw.connections.length, 1)
+    } finally {
+        await stream.close()
+        await gw.close()
+    }
+})
+
+test('orders, positions and snapshots are the REST models: camelCase, Date times, decimals as strings, an open status', async () => {
+    const h = harness({ subscriptions: [ORDERS] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.sockets[0]!.say({
+        type: 'order',
+        ts: '2026-01-02T15:04:06Z',
+        seq: 1,
+        order: { id: 'o1', symbol: 'AAPL', side: 'buy', status: 'brand_new_status', quantity: '0.123456789', filled_quantity: '0', limit_price: '100.05', created_at: '2026-01-02T15:04:05Z', filled_at: null },
+        fill: { fill_price: '100.05' },
+    })
+    h.sockets[0]!.say({
+        type: 'position',
+        ts: '2026-01-02T15:04:07Z',
+        seq: 2,
+        position: { symbol: 'AAPL', asset_class: 'us_equity', side: 'long', quantity: '1.5', average_entry_price: '100.05', unrealized_pl: '0', market_value: '150.075' },
+    })
+    h.sockets[0]!.say({
+        type: 'snapshot',
+        ts: '2026-01-02T15:04:08Z',
+        stream: 'positions',
+        seq: 3,
+        as_of: '2026-01-02T15:04:08Z',
+        subscription_id: 'sub_1',
+        connection_account_id: 'a1',
+        data: [{ symbol: 'MSFT', asset_class: 'us_equity', side: 'short', quantity: '-2', average_entry_price: '1', unrealized_pl: '0', market_value: '-2' }],
+    })
+    h.sockets[0]!.say({ type: 'snapshot', ts: '2026-01-02T15:04:09Z', stream: 'future', seq: 4, data: [] })
+    await settle()
+
+    const order = h.of('order')[0]!
+    const position = h.of('position')[0]!
+    const snapshot = h.of('snapshot')[0]!
+
+    if (order.type !== 'order' || position.type !== 'position' || snapshot.type !== 'snapshot') {
+        assert.fail('the messages')
+    }
+
+    assert.equal(order.order.quantity, '0.123456789')
+    assert.equal(order.order.filledQuantity, '0')
+    assert.equal(order.order.limitPrice, '100.05')
+    assert.equal(order.order.status, 'brand_new_status')
+    assert.ok(order.order.createdAt instanceof Date)
+    assert.equal(order.order.filledAt, null)
+    assert.deepEqual(order.fill, { fillPrice: '100.05' })
+    assert.equal(position.position.averageEntryPrice, '100.05')
+    assert.equal(position.position.marketValue, '150.075')
+    assert.ok(snapshot.asOf instanceof Date)
+    assert.equal(snapshot.subscriptionId, 'sub_1')
+    assert.equal(snapshot.stream, 'positions')
+    assert.equal((snapshot.data as { symbol: string; quantity: string }[])[0]?.quantity, '-2')
+    assert.equal(h.of('unknown').length, 1, 'a snapshot of a stream the SDK does not know is an unknown event')
+    await h.stream.close()
+})
+
+test('gatewayUrl replaces the scheme, host and port of each session address and keeps its path; http means ws and https means wss', async () => {
+    const wss = harness({ subscriptions: [QUOTES, ORDERS], gatewayUrl: 'wss://relay.internal:8443' })
+    await settle()
+    assert.deepEqual(wss.sockets.map(socket => socket.url).sort(), ['wss://relay.internal:8443/market', 'wss://relay.internal:8443/trading'])
+    await wss.stream.close()
+
+    for (const [given, scheme] of [['http://127.0.0.1:9000', 'ws'], ['https://relay.internal/', 'wss'], ['ws://localhost:1', 'ws']] as const) {
+        const h = harness({ subscriptions: [QUOTES], gatewayUrl: given })
+        await settle()
+        assert.equal(new URL(h.sockets[0]!.url).protocol, `${scheme}:`)
+        assert.ok(h.sockets[0]!.url.endsWith('/market'), 'the path of the session address is kept')
+        await h.stream.close()
+    }
+})
+
+test('gatewayUrl with a path, query, fragment, credentials or another scheme is a configuration error at once', () => {
+    for (const bad of ['wss://relay.internal/stream', 'wss://relay.internal?x=1', 'wss://relay.internal#x', 'wss://user:pw@relay.internal', 'ftp://relay.internal', 'relay.internal', '']) {
+        assert.throws(() => harness({ subscriptions: [QUOTES], gatewayUrl: bad }), TypeError, bad)
+    }
+})
+
+test('webSocketOptions go to the constructor and send the ticket as a header', async () => {
+    const custom = harness({ subscriptions: [QUOTES], webSocketOptions: { ca: 'PEM', headers: { 'X-Mine': '1' } } })
+    await settle()
+    assert.deepEqual(custom.sockets[0]!.protocols, ['traderspost.v1'])
+    assert.deepEqual(custom.sockets[0]!.options, { ca: 'PEM', headers: { 'X-Mine': '1', Authorization: 'Bearer market-ticket-1' } })
+    await custom.stream.close()
+
+    const sub = harness({ subscriptions: [QUOTES], webSocketOptions: { ca: 'PEM' }, ticketIn: 'subprotocol' })
+    await settle()
+    assert.deepEqual(sub.sockets[0]!.protocols, ['traderspost.v1', 'ticket.market-ticket-1'])
+    assert.deepEqual(sub.sockets[0]!.options, { ca: 'PEM' })
+    await sub.stream.close()
+})
