@@ -364,7 +364,7 @@ is an `unknown` event with the `raw` value: it never ends the stream. The `state
 |---|---|
 | `stream.connected` | An endpoint said `hello` (`reconnected` is true after a drop). After a reconnect, replace what you hold with the snapshots that follow. |
 | `stream.reconnecting` | A connection ended and the stream waits `delayMs` before it tries again (`code`, `reason`, and the `error` of a refused handshake). |
-| `stream.closed` | An endpoint stopped for good: `cause` is `access-removed` (close 4403), `protocol-error` (4400), `idle` (4410), `replaced` (4409), `no-scope` or `session-refused`. |
+| `stream.closed` | An endpoint stopped for good: `cause` is `access-removed` (close 4403), `protocol-error` (4400), `idle` (4410), `replaced` (4409), `no-scope`, `session-refused` or `handshake-refused` (the WebSocket handshake was refused with a 4xx). |
 | `stream.gap` | You read too slowly and `dropped` events were lost; the endpoint reconnects for fresh snapshots. |
 | `stream.renewal_failed` | The session could not be renewed; the socket ends with its session and the stream reconnects. |
 
