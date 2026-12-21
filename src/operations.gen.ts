@@ -3,174 +3,174 @@ import * as api from '../generated/src/apis';
 import * as models from '../generated/src/models';
 import type { Configuration } from '../generated/src/runtime';
 import type { Stream, StreamOptions } from './stream';
-import { callInit, paginate, previewed, written, csv, type Lists, type Loose, type RequestOptions } from './internal';
+import { callInit, paginate, previewed, written, csv, type KeylessRequestOptions, type Lists, type Loose, type RequestOptions } from './internal';
 
 /** The request of `brokers.get`, optional properties accepting `undefined`. */
-export type GetBrokerRequest = Loose<Lists<api.GetBrokerRequest>>;
+export type BrokersGetRequest = Loose<Lists<api.GetBrokerRequest>>;
 /** The request of `brokers.getCapabilities`, optional properties accepting `undefined`. */
-export type GetBrokerCapabilitiesRequest = Loose<Lists<api.GetBrokerCapabilitiesRequest>>;
+export type BrokersGetCapabilitiesRequest = Loose<Lists<api.GetBrokerCapabilitiesRequest>>;
 /** The request of `brokers.list`, optional properties accepting `undefined`. */
-export type ListBrokersRequest = Loose<Lists<api.ListBrokersRequest>>;
+export type BrokersListRequest = Loose<Lists<api.ListBrokersRequest>>;
 /** The request of `connectionAccounts.delete`, optional properties accepting `undefined`. */
-export type DeleteConnectionAccountRequest = Loose<Lists<api.DeleteConnectionAccountRequest>>;
+export type ConnectionAccountsDeleteRequest = Loose<Lists<api.DeleteConnectionAccountRequest>>;
 /** The request of `connectionAccounts.deleteMany`, optional properties accepting `undefined`. */
-export type DeleteConnectionAccountsRequest = Loose<Lists<api.DeleteConnectionAccountsRequest>>;
+export type ConnectionAccountsDeleteManyRequest = Loose<Lists<api.DeleteConnectionAccountsRequest>>;
 /** The request of `connectionAccounts.disable`, optional properties accepting `undefined`. */
-export type DisableConnectionAccountRequest = Loose<Lists<api.DisableConnectionAccountRequest>>;
+export type ConnectionAccountsDisableRequest = Loose<Lists<api.DisableConnectionAccountRequest>>;
 /** The request of `connectionAccounts.disableMany`, optional properties accepting `undefined`. */
-export type DisableConnectionAccountsRequest = Loose<Lists<api.DisableConnectionAccountsRequest>>;
+export type ConnectionAccountsDisableManyRequest = Loose<Lists<api.DisableConnectionAccountsRequest>>;
 /** The request of `connectionAccounts.enable`, optional properties accepting `undefined`. */
-export type EnableConnectionAccountRequest = Loose<Lists<api.EnableConnectionAccountRequest>>;
+export type ConnectionAccountsEnableRequest = Loose<Lists<api.EnableConnectionAccountRequest>>;
 /** The request of `connectionAccounts.enableMany`, optional properties accepting `undefined`. */
-export type EnableConnectionAccountsRequest = Loose<Lists<api.EnableConnectionAccountsRequest>>;
+export type ConnectionAccountsEnableManyRequest = Loose<Lists<api.EnableConnectionAccountsRequest>>;
 /** The request of `connectionAccounts.get`, optional properties accepting `undefined`. */
-export type GetConnectionAccountRequest = Loose<Lists<api.GetConnectionAccountRequest>>;
+export type ConnectionAccountsGetRequest = Loose<Lists<api.GetConnectionAccountRequest>>;
 /** The request of `connectionAccounts.getBrokerAccount`, optional properties accepting `undefined`. */
-export type GetConnectionAccountBrokerAccountRequest = Loose<Lists<api.GetConnectionAccountBrokerAccountRequest>>;
+export type ConnectionAccountsGetBrokerAccountRequest = Loose<Lists<api.GetConnectionAccountBrokerAccountRequest>>;
 /** The request of `connectionAccounts.list`, optional properties accepting `undefined`. */
-export type ListConnectionAccountsRequest = Loose<Lists<api.ListConnectionAccountsRequest>>;
+export type ConnectionAccountsListRequest = Loose<Lists<api.ListConnectionAccountsRequest>>;
 /** The request of `connectionAccounts.lock`, optional properties accepting `undefined`. */
-export type LockConnectionAccountRequest = Loose<Lists<api.LockConnectionAccountRequest>>;
+export type ConnectionAccountsLockRequest = Loose<Lists<api.LockConnectionAccountRequest>>;
 /** The request of `connectionAccounts.lockMany`, optional properties accepting `undefined`. */
-export type LockConnectionAccountsRequest = Loose<Lists<api.LockConnectionAccountsRequest>>;
+export type ConnectionAccountsLockManyRequest = Loose<Lists<api.LockConnectionAccountsRequest>>;
 /** The request of `connectionAccounts.reset`, optional properties accepting `undefined`. */
-export type ResetConnectionAccountRequest = Loose<Lists<api.ResetConnectionAccountRequest>>;
+export type ConnectionAccountsResetRequest = Loose<Lists<api.ResetConnectionAccountRequest>>;
 /** The request of `connectionAccounts.verify`, optional properties accepting `undefined`. */
-export type VerifyConnectionAccountRequest = Loose<Lists<api.VerifyConnectionAccountRequest>>;
+export type ConnectionAccountsVerifyRequest = Loose<Lists<api.VerifyConnectionAccountRequest>>;
 /** The request of `connections.create`, optional properties accepting `undefined`. */
-export type CreateConnectionRequest = Loose<Lists<api.CreateConnectionRequest>>;
+export type ConnectionsCreateRequest = Loose<Lists<api.CreateConnectionRequest>>;
 /** The request of `connections.delete`, optional properties accepting `undefined`. */
-export type DeleteConnectionRequest = Loose<Lists<api.DeleteConnectionRequest>>;
+export type ConnectionsDeleteRequest = Loose<Lists<api.DeleteConnectionRequest>>;
 /** The request of `connections.deleteMany`, optional properties accepting `undefined`. */
-export type DeleteConnectionsRequest = Loose<Lists<api.DeleteConnectionsRequest>>;
+export type ConnectionsDeleteManyRequest = Loose<Lists<api.DeleteConnectionsRequest>>;
 /** The request of `connections.disable`, optional properties accepting `undefined`. */
-export type DisableConnectionRequest = Loose<Lists<api.DisableConnectionRequest>>;
+export type ConnectionsDisableRequest = Loose<Lists<api.DisableConnectionRequest>>;
 /** The request of `connections.disableMany`, optional properties accepting `undefined`. */
-export type DisableConnectionsRequest = Loose<Lists<api.DisableConnectionsRequest>>;
+export type ConnectionsDisableManyRequest = Loose<Lists<api.DisableConnectionsRequest>>;
 /** The request of `connections.enable`, optional properties accepting `undefined`. */
-export type EnableConnectionRequest = Loose<Lists<api.EnableConnectionRequest>>;
+export type ConnectionsEnableRequest = Loose<Lists<api.EnableConnectionRequest>>;
 /** The request of `connections.enableMany`, optional properties accepting `undefined`. */
-export type EnableConnectionsRequest = Loose<Lists<api.EnableConnectionsRequest>>;
+export type ConnectionsEnableManyRequest = Loose<Lists<api.EnableConnectionsRequest>>;
 /** The request of `connections.get`, optional properties accepting `undefined`. */
-export type GetConnectionRequest = Loose<Lists<api.GetConnectionRequest>>;
+export type ConnectionsGetRequest = Loose<Lists<api.GetConnectionRequest>>;
 /** The request of `connections.list`, optional properties accepting `undefined`. */
-export type ListConnectionsRequest = Loose<Lists<api.ListConnectionsRequest>>;
+export type ConnectionsListRequest = Loose<Lists<api.ListConnectionsRequest>>;
 /** The request of `connections.lock`, optional properties accepting `undefined`. */
-export type LockConnectionRequest = Loose<Lists<api.LockConnectionRequest>>;
+export type ConnectionsLockRequest = Loose<Lists<api.LockConnectionRequest>>;
 /** The request of `connections.lockMany`, optional properties accepting `undefined`. */
-export type LockConnectionsRequest = Loose<Lists<api.LockConnectionsRequest>>;
+export type ConnectionsLockManyRequest = Loose<Lists<api.LockConnectionsRequest>>;
 /** The request of `options.listExpirations`, optional properties accepting `undefined`. */
-export type ListConnectionAccountOptionExpirationsRequest = Loose<Lists<api.ListConnectionAccountOptionExpirationsRequest>>;
+export type OptionsListExpirationsRequest = Loose<Lists<api.ListConnectionAccountOptionExpirationsRequest>>;
 /** The request of `options.listStrikes`, optional properties accepting `undefined`. */
-export type ListConnectionAccountOptionStrikesRequest = Loose<Lists<api.ListConnectionAccountOptionStrikesRequest>>;
+export type OptionsListStrikesRequest = Loose<Lists<api.ListConnectionAccountOptionStrikesRequest>>;
 /** The request of `orders.cancel`, optional properties accepting `undefined`. */
-export type CancelConnectionAccountOrderRequest = Loose<Lists<api.CancelConnectionAccountOrderRequest>>;
+export type OrdersCancelRequest = Loose<Lists<api.CancelConnectionAccountOrderRequest>>;
 /** The request of `orders.cancelAll`, optional properties accepting `undefined`. */
-export type CancelAllConnectionAccountOrdersRequest = Loose<Lists<api.CancelAllConnectionAccountOrdersRequest>>;
+export type OrdersCancelAllRequest = Loose<Lists<api.CancelAllConnectionAccountOrdersRequest>>;
 /** The request of `orders.create`, optional properties accepting `undefined`. */
-export type CreateConnectionAccountOrderRequest = Loose<Lists<api.CreateConnectionAccountOrderRequest>>;
+export type OrdersCreateRequest = Loose<Lists<api.CreateConnectionAccountOrderRequest>>;
 /** The request of `orders.get`, optional properties accepting `undefined`. */
-export type GetConnectionAccountOrderRequest = Loose<Lists<api.GetConnectionAccountOrderRequest>>;
+export type OrdersGetRequest = Loose<Lists<api.GetConnectionAccountOrderRequest>>;
 /** The request of `orders.list`, optional properties accepting `undefined`. */
-export type ListConnectionAccountOrdersRequest = Loose<Lists<api.ListConnectionAccountOrdersRequest>>;
+export type OrdersListRequest = Loose<Lists<api.ListConnectionAccountOrdersRequest>>;
 /** The request of `orders.modify`, optional properties accepting `undefined`. */
-export type ModifyConnectionAccountOrderRequest = Loose<Lists<api.ModifyConnectionAccountOrderRequest>>;
+export type OrdersModifyRequest = Loose<Lists<api.ModifyConnectionAccountOrderRequest>>;
 /** The request of `positions.close`, optional properties accepting `undefined`. */
-export type CloseConnectionAccountPositionRequest = Loose<Lists<api.CloseConnectionAccountPositionRequest>>;
+export type PositionsCloseRequest = Loose<Lists<api.CloseConnectionAccountPositionRequest>>;
 /** The request of `positions.closeAll`, optional properties accepting `undefined`. */
-export type CloseAllConnectionAccountPositionsRequest = Loose<Lists<api.CloseAllConnectionAccountPositionsRequest>>;
+export type PositionsCloseAllRequest = Loose<Lists<api.CloseAllConnectionAccountPositionsRequest>>;
 /** The request of `positions.get`, optional properties accepting `undefined`. */
-export type GetConnectionAccountPositionRequest = Loose<Lists<api.GetConnectionAccountPositionRequest>>;
+export type PositionsGetRequest = Loose<Lists<api.GetConnectionAccountPositionRequest>>;
 /** The request of `positions.list`, optional properties accepting `undefined`. */
-export type ListConnectionAccountPositionsRequest = Loose<Lists<api.ListConnectionAccountPositionsRequest>>;
+export type PositionsListRequest = Loose<Lists<api.ListConnectionAccountPositionsRequest>>;
 /** The request of `quotes.get`, optional properties accepting `undefined`. */
-export type GetConnectionAccountQuoteRequest = Loose<Lists<api.GetConnectionAccountQuoteRequest>>;
+export type QuotesGetRequest = Loose<Lists<api.GetConnectionAccountQuoteRequest>>;
 /** The request of `quotes.list`, optional properties accepting `undefined`. */
-export type ListConnectionAccountQuotesRequest = Loose<Lists<api.ListConnectionAccountQuotesRequest>>;
+export type QuotesListRequest = Loose<Lists<api.ListConnectionAccountQuotesRequest>>;
 /** The request of `signals.build`, optional properties accepting `undefined`. */
-export type BuildSignalRequest = Loose<Lists<api.BuildSignalRequest>>;
+export type SignalsBuildRequest = Loose<Lists<api.BuildSignalRequest>>;
 /** The request of `signals.get`, optional properties accepting `undefined`. */
-export type GetSignalRequest = Loose<Lists<api.GetSignalRequest>>;
+export type SignalsGetRequest = Loose<Lists<api.GetSignalRequest>>;
 /** The request of `signals.list`, optional properties accepting `undefined`. */
-export type ListSignalsRequest = Loose<Lists<api.ListSignalsRequest>>;
+export type SignalsListRequest = Loose<Lists<api.ListSignalsRequest>>;
 /** The request of `signals.submit`, optional properties accepting `undefined`. */
-export type SubmitSignalRequest = Loose<Lists<api.SubmitSignalRequest>>;
+export type SignalsSubmitRequest = Loose<Lists<api.SubmitSignalRequest>>;
 /** The request of `strategies.create`, optional properties accepting `undefined`. */
-export type CreateStrategyRequest = Loose<Lists<api.CreateStrategyRequest>>;
+export type StrategiesCreateRequest = Loose<Lists<api.CreateStrategyRequest>>;
 /** The request of `strategies.delete`, optional properties accepting `undefined`. */
-export type DeleteStrategyRequest = Loose<Lists<api.DeleteStrategyRequest>>;
+export type StrategiesDeleteRequest = Loose<Lists<api.DeleteStrategyRequest>>;
 /** The request of `strategies.deleteAccessMany`, optional properties accepting `undefined`. */
-export type DeleteStrategyAccessesRequest = Loose<Lists<api.DeleteStrategyAccessesRequest>>;
+export type StrategiesDeleteAccessManyRequest = Loose<Lists<api.DeleteStrategyAccessesRequest>>;
 /** The request of `strategies.deleteMany`, optional properties accepting `undefined`. */
-export type DeleteStrategiesRequest = Loose<Lists<api.DeleteStrategiesRequest>>;
+export type StrategiesDeleteManyRequest = Loose<Lists<api.DeleteStrategiesRequest>>;
 /** The request of `strategies.disable`, optional properties accepting `undefined`. */
-export type DisableStrategyRequest = Loose<Lists<api.DisableStrategyRequest>>;
+export type StrategiesDisableRequest = Loose<Lists<api.DisableStrategyRequest>>;
 /** The request of `strategies.disableMany`, optional properties accepting `undefined`. */
-export type DisableStrategiesRequest = Loose<Lists<api.DisableStrategiesRequest>>;
+export type StrategiesDisableManyRequest = Loose<Lists<api.DisableStrategiesRequest>>;
 /** The request of `strategies.enable`, optional properties accepting `undefined`. */
-export type EnableStrategyRequest = Loose<Lists<api.EnableStrategyRequest>>;
+export type StrategiesEnableRequest = Loose<Lists<api.EnableStrategyRequest>>;
 /** The request of `strategies.enableMany`, optional properties accepting `undefined`. */
-export type EnableStrategiesRequest = Loose<Lists<api.EnableStrategiesRequest>>;
+export type StrategiesEnableManyRequest = Loose<Lists<api.EnableStrategiesRequest>>;
 /** The request of `strategies.get`, optional properties accepting `undefined`. */
-export type GetStrategyRequest = Loose<Lists<api.GetStrategyRequest>>;
+export type StrategiesGetRequest = Loose<Lists<api.GetStrategyRequest>>;
 /** The request of `strategies.getWebhook`, optional properties accepting `undefined`. */
-export type GetStrategyWebhookRequest = Loose<Lists<api.GetStrategyWebhookRequest>>;
+export type StrategiesGetWebhookRequest = Loose<Lists<api.GetStrategyWebhookRequest>>;
 /** The request of `strategies.grantAccess`, optional properties accepting `undefined`. */
-export type GrantStrategyAccessRequest = Loose<Lists<api.GrantStrategyAccessRequest>>;
+export type StrategiesGrantAccessRequest = Loose<Lists<api.GrantStrategyAccessRequest>>;
 /** The request of `strategies.list`, optional properties accepting `undefined`. */
-export type ListStrategiesRequest = Loose<Lists<api.ListStrategiesRequest>>;
+export type StrategiesListRequest = Loose<Lists<api.ListStrategiesRequest>>;
 /** The request of `strategies.listAccess`, optional properties accepting `undefined`. */
-export type ListStrategyAccessRequest = Loose<Lists<api.ListStrategyAccessRequest>>;
+export type StrategiesListAccessRequest = Loose<Lists<api.ListStrategyAccessRequest>>;
 /** The request of `strategies.rotateWebhook`, optional properties accepting `undefined`. */
-export type RotateStrategyWebhookRequest = Loose<Lists<api.RotateStrategyWebhookRequest>>;
+export type StrategiesRotateWebhookRequest = Loose<Lists<api.RotateStrategyWebhookRequest>>;
 /** The request of `strategies.update`, optional properties accepting `undefined`. */
-export type UpdateStrategyRequest = Loose<Lists<api.UpdateStrategyRequest>>;
+export type StrategiesUpdateRequest = Loose<Lists<api.UpdateStrategyRequest>>;
 /** The request of `streaming.open`, optional properties accepting `undefined`. */
-export type CreateStreamingSessionRequest = Loose<Lists<api.CreateStreamingSessionRequest>>;
+export type StreamingOpenRequest = Loose<Lists<api.CreateStreamingSessionRequest>>;
 /** The request of `subscriptions.checkLiveReadiness`, optional properties accepting `undefined`. */
-export type CheckSubscriptionLiveReadinessRequest = Loose<Lists<api.CheckSubscriptionLiveReadinessRequest>>;
+export type SubscriptionsCheckLiveReadinessRequest = Loose<Lists<api.CheckSubscriptionLiveReadinessRequest>>;
 /** The request of `subscriptions.checkTickerRollover`, optional properties accepting `undefined`. */
-export type CheckSubscriptionTickerRolloverRequest = Loose<Lists<api.CheckSubscriptionTickerRolloverRequest>>;
+export type SubscriptionsCheckTickerRolloverRequest = Loose<Lists<api.CheckSubscriptionTickerRolloverRequest>>;
 /** The request of `subscriptions.create`, optional properties accepting `undefined`. */
-export type CreateSubscriptionRequest = Loose<Lists<api.CreateSubscriptionRequest>>;
+export type SubscriptionsCreateRequest = Loose<Lists<api.CreateSubscriptionRequest>>;
 /** The request of `subscriptions.delete`, optional properties accepting `undefined`. */
-export type DeleteSubscriptionRequest = Loose<Lists<api.DeleteSubscriptionRequest>>;
+export type SubscriptionsDeleteRequest = Loose<Lists<api.DeleteSubscriptionRequest>>;
 /** The request of `subscriptions.deleteMany`, optional properties accepting `undefined`. */
-export type DeleteSubscriptionsRequest = Loose<Lists<api.DeleteSubscriptionsRequest>>;
+export type SubscriptionsDeleteManyRequest = Loose<Lists<api.DeleteSubscriptionsRequest>>;
 /** The request of `subscriptions.disable`, optional properties accepting `undefined`. */
-export type DisableSubscriptionRequest = Loose<Lists<api.DisableSubscriptionRequest>>;
+export type SubscriptionsDisableRequest = Loose<Lists<api.DisableSubscriptionRequest>>;
 /** The request of `subscriptions.disableMany`, optional properties accepting `undefined`. */
-export type DisableSubscriptionsRequest = Loose<Lists<api.DisableSubscriptionsRequest>>;
+export type SubscriptionsDisableManyRequest = Loose<Lists<api.DisableSubscriptionsRequest>>;
 /** The request of `subscriptions.enable`, optional properties accepting `undefined`. */
-export type EnableSubscriptionRequest = Loose<Lists<api.EnableSubscriptionRequest>>;
+export type SubscriptionsEnableRequest = Loose<Lists<api.EnableSubscriptionRequest>>;
 /** The request of `subscriptions.enableMany`, optional properties accepting `undefined`. */
-export type EnableSubscriptionsRequest = Loose<Lists<api.EnableSubscriptionsRequest>>;
+export type SubscriptionsEnableManyRequest = Loose<Lists<api.EnableSubscriptionsRequest>>;
 /** The request of `subscriptions.get`, optional properties accepting `undefined`. */
-export type GetSubscriptionRequest = Loose<Lists<api.GetSubscriptionRequest>>;
+export type SubscriptionsGetRequest = Loose<Lists<api.GetSubscriptionRequest>>;
 /** The request of `subscriptions.list`, optional properties accepting `undefined`. */
-export type ListSubscriptionsRequest = Loose<Lists<api.ListSubscriptionsRequest>>;
+export type SubscriptionsListRequest = Loose<Lists<api.ListSubscriptionsRequest>>;
 /** The request of `subscriptions.update`, optional properties accepting `undefined`. */
-export type UpdateSubscriptionRequest = Loose<Lists<api.UpdateSubscriptionRequest>>;
+export type SubscriptionsUpdateRequest = Loose<Lists<api.UpdateSubscriptionRequest>>;
 /** The request of `tickers.get`, optional properties accepting `undefined`. */
-export type GetTickerRequest = Loose<Lists<api.GetTickerRequest>>;
+export type TickersGetRequest = Loose<Lists<api.GetTickerRequest>>;
 /** The request of `tickers.list`, optional properties accepting `undefined`. */
-export type ListTickersRequest = Loose<Lists<api.ListTickersRequest>>;
+export type TickersListRequest = Loose<Lists<api.ListTickersRequest>>;
 /** The request of `trades.approve`, optional properties accepting `undefined`. */
-export type ApproveTradeRequest = Loose<Lists<api.ApproveTradeRequest>>;
+export type TradesApproveRequest = Loose<Lists<api.ApproveTradeRequest>>;
 /** The request of `trades.get`, optional properties accepting `undefined`. */
-export type GetTradeRequest = Loose<Lists<api.GetTradeRequest>>;
+export type TradesGetRequest = Loose<Lists<api.GetTradeRequest>>;
 /** The request of `trades.list`, optional properties accepting `undefined`. */
-export type ListTradesRequest = Loose<Lists<api.ListTradesRequest>>;
+export type TradesListRequest = Loose<Lists<api.ListTradesRequest>>;
 /** The request of `trades.markRead`, optional properties accepting `undefined`. */
-export type MarkTradeReadRequest = Loose<Lists<api.MarkTradeReadRequest>>;
+export type TradesMarkReadRequest = Loose<Lists<api.MarkTradeReadRequest>>;
 /** The request of `trades.reject`, optional properties accepting `undefined`. */
-export type RejectTradeRequest = Loose<Lists<api.RejectTradeRequest>>;
+export type TradesRejectRequest = Loose<Lists<api.RejectTradeRequest>>;
 /** The request of `trades.retry`, optional properties accepting `undefined`. */
-export type RetryTradeRequest = Loose<Lists<api.RetryTradeRequest>>;
+export type TradesRetryRequest = Loose<Lists<api.RetryTradeRequest>>;
 /** The request of `trades.unqueue`, optional properties accepting `undefined`. */
-export type UnqueueTradeRequest = Loose<Lists<api.UnqueueTradeRequest>>;
+export type TradesUnqueueRequest = Loose<Lists<api.UnqueueTradeRequest>>;
 /** The request of `trades.update`, optional properties accepting `undefined`. */
-export type UpdateTradeRequest = Loose<Lists<api.UpdateTradeRequest>>;
+export type TradesUpdateRequest = Loose<Lists<api.UpdateTradeRequest>>;
 
 /** The operations of the group "Account". */
 export interface AccountResource {
@@ -179,7 +179,7 @@ export interface AccountResource {
      *
      * The account the credential was granted for. Needs the `read:account` scope.
      */
-    get(options?: RequestOptions): Promise<models.AccountDetails>;
+    get(options?: KeylessRequestOptions): Promise<models.AccountDetails>;
 }
 
 /** The operations of the group "Brokers". */
@@ -189,28 +189,28 @@ export interface BrokersResource {
      *
      * One broker or prop firm the account can connect. `{id}` is the `id` of the broker or its `slug` (`alpaca`), whatever the case. Needs the `read:account` scope.
      */
-    get(request: GetBrokerRequest, options?: RequestOptions): Promise<models.Broker>;
+    get(request: BrokersGetRequest, options?: KeylessRequestOptions): Promise<models.Broker>;
 
     /**
      * Get what a broker supports
      *
      * The order types, time in force values, order classes, bracket and trailing stop support, extended hours, options, index options and futures support, shorting, fractional quantity and quotes of a broker that can be connected to the account (`{id}` is its `id` or its `slug`), so an order can be built to fit it. Needs the `read:account` scope.
      */
-    getCapabilities(request: GetBrokerCapabilitiesRequest, options?: RequestOptions): Promise<models.BrokerCapabilities>;
+    getCapabilities(request: BrokersGetCapabilitiesRequest, options?: KeylessRequestOptions): Promise<models.BrokerCapabilities>;
 
     /**
      * List brokers
      *
      * The brokers and prop firms the account can connect, most popular first (by the number of connections to each, then by id), with the modes, platforms and asset classes of each. See `GET /v1/brokers/{id}/capabilities` for what a broker supports when it places orders. Needs the `read:account` scope.
      */
-    list(request?: ListBrokersRequest, options?: RequestOptions): Promise<models.BrokerList>;
+    list(request?: BrokersListRequest, options?: KeylessRequestOptions): Promise<models.BrokerList>;
 
     /**
      * List brokers, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListBrokersRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Broker, void, undefined>;
+    listAll(request?: Omit<BrokersListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Broker, void, undefined>;
 }
 
 /** The operations of the group "Connection accounts". */
@@ -220,161 +220,161 @@ export interface ConnectionAccountsResource {
      *
      * Deletes the connection account, and with it the connection record behind it. Send `mode` (paper or live) as a query parameter only for an id of a legacy connection that has both. An account with an entry lock cannot be deleted. This cannot be undone. Needs the `write:config` scope.
      */
-    delete(request: Omit<DeleteConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
+    delete(request: Omit<ConnectionAccountsDeleteRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
 
     /**
      * Preview: Delete a connection account.
      *
      * Changes nothing: answers what `delete` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDelete(request: Omit<DeleteConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountDeletePreview>;
+    previewDelete(request: Omit<ConnectionAccountsDeleteRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionAccountDeletePreview>;
 
     /**
      * Delete several connection accounts
      *
      * Deletes up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the `write:config` scope.
      */
-    deleteMany(request: Omit<DeleteConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
+    deleteMany(request: Omit<ConnectionAccountsDeleteManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
 
     /**
      * Preview: Delete several connection accounts.
      *
      * Changes nothing: answers what `deleteMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDeleteMany(request: Omit<DeleteConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountDeletePreview>;
+    previewDeleteMany(request: Omit<ConnectionAccountsDeleteManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionAccountDeletePreview>;
 
     /**
      * Disable a connection account
      *
      * Turns the account off for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs `write:config` and the trading write scope of its mode (`write:trading:paper` or `write:trading:live`), and a dry run needs the same. Needs the `write:config` scope.
      */
-    disable(request: Omit<DisableConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleResult>;
+    disable(request: Omit<ConnectionAccountsDisableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleResult>;
 
     /**
      * Preview: Disable a connection account.
      *
      * Changes nothing: answers what `disable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisable(request: Omit<DisableConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountTogglePreview>;
+    previewDisable(request: Omit<ConnectionAccountsDisableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionAccountTogglePreview>;
 
     /**
      * Disable several connection accounts
      *
      * Turns off up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the `write:config` scope.
      */
-    disableMany(request: Omit<DisableConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleManyResult>;
+    disableMany(request: Omit<ConnectionAccountsDisableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleManyResult>;
 
     /**
      * Preview: Disable several connection accounts.
      *
      * Changes nothing: answers what `disableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisableMany(request: Omit<DisableConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountTogglePreview>;
+    previewDisableMany(request: Omit<ConnectionAccountsDisableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionAccountTogglePreview>;
 
     /**
      * Enable a connection account
      *
      * Turns the account on for its mode. Send `mode` (paper or live) only for an id of a legacy connection that has both; otherwise it is the one the connection trades in. Needs the write scope of that mode, and the account's plan must allow another enabled broker account. Needs the `write:config` scope.
      */
-    enable(request: Omit<EnableConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleResult>;
+    enable(request: Omit<ConnectionAccountsEnableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleResult>;
 
     /**
      * Preview: Enable a connection account.
      *
      * Changes nothing: answers what `enable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnable(request: Omit<EnableConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountTogglePreview>;
+    previewEnable(request: Omit<ConnectionAccountsEnableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionAccountTogglePreview>;
 
     /**
      * Enable several connection accounts
      *
      * Turns on up to 100 connection accounts, named by `accounts`, each `{ id, mode? }`: `mode` (paper or live) is needed only for an id of a legacy connection that holds both (422 `mode_required`, listing every account that lacks it), and a mode the connection cannot trade in is 422 `invalid_mode`. Needs the `write:config` scope.
      */
-    enableMany(request: Omit<EnableConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleManyResult>;
+    enableMany(request: Omit<ConnectionAccountsEnableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountToggleManyResult>;
 
     /**
      * Preview: Enable several connection accounts.
      *
      * Changes nothing: answers what `enableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnableMany(request: Omit<EnableConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionAccountTogglePreview>;
+    previewEnableMany(request: Omit<ConnectionAccountsEnableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionAccountTogglePreview>;
 
     /**
      * Get a connection account
      *
      * One broker account of the account, enabled or not. Send `mode` (paper or live) only for an id of a legacy connection that has both. Needs the `read:trading` scope.
      */
-    get(request: GetConnectionAccountRequest, options?: RequestOptions): Promise<models.ConnectionAccount>;
+    get(request: ConnectionAccountsGetRequest, options?: KeylessRequestOptions): Promise<models.ConnectionAccount>;
 
     /**
      * Get the broker account
      *
      * The broker's own live view of the account of a connection account: its type, cash, equity, buying power and the balance per currency, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    getBrokerAccount(request: GetConnectionAccountBrokerAccountRequest, options?: RequestOptions): Promise<models.BrokerAccount>;
+    getBrokerAccount(request: ConnectionAccountsGetBrokerAccountRequest, options?: KeylessRequestOptions): Promise<models.BrokerAccount>;
 
     /**
      * List connection accounts
      *
      * The broker accounts of the account you can select for trading, enabled or not. Needs the `read:trading` scope.
      */
-    list(request?: ListConnectionAccountsRequest, options?: RequestOptions): Promise<models.ConnectionAccountList>;
+    list(request?: ConnectionAccountsListRequest, options?: KeylessRequestOptions): Promise<models.ConnectionAccountList>;
 
     /**
      * List connection accounts, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListConnectionAccountsRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.ConnectionAccount, void, undefined>;
+    listAll(request?: Omit<ConnectionAccountsListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.ConnectionAccount, void, undefined>;
 
     /**
      * Lock the entries of a connection account
      *
      * Sets an entry lock on one connection account until the time the lock ends.
      */
-    lock(request: Omit<LockConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
+    lock(request: Omit<ConnectionAccountsLockRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
 
     /**
      * Preview: Lock the entries of a connection account.
      *
      * Changes nothing: answers what `lock` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewLock(request: Omit<LockConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockPreview>;
+    previewLock(request: Omit<ConnectionAccountsLockRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.LockPreview>;
 
     /**
      * Lock the entries of several connection accounts
      *
      * Sets an entry lock on up to 100 connection accounts until the time the lock ends. An id of a connection record locks the whole connection, the id of one account of a connection that holds several locks only that account.
      */
-    lockMany(request: Omit<LockConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
+    lockMany(request: Omit<ConnectionAccountsLockManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
 
     /**
      * Preview: Lock the entries of several connection accounts.
      *
      * Changes nothing: answers what `lockMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewLockMany(request: Omit<LockConnectionAccountsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockPreview>;
+    previewLockMany(request: Omit<ConnectionAccountsLockManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.LockPreview>;
 
     /**
      * Reset a TradersPost paper account
      *
      * Resets the balance of a TradersPost paper account to `reset_amount`, and with `reset_positions` and `reset_orders` also deletes its open positions and its order history. Needs the `write:config` scope.
      */
-    reset(request: Omit<ResetConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionReset>;
+    reset(request: Omit<ConnectionAccountsResetRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionReset>;
 
     /**
      * Preview: Reset a TradersPost paper account.
      *
      * Changes nothing: answers what `reset` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewReset(request: Omit<ResetConnectionAccountRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionResetPreview>;
+    previewReset(request: Omit<ConnectionAccountsResetRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionResetPreview>;
 
     /**
      * Verify a connection account
      *
      * Checks the account: the saved health of its connection, and, unless `probe=false`, what opening a session at the broker and reading the account finds (which counts against the broker read rate limit). Needs the `read:trading` scope.
      */
-    verify(request: VerifyConnectionAccountRequest, options?: RequestOptions): Promise<models.ConnectionVerification>;
+    verify(request: ConnectionAccountsVerifyRequest, options?: KeylessRequestOptions): Promise<models.ConnectionVerification>;
 }
 
 /** The operations of the group "Connections". */
@@ -384,147 +384,147 @@ export interface ConnectionsResource {
      *
      * Connects a broker. The TradersPost paper broker is created at once (201, `status` `created`, the new connection), as long as the plan allows another paper broker (402 `plan_upgrade_required`). Needs the `write:config` scope.
      */
-    create(request: Omit<CreateConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionCreation>;
+    create(request: Omit<ConnectionsCreateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionCreation>;
 
     /**
      * Preview: Create a connection.
      *
      * Changes nothing: answers what `create` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCreate(request: Omit<CreateConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionCreation>;
+    previewCreate(request: Omit<ConnectionsCreateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionCreation>;
 
     /**
      * Delete a broker connection
      *
      * Deletes the connection and the broker accounts nested in it. A connection with an entry lock cannot be deleted. This cannot be undone. It needs `write:config` and the trading write scope of each side the connection trades in (`write:trading:paper`, `write:trading:live`), and a dry run needs the same. Needs the `write:config` scope.
      */
-    delete(request: Omit<DeleteConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
+    delete(request: Omit<ConnectionsDeleteRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
 
     /**
      * Preview: Delete a broker connection.
      *
      * Changes nothing: answers what `delete` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDelete(request: Omit<DeleteConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionDeletePreview>;
+    previewDelete(request: Omit<ConnectionsDeleteRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionDeletePreview>;
 
     /**
      * Delete several broker connections
      *
      * Deletes up to 100 connections and the broker accounts nested in them. If any has an entry lock, none is deleted. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    deleteMany(request: Omit<DeleteConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
+    deleteMany(request: Omit<ConnectionsDeleteManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
 
     /**
      * Preview: Delete several broker connections.
      *
      * Changes nothing: answers what `deleteMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDeleteMany(request: Omit<DeleteConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionsDeletePreview>;
+    previewDeleteMany(request: Omit<ConnectionsDeleteManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionsDeletePreview>;
 
     /**
      * Disable a broker connection
      *
      * Turns the connection off. Needs `write:config` and the trading write scope of each side the connection trades in (`write:trading:paper`, `write:trading:live`), and a dry run needs the same. Needs the `write:config` scope.
      */
-    disable(request: Omit<DisableConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
+    disable(request: Omit<ConnectionsDisableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
 
     /**
      * Preview: Disable a broker connection.
      *
      * Changes nothing: answers what `disable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisable(request: Omit<DisableConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionTogglePreview>;
+    previewDisable(request: Omit<ConnectionsDisableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionTogglePreview>;
 
     /**
      * Disable several broker connections
      *
      * Turns off up to 100 connections. Ids that are already off are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    disableMany(request: Omit<DisableConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
+    disableMany(request: Omit<ConnectionsDisableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
 
     /**
      * Preview: Disable several broker connections.
      *
      * Changes nothing: answers what `disableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisableMany(request: Omit<DisableConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionTogglePreview>;
+    previewDisableMany(request: Omit<ConnectionsDisableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionTogglePreview>;
 
     /**
      * Enable a broker connection
      *
      * Turns the connection on. Needs the write scope of each trading mode it switches on, and the account's plan must allow another enabled broker. Needs the `write:config` scope.
      */
-    enable(request: Omit<EnableConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
+    enable(request: Omit<ConnectionsEnableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
 
     /**
      * Preview: Enable a broker connection.
      *
      * Changes nothing: answers what `enable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnable(request: Omit<EnableConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionTogglePreview>;
+    previewEnable(request: Omit<ConnectionsEnableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionTogglePreview>;
 
     /**
      * Enable several broker connections
      *
      * Turns on up to 100 connections. Needs the write scope of each trading mode they switch on. Ids that are already on are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    enableMany(request: Omit<EnableConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
+    enableMany(request: Omit<ConnectionsEnableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
 
     /**
      * Preview: Enable several broker connections.
      *
      * Changes nothing: answers what `enableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnableMany(request: Omit<EnableConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ConnectionTogglePreview>;
+    previewEnableMany(request: Omit<ConnectionsEnableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.ConnectionTogglePreview>;
 
     /**
      * Get a connection
      *
      * One broker connection of the account, with the broker accounts under it. A broker account is not a connection of its own: see `GET /v1/connection-accounts/{id}`. Needs the `read:trading` scope.
      */
-    get(request: GetConnectionRequest, options?: RequestOptions): Promise<models.Connection>;
+    get(request: ConnectionsGetRequest, options?: KeylessRequestOptions): Promise<models.Connection>;
 
     /**
      * List connections
      *
      * The broker connections of the account and their health as last saved, each with the broker accounts under it. No credential or token of a connection is ever part of it. Narrow them with `name`, `broker` (a slug from `GET /v1/brokers`) and `enabled`. Needs the `read:trading` scope.
      */
-    list(request?: ListConnectionsRequest, options?: RequestOptions): Promise<models.ConnectionList>;
+    list(request?: ConnectionsListRequest, options?: KeylessRequestOptions): Promise<models.ConnectionList>;
 
     /**
      * List connections, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListConnectionsRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Connection, void, undefined>;
+    listAll(request?: Omit<ConnectionsListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Connection, void, undefined>;
 
     /**
      * Lock the entries of a connection
      *
      * Sets an entry lock on one connection, which locks every broker account it holds until the time the lock ends: no new entry order is placed through it, and exits still go out.
      */
-    lock(request: Omit<LockConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
+    lock(request: Omit<ConnectionsLockRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
 
     /**
      * Preview: Lock the entries of a connection.
      *
      * Changes nothing: answers what `lock` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewLock(request: Omit<LockConnectionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockPreview>;
+    previewLock(request: Omit<ConnectionsLockRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.LockPreview>;
 
     /**
      * Lock the entries of several connections
      *
      * Sets an entry lock on up to 100 connections, each of which locks every broker account it holds until the time the lock ends.
      */
-    lockMany(request: Omit<LockConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
+    lockMany(request: Omit<ConnectionsLockManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockResult>;
 
     /**
      * Preview: Lock the entries of several connections.
      *
      * Changes nothing: answers what `lockMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewLockMany(request: Omit<LockConnectionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.LockPreview>;
+    previewLockMany(request: Omit<ConnectionsLockManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.LockPreview>;
 }
 
 /** The operations of the group "Options". */
@@ -534,14 +534,14 @@ export interface OptionsResource {
      *
      * The expiration dates the broker of the connection account lists for a stock, an ETF or an index, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account), by ascending date. Needs the `read:trading` scope.
      */
-    listExpirations(request: ListConnectionAccountOptionExpirationsRequest, options?: RequestOptions): Promise<models.OptionExpirations>;
+    listExpirations(request: OptionsListExpirationsRequest, options?: KeylessRequestOptions): Promise<models.OptionExpirations>;
 
     /**
      * List the option strikes of an expiration
      *
      * The strikes the broker of the connection account lists for one expiration, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    listStrikes(request: ListConnectionAccountOptionStrikesRequest, options?: RequestOptions): Promise<models.OptionStrikes>;
+    listStrikes(request: OptionsListStrikesRequest, options?: KeylessRequestOptions): Promise<models.OptionStrikes>;
 }
 
 /** The operations of the group "Orders". */
@@ -551,77 +551,77 @@ export interface OrdersResource {
      *
      * Asks the broker to cancel one open order of the account, by the id the broker gave it. It needs the write scope of the side the account trades in. The Idempotency-Key is optional: send one when you may retry.
      */
-    cancel(request: Omit<CancelConnectionAccountOrderRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderCancel>;
+    cancel(request: Omit<OrdersCancelRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderCancel>;
 
     /**
      * Preview: Cancel an order of a connection account.
      *
      * Changes nothing: answers what `cancel` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCancel(request: Omit<CancelConnectionAccountOrderRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderCancelPreview>;
+    previewCancel(request: Omit<OrdersCancelRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.OrderCancelPreview>;
 
     /**
      * Cancel the open orders of a connection account
      *
      * Asks the broker to cancel every open order of the account (a broker with one cancel-everything call gets that one call when no filter is sent, whatever the number of orders; any other broker is sent one request per order, all started together before any answer is read, and more than 5 matching orders is a 422 `too_many_orders` with nothing sent: send `symbols` to cancel fewer at a time, and a dry run is refused the same way), or only the open orders in the `symbols` and `asset_classes` you name (both given: an order must match both, so `symbols=AAPL&asset_classes=crypto` matches nothing, as AAPL is a stock).
      */
-    cancelAll(request: Omit<CancelAllConnectionAccountOrdersRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrdersCancel>;
+    cancelAll(request: Omit<OrdersCancelAllRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrdersCancel>;
 
     /**
      * Preview: Cancel the open orders of a connection account.
      *
      * Changes nothing: answers what `cancelAll` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCancelAll(request: Omit<CancelAllConnectionAccountOrdersRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrdersCancelPreview>;
+    previewCancelAll(request: Omit<OrdersCancelAllRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.OrdersCancelPreview>;
 
     /**
      * Create an order
      *
      * Sends one new order to the broker of the connection account, paper or live, and only to it: the order is never copied onto another account.
      */
-    create(request: Omit<CreateConnectionAccountOrderRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderCreated>;
+    create(request: Omit<OrdersCreateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderCreated>;
 
     /**
      * Preview: Create an order.
      *
      * Changes nothing: answers what `create` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCreate(request: Omit<CreateConnectionAccountOrderRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderPlan>;
+    previewCreate(request: Omit<OrdersCreateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.OrderPlan>;
 
     /**
      * Get an order of a connection account
      *
      * One order of the account, open or not, by the id the broker gave it, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). An order the broker does not know is a 404 `order_not_found`. Needs the `read:trading` scope.
      */
-    get(request: GetConnectionAccountOrderRequest, options?: RequestOptions): Promise<models.Order>;
+    get(request: OrdersGetRequest, options?: KeylessRequestOptions): Promise<models.Order>;
 
     /**
      * List the orders of a connection account
      *
      * The orders the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    list(request: ListConnectionAccountOrdersRequest, options?: RequestOptions): Promise<models.OrderList>;
+    list(request: OrdersListRequest, options?: KeylessRequestOptions): Promise<models.OrderList>;
 
     /**
      * List the orders of a connection account, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request: Omit<ListConnectionAccountOrdersRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Order, void, undefined>;
+    listAll(request: Omit<OrdersListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Order, void, undefined>;
 
     /**
      * Modify an open order
      *
      * Changes one open order of the connection account at its broker, by the id the broker gave it. Send only the fields to change (`quantity`, `limit_price`, `stop_price`, `trail_amount`, `trail_percent` and `time_in_force`); an omitted field stays as it is.
      */
-    modify(request: Omit<ModifyConnectionAccountOrderRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderModified>;
+    modify(request: Omit<OrdersModifyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderModified>;
 
     /**
      * Preview: Modify an open order.
      *
      * Changes nothing: answers what `modify` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewModify(request: Omit<ModifyConnectionAccountOrderRequest, 'dryRun'>, options?: RequestOptions): Promise<models.OrderModifyPreview>;
+    previewModify(request: Omit<OrdersModifyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.OrderModifyPreview>;
 }
 
 /** The operations of the group "Positions". */
@@ -631,49 +631,49 @@ export interface PositionsResource {
      *
      * Closes the open position of the account in one symbol by sending the exit order to the broker, and answers with the position and the order as the `result`. An exit order the broker accepted is always a 200, never an error.
      */
-    close(request: Omit<CloseConnectionAccountPositionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.PositionClose>;
+    close(request: Omit<PositionsCloseRequest, 'dryRun'>, options?: RequestOptions): Promise<models.PositionClose>;
 
     /**
      * Preview: Close a position of a connection account.
      *
      * Changes nothing: answers what `close` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewClose(request: Omit<CloseConnectionAccountPositionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.PositionClosePreview>;
+    previewClose(request: Omit<PositionsCloseRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.PositionClosePreview>;
 
     /**
      * Close every position of a connection account
      *
      * Closes every open position of the account, or only the positions in the `symbols` and `asset_classes` you name (both given: a position must match both; a list that is sent but empty is a 422, never read as every position; a filter that matches no open position closes nothing and answers `applied`), by sending a market exit order to the broker for each, as the close-all of the positions page does.
      */
-    closeAll(request: Omit<CloseAllConnectionAccountPositionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.PositionsClose>;
+    closeAll(request: Omit<PositionsCloseAllRequest, 'dryRun'>, options?: RequestOptions): Promise<models.PositionsClose>;
 
     /**
      * Preview: Close every position of a connection account.
      *
      * Changes nothing: answers what `closeAll` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCloseAll(request: Omit<CloseAllConnectionAccountPositionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.PositionsClosePreview>;
+    previewCloseAll(request: Omit<PositionsCloseAllRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.PositionsClosePreview>;
 
     /**
      * Get the position of a connection account in a symbol
      *
      * The open position of the account in one symbol, read from the broker now (so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    get(request: GetConnectionAccountPositionRequest, options?: RequestOptions): Promise<models.Position>;
+    get(request: PositionsGetRequest, options?: KeylessRequestOptions): Promise<models.Position>;
 
     /**
      * List the positions of a connection account
      *
      * The open positions the broker reports for the account, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    list(request: ListConnectionAccountPositionsRequest, options?: RequestOptions): Promise<models.PositionList>;
+    list(request: PositionsListRequest, options?: KeylessRequestOptions): Promise<models.PositionList>;
 
     /**
      * List the positions of a connection account, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request: Omit<ListConnectionAccountPositionsRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Position, void, undefined>;
+    listAll(request: Omit<PositionsListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Position, void, undefined>;
 }
 
 /** The operations of the group "Quotes". */
@@ -683,14 +683,14 @@ export interface QuotesResource {
      *
      * The broker's own current quote of one symbol, read from the broker now (never cached, so it counts against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    get(request: GetConnectionAccountQuoteRequest, options?: RequestOptions): Promise<models.Quote>;
+    get(request: QuotesGetRequest, options?: KeylessRequestOptions): Promise<models.Quote>;
 
     /**
      * Get quotes
      *
      * The broker's own current quotes of up to 25 symbols in one read, read from the broker now (never cached, so it counts once against the broker read limit of 60 requests a minute for each connection account, shared by every token and app of the account). Needs the `read:trading` scope.
      */
-    list(request: ListConnectionAccountQuotesRequest, options?: RequestOptions): Promise<models.QuoteList>;
+    list(request: QuotesListRequest, options?: KeylessRequestOptions): Promise<models.QuoteList>;
 }
 
 /** The operations of the group "Signals". */
@@ -700,42 +700,42 @@ export interface SignalsResource {
      *
      * Builds the text to paste into an alert from a signal `payload` (answered as the payload TradersPost reads): with `source` `tradingview` (the default) the dynamic fields are TradingView placeholders, with `generic` it is the literal JSON. It sends nothing and takes no Idempotency-Key. Needs the `read:trading` scope.
      */
-    build(request: BuildSignalRequest, options?: RequestOptions): Promise<models.SignalBuild>;
+    build(request: SignalsBuildRequest, options?: RequestOptions): Promise<models.SignalBuild>;
 
     /**
      * Get a signal
      *
      * One signal a webhook of the account received, with how it was answered. Read the trades it made with `GET /v1/trades` and match `signal_id`. Needs the `read:trading` scope.
      */
-    get(request: GetSignalRequest, options?: RequestOptions): Promise<models.Signal>;
+    get(request: SignalsGetRequest, options?: KeylessRequestOptions): Promise<models.Signal>;
 
     /**
      * List signals
      *
      * The signals the webhooks of the account received, newest first, with how each was answered. A signal that was sent to the webhook of a strategy and one that was sent with `POST /v1/signals` are the same thing. Needs the `read:trading` scope.
      */
-    list(request?: ListSignalsRequest, options?: RequestOptions): Promise<models.SignalList>;
+    list(request?: SignalsListRequest, options?: KeylessRequestOptions): Promise<models.SignalList>;
 
     /**
      * List signals, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListSignalsRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Signal, void, undefined>;
+    listAll(request?: Omit<SignalsListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Signal, void, undefined>;
 
     /**
      * Submit a signal
      *
      * Sends a signal to a strategy of the account, the same as an alert to its webhook.
      */
-    submit(request: Omit<SubmitSignalRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SignalSubmission>;
+    submit(request: Omit<SignalsSubmitRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SignalSubmission>;
 
     /**
      * Preview: Submit a signal.
      *
      * Changes nothing: answers what `submit` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewSubmit(request: Omit<SubmitSignalRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SignalDryRun>;
+    previewSubmit(request: Omit<SignalsSubmitRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SignalDryRun>;
 }
 
 /** The operations of the group "Strategies". */
@@ -745,196 +745,196 @@ export interface StrategiesResource {
      *
      * Creates a strategy with its webhook. With `previewCreate` it saves nothing and answers the strategy as it would be created (the same object the write answers, but its id, webhook and app_url are placeholders that do not exist: the real create makes new ones). Needs the `write:config` scope.
      */
-    create(request: Omit<CreateStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Strategy>;
+    create(request: Omit<StrategiesCreateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Strategy>;
 
     /**
      * Preview: Create a strategy.
      *
      * Changes nothing: answers what `create` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCreate(request: Omit<CreateStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyCreatePreview>;
+    previewCreate(request: Omit<StrategiesCreateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyCreatePreview>;
 
     /**
      * Delete a strategy
      *
      * Deletes the strategy and the subscriptions that go with it. This cannot be undone. Needs the `write:config` scope.
      */
-    delete(request: Omit<DeleteStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
+    delete(request: Omit<StrategiesDeleteRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
 
     /**
      * Preview: Delete a strategy.
      *
      * Changes nothing: answers what `delete` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDelete(request: Omit<DeleteStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyDeletePreview>;
+    previewDelete(request: Omit<StrategiesDeleteRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyDeletePreview>;
 
     /**
      * Remove access to a strategy
      *
      * Removes up to 100 grants of access to the strategy, named by the ids `GET /v1/strategies/{id}/access` returns. The subscriptions those accounts have turned on to the strategy are turned off and each account is told; a dry run counts them. Removing access is always allowed. Needs the `write:config` scope.
      */
-    deleteAccessMany(request: Omit<DeleteStrategyAccessesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyAccessRevoked>;
+    deleteAccessMany(request: Omit<StrategiesDeleteAccessManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyAccessRevoked>;
 
     /**
      * Preview: Remove access to a strategy.
      *
      * Changes nothing: answers what `deleteAccessMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDeleteAccessMany(request: Omit<DeleteStrategyAccessesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyAccessRevokePreview>;
+    previewDeleteAccessMany(request: Omit<StrategiesDeleteAccessManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyAccessRevokePreview>;
 
     /**
      * Delete several strategies
      *
      * Deletes up to 100 strategies and the subscriptions that go with them. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    deleteMany(request: Omit<DeleteStrategiesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
+    deleteMany(request: Omit<StrategiesDeleteManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
 
     /**
      * Preview: Delete several strategies.
      *
      * Changes nothing: answers what `deleteMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDeleteMany(request: Omit<DeleteStrategiesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategiesDeletePreview>;
+    previewDeleteMany(request: Omit<StrategiesDeleteManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategiesDeletePreview>;
 
     /**
      * Disable a strategy
      *
      * Turns the strategy off. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), and a dry run needs the same. Needs the `write:config` scope.
      */
-    disable(request: Omit<DisableStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
+    disable(request: Omit<StrategiesDisableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
 
     /**
      * Preview: Disable a strategy.
      *
      * Changes nothing: answers what `disable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisable(request: Omit<DisableStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyTogglePreview>;
+    previewDisable(request: Omit<StrategiesDisableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyTogglePreview>;
 
     /**
      * Disable several strategies
      *
      * Turns up to 100 strategies off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    disableMany(request: Omit<DisableStrategiesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
+    disableMany(request: Omit<StrategiesDisableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
 
     /**
      * Preview: Disable several strategies.
      *
      * Changes nothing: answers what `disableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisableMany(request: Omit<DisableStrategiesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyTogglePreview>;
+    previewDisableMany(request: Omit<StrategiesDisableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyTogglePreview>;
 
     /**
      * Enable a strategy
      *
      * Turns the strategy on. Needs `write:config` and the trading write scope of each side its subscriptions trade in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), and a dry run needs the same. Needs the `write:config` scope.
      */
-    enable(request: Omit<EnableStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
+    enable(request: Omit<StrategiesEnableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
 
     /**
      * Preview: Enable a strategy.
      *
      * Changes nothing: answers what `enable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnable(request: Omit<EnableStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyTogglePreview>;
+    previewEnable(request: Omit<StrategiesEnableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyTogglePreview>;
 
     /**
      * Enable several strategies
      *
      * Turns up to 100 strategies on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    enableMany(request: Omit<EnableStrategiesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
+    enableMany(request: Omit<StrategiesEnableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
 
     /**
      * Preview: Enable several strategies.
      *
      * Changes nothing: answers what `enableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnableMany(request: Omit<EnableStrategiesRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyTogglePreview>;
+    previewEnableMany(request: Omit<StrategiesEnableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyTogglePreview>;
 
     /**
      * Get a strategy
      *
      * One strategy of the account, with its webhook and trade configuration. A strategy of another account that you may subscribe to (see `owned=false` on the list) is returned too, with `owned` false and its owner's setup null; any other strategy is a 404. Needs the `read:trading` scope.
      */
-    get(request: GetStrategyRequest, options?: RequestOptions): Promise<models.Strategy>;
+    get(request: StrategiesGetRequest, options?: KeylessRequestOptions): Promise<models.Strategy>;
 
     /**
      * Get a strategy webhook address
      *
      * The address signals are sent to for the strategy: anyone who has it can send the strategy a signal without a credential, so it is a secret, and reading it needs what sending a signal needs. Needs the `write:config` scope.
      */
-    getWebhook(request: GetStrategyWebhookRequest, options?: RequestOptions): Promise<models.WebhookUrl>;
+    getWebhook(request: StrategiesGetWebhookRequest, options?: KeylessRequestOptions): Promise<models.WebhookUrl>;
 
     /**
      * Give accounts access to a strategy
      *
      * Gives the accounts with these email addresses access to the strategy, as the app does: at most 25 addresses, each that has an account is given access and emailed, and the answer never says which do or already had access (a very long list of lookups is refused for a while with a 429). Needs the `write:config` scope.
      */
-    grantAccess(request: Omit<GrantStrategyAccessRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyAccessGranted>;
+    grantAccess(request: Omit<StrategiesGrantAccessRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyAccessGranted>;
 
     /**
      * Preview: Give accounts access to a strategy.
      *
      * Changes nothing: answers what `grantAccess` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewGrantAccess(request: Omit<GrantStrategyAccessRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyAccessGrantPreview>;
+    previewGrantAccess(request: Omit<StrategiesGrantAccessRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyAccessGrantPreview>;
 
     /**
      * List strategies
      *
      * The strategies of the account, each with its webhook (the address signals are sent to is a secret and has its own endpoint, `GET /v1/strategies/{id}/webhook`) and the trade configuration its subscriptions start from. Needs the `read:trading` scope.
      */
-    list(request?: ListStrategiesRequest, options?: RequestOptions): Promise<models.StrategyList>;
+    list(request?: StrategiesListRequest, options?: KeylessRequestOptions): Promise<models.StrategyList>;
 
     /**
      * List strategies, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListStrategiesRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Strategy, void, undefined>;
+    listAll(request?: Omit<StrategiesListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Strategy, void, undefined>;
 
     /**
      * List the accounts that have access to a strategy
      *
      * The accounts given access to the strategy, newest first, each with the id of its grant to pass to `POST /v1/strategies/{id}/access/delete`. An account with access runs the strategy independently in its own accounts. Needs the `read:trading` scope.
      */
-    listAccess(request: ListStrategyAccessRequest, options?: RequestOptions): Promise<models.StrategyAccessList>;
+    listAccess(request: StrategiesListAccessRequest, options?: KeylessRequestOptions): Promise<models.StrategyAccessList>;
 
     /**
      * List the accounts that have access to a strategy, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAccessAll(request: Omit<ListStrategyAccessRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.StrategyAccess, void, undefined>;
+    listAccessAll(request: Omit<StrategiesListAccessRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.StrategyAccess, void, undefined>;
 
     /**
      * Rotate a strategy webhook address
      *
      * Gives the strategy a new webhook address and stops the old one working. The new address is in the answer, and it is also what `GET /v1/strategies/{id}/webhook` returns from now on. Needs the `write:config` scope.
      */
-    rotateWebhook(request: Omit<RotateStrategyWebhookRequest, 'dryRun'>, options?: RequestOptions): Promise<models.WebhookUrl>;
+    rotateWebhook(request: Omit<StrategiesRotateWebhookRequest, 'dryRun'>, options?: RequestOptions): Promise<models.WebhookUrl>;
 
     /**
      * Preview: Rotate a strategy webhook address.
      *
      * Changes nothing: answers what `rotateWebhook` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewRotateWebhook(request: Omit<RotateStrategyWebhookRequest, 'dryRun'>, options?: RequestOptions): Promise<models.WebhookRotationPreview>;
+    previewRotateWebhook(request: Omit<StrategiesRotateWebhookRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.WebhookRotationPreview>;
 
     /**
      * Update a strategy
      *
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method's member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Needs the `write:config` scope.
      */
-    update(request: Omit<UpdateStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyUpdate>;
+    update(request: Omit<StrategiesUpdateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyUpdate>;
 
     /**
      * Preview: Update a strategy.
      *
      * Changes nothing: answers what `update` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewUpdate(request: Omit<UpdateStrategyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.StrategyUpdatePreview>;
+    previewUpdate(request: Omit<StrategiesUpdateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.StrategyUpdatePreview>;
 }
 
 /** The operations of the group "Streaming". */
@@ -944,7 +944,7 @@ export interface StreamingResource {
      *
      * Opens the real-time connections of an API client.
      */
-    open(request?: CreateStreamingSessionRequest, options?: RequestOptions): Promise<models.StreamingSession>;
+    open(request?: StreamingOpenRequest, options?: RequestOptions): Promise<models.StreamingSession>;
 }
 
 /** The operations of the group "Subscriptions". */
@@ -954,147 +954,147 @@ export interface SubscriptionsResource {
      *
      * The checklist before a subscription is promoted to live: its sizing, whether the live connection trades the asset class of the strategy, the market hours and the connection it would trade through. It changes nothing. Needs the `read:trading` scope.
      */
-    checkLiveReadiness(request: CheckSubscriptionLiveReadinessRequest, options?: RequestOptions): Promise<models.LiveReadiness>;
+    checkLiveReadiness(request: SubscriptionsCheckLiveReadinessRequest, options?: RequestOptions): Promise<models.LiveReadiness>;
 
     /**
      * Check the futures contracts of the subscriptions
      *
      * Compares the futures contracts the subscriptions trade to the platform's front and next month, with the latest rollovers of each, so a subscription that trades an expired contract can be found before a signal misses. A ticker that is not a futures contract is never stale. Needs the `read:trading` scope.
      */
-    checkTickerRollover(request?: CheckSubscriptionTickerRolloverRequest, options?: RequestOptions): Promise<models.TickerRolloverCheck>;
+    checkTickerRollover(request?: SubscriptionsCheckTickerRolloverRequest, options?: KeylessRequestOptions): Promise<models.TickerRolloverCheck>;
 
     /**
      * Create a subscription
      *
      * Connects a strategy to a broker account: one of your own, or one of another account that you may subscribe to (list those with `GET /v1/strategies?owned=false`: the owner made it subscribable, and it is public, unlisted (reached by its id) or shared with you). Needs the `write:config` scope.
      */
-    create(request: Omit<CreateSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Subscription>;
+    create(request: Omit<SubscriptionsCreateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Subscription>;
 
     /**
      * Preview: Create a subscription.
      *
      * Changes nothing: answers what `create` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewCreate(request: Omit<CreateSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionCreatePreview>;
+    previewCreate(request: Omit<SubscriptionsCreateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionCreatePreview>;
 
     /**
      * Delete a subscription
      *
      * Deletes the subscription. This cannot be undone. Needs `write:config` and the trading write scope of each side its subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), and a dry run needs the same. Needs the `write:config` scope.
      */
-    delete(request: Omit<DeleteSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
+    delete(request: Omit<SubscriptionsDeleteRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteResult>;
 
     /**
      * Preview: Delete a subscription.
      *
      * Changes nothing: answers what `delete` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDelete(request: Omit<DeleteSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionDeletePreview>;
+    previewDelete(request: Omit<SubscriptionsDeleteRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionDeletePreview>;
 
     /**
      * Delete several subscriptions
      *
      * Deletes up to 100 subscriptions. This cannot be undone. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    deleteMany(request: Omit<DeleteSubscriptionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
+    deleteMany(request: Omit<SubscriptionsDeleteManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.DeleteManyResult>;
 
     /**
      * Preview: Delete several subscriptions.
      *
      * Changes nothing: answers what `deleteMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDeleteMany(request: Omit<DeleteSubscriptionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionsDeletePreview>;
+    previewDeleteMany(request: Omit<SubscriptionsDeleteManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionsDeletePreview>;
 
     /**
      * Disable a subscription
      *
      * Turns the subscription off. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), and a dry run needs the same. Needs the `write:config` scope.
      */
-    disable(request: Omit<DisableSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
+    disable(request: Omit<SubscriptionsDisableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
 
     /**
      * Preview: Disable a subscription.
      *
      * Changes nothing: answers what `disable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisable(request: Omit<DisableSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionTogglePreview>;
+    previewDisable(request: Omit<SubscriptionsDisableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionTogglePreview>;
 
     /**
      * Disable several subscriptions
      *
      * Turns up to 100 subscriptions off. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    disableMany(request: Omit<DisableSubscriptionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
+    disableMany(request: Omit<SubscriptionsDisableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
 
     /**
      * Preview: Disable several subscriptions.
      *
      * Changes nothing: answers what `disableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewDisableMany(request: Omit<DisableSubscriptionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionTogglePreview>;
+    previewDisableMany(request: Omit<SubscriptionsDisableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionTogglePreview>;
 
     /**
      * Enable a subscription
      *
      * Turns the subscription on. Needs `write:config` and the trading write scope of the side the subscription trades in (`write:trading:live` for live ones, `write:trading:paper` for paper ones that submit their own orders), and a dry run needs the same. Needs the `write:config` scope.
      */
-    enable(request: Omit<EnableSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
+    enable(request: Omit<SubscriptionsEnableRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleResult>;
 
     /**
      * Preview: Enable a subscription.
      *
      * Changes nothing: answers what `enable` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnable(request: Omit<EnableSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionTogglePreview>;
+    previewEnable(request: Omit<SubscriptionsEnableRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionTogglePreview>;
 
     /**
      * Enable several subscriptions
      *
      * Turns up to 100 subscriptions on. Ids that are already in that state are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs the `write:config` scope.
      */
-    enableMany(request: Omit<EnableSubscriptionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
+    enableMany(request: Omit<SubscriptionsEnableManyRequest, 'dryRun'>, options?: RequestOptions): Promise<models.ToggleManyResult>;
 
     /**
      * Preview: Enable several subscriptions.
      *
      * Changes nothing: answers what `enableMany` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewEnableMany(request: Omit<EnableSubscriptionsRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionTogglePreview>;
+    previewEnableMany(request: Omit<SubscriptionsEnableManyRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionTogglePreview>;
 
     /**
      * Get a subscription
      *
      * One subscription of the account. It is not found when it, its strategy or its connection is deleted. Needs the `read:trading` scope.
      */
-    get(request: GetSubscriptionRequest, options?: RequestOptions): Promise<models.Subscription>;
+    get(request: SubscriptionsGetRequest, options?: KeylessRequestOptions): Promise<models.Subscription>;
 
     /**
      * List subscriptions
      *
      * The subscriptions of the account: a strategy connected to a broker account, with the settings its orders are placed by. Needs the `read:trading` scope.
      */
-    list(request?: ListSubscriptionsRequest, options?: RequestOptions): Promise<models.SubscriptionList>;
+    list(request?: SubscriptionsListRequest, options?: KeylessRequestOptions): Promise<models.SubscriptionList>;
 
     /**
      * List subscriptions, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListSubscriptionsRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Subscription, void, undefined>;
+    listAll(request?: Omit<SubscriptionsListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Subscription, void, undefined>;
 
     /**
      * Update a subscription
      *
      * Only the members sent change. To switch `quantity_calculation_method`, send the new method with its value and the previous method's member as `null` in the same call (`quantity: null` when leaving `fixed_quantity`). Needs the `write:config` scope.
      */
-    update(request: Omit<UpdateSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Subscription>;
+    update(request: Omit<SubscriptionsUpdateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Subscription>;
 
     /**
      * Preview: Update a subscription.
      *
      * Changes nothing: answers what `update` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewUpdate(request: Omit<UpdateSubscriptionRequest, 'dryRun'>, options?: RequestOptions): Promise<models.SubscriptionUpdatePreview>;
+    previewUpdate(request: Omit<SubscriptionsUpdateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.SubscriptionUpdatePreview>;
 }
 
 /** The operations of the group "Tickers". */
@@ -1104,21 +1104,21 @@ export interface TickersResource {
      *
      * One ticker, a futures root or a dated futures contract. A futures root carries `current_contract` and `next_contract`; a contract carries its `expiration_date`. Needs the `read:trading` scope.
      */
-    get(request: GetTickerRequest, options?: RequestOptions): Promise<models.Ticker>;
+    get(request: TickersGetRequest, options?: KeylessRequestOptions): Promise<models.Ticker>;
 
     /**
      * List tickers
      *
      * The symbols TradersPost knows, the ones a signal can name, by name. Needs the `read:trading` scope.
      */
-    list(request?: ListTickersRequest, options?: RequestOptions): Promise<models.TickerList>;
+    list(request?: TickersListRequest, options?: KeylessRequestOptions): Promise<models.TickerList>;
 
     /**
      * List tickers, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListTickersRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Ticker, void, undefined>;
+    listAll(request?: Omit<TickersListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Ticker, void, undefined>;
 }
 
 /** The operations of the group "Trades". */
@@ -1128,105 +1128,105 @@ export interface TradesResource {
      *
      * Approves one manual trade, which sends its orders to the broker. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. This cannot be undone.
      */
-    approve(request: Omit<ApproveTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
+    approve(request: Omit<TradesApproveRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
 
     /**
      * Preview: Approve a trade.
      *
      * Changes nothing: answers what `approve` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewApprove(request: Omit<ApproveTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.TradeActionPreview>;
+    previewApprove(request: Omit<TradesApproveRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.TradeActionPreview>;
 
     /**
      * Get a trade
      *
      * One trade of the account. Needs the `read:trading` scope.
      */
-    get(request: GetTradeRequest, options?: RequestOptions): Promise<models.Trade>;
+    get(request: TradesGetRequest, options?: KeylessRequestOptions): Promise<models.Trade>;
 
     /**
      * List trades
      *
      * The trades of the account, newest first: what each signal made a subscription do, its plan, its status and what the broker did with its orders. Needs the `read:trading` scope.
      */
-    list(request?: ListTradesRequest, options?: RequestOptions): Promise<models.TradeList>;
+    list(request?: TradesListRequest, options?: KeylessRequestOptions): Promise<models.TradeList>;
 
     /**
      * List trades, every item of every page.
      *
      * Follows `next_cursor` until `has_more` is false, requesting the next page only when the loop asks for it.
      */
-    listAll(request?: Omit<ListTradesRequest, 'cursor'>, options?: RequestOptions): AsyncGenerator<models.Trade, void, undefined>;
+    listAll(request?: Omit<TradesListRequest, 'cursor'>, options?: KeylessRequestOptions): AsyncGenerator<models.Trade, void, undefined>;
 
     /**
      * Mark a trade as read
      *
      * Marks one trade as read. This changes how the trade is shown and sends nothing to a broker, so it needs only the write:config scope. With `previewMarkRead` it checks the trade can be marked and changes nothing. Needs the `write:config` scope.
      */
-    markRead(request: Omit<MarkTradeReadRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
+    markRead(request: Omit<TradesMarkReadRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
 
     /**
      * Preview: Mark a trade as read.
      *
      * Changes nothing: answers what `markRead` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewMarkRead(request: Omit<MarkTradeReadRequest, 'dryRun'>, options?: RequestOptions): Promise<models.TradeActionPreview>;
+    previewMarkRead(request: Omit<TradesMarkReadRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.TradeActionPreview>;
 
     /**
      * Reject a trade
      *
      * Rejects one manual trade, so its orders are never sent. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one.
      */
-    reject(request: Omit<RejectTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
+    reject(request: Omit<TradesRejectRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
 
     /**
      * Preview: Reject a trade.
      *
      * Changes nothing: answers what `reject` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewReject(request: Omit<RejectTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.TradeActionPreview>;
+    previewReject(request: Omit<TradesRejectRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.TradeActionPreview>;
 
     /**
      * Retry a trade
      *
      * Retries one ignored, rejected or failed trade as a new manual trade and returns the new trade. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one.
      */
-    retry(request: Omit<RetryTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
+    retry(request: Omit<TradesRetryRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
 
     /**
      * Preview: Retry a trade.
      *
      * Changes nothing: answers what `retry` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewRetry(request: Omit<RetryTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.TradeActionPreview>;
+    previewRetry(request: Omit<TradesRetryRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.TradeActionPreview>;
 
     /**
      * Take a trade out of the queue
      *
      * Takes a queued trade out of the queue and back to new, to be approved by hand. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one. A trade the queue sent for execution after this call read it is not taken back: the call answers 409 `trade_action_not_allowed`.
      */
-    unqueue(request: Omit<UnqueueTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
+    unqueue(request: Omit<TradesUnqueueRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
 
     /**
      * Preview: Take a trade out of the queue.
      *
      * Changes nothing: answers what `unqueue` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewUnqueue(request: Omit<UnqueueTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.TradeActionPreview>;
+    previewUnqueue(request: Omit<TradesUnqueueRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.TradeActionPreview>;
 
     /**
      * Update a trade
      *
      * Changes how one new manual trade places its orders, before it is approved. Only the members sent change. Needs the write:trading:paper scope for a paper trade and write:trading:live for a live one, and the scope of the side it reaches when `connection_account_id` or `mode` moves it.
      */
-    update(request: Omit<UpdateTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
+    update(request: Omit<TradesUpdateRequest, 'dryRun'>, options?: RequestOptions): Promise<models.Trade>;
 
     /**
      * Preview: Update a trade.
      *
      * Changes nothing: answers what `update` would do, so a mistake costs nothing. The same request, without the dry run flag, writes.
      */
-    previewUpdate(request: Omit<UpdateTradeRequest, 'dryRun'>, options?: RequestOptions): Promise<models.TradeUpdatePreview>;
+    previewUpdate(request: Omit<TradesUpdateRequest, 'dryRun' | 'idempotencyKey'>, options?: KeylessRequestOptions): Promise<models.TradeUpdatePreview>;
 }
 
 /** The TradersPost API: one property a group of operations (`client.strategies.list()`). An interface, so a test can pass an object that implements part of it. */
@@ -1278,74 +1278,74 @@ export default function operations(configuration: Configuration): Omit<TradersPo
         },
         connectionAccounts: {
             delete: async (request, call) => written(await connectionAccounts.deleteConnectionAccountRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionAccountsDeleteWrittenFromJSON),
-            previewDelete: async (request, call) => previewed(await connectionAccounts.deleteConnectionAccountRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionAccountsDeletePreviewedFromJSON),
+            previewDelete: async (request, call) => previewed(await connectionAccounts.deleteConnectionAccountRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsDeletePreviewedFromJSON),
             deleteMany: async (request, call) => written(await connectionAccounts.deleteConnectionAccountsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionAccountsDeleteManyWrittenFromJSON),
-            previewDeleteMany: async (request, call) => previewed(await connectionAccounts.deleteConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionAccountsDeleteManyPreviewedFromJSON),
+            previewDeleteMany: async (request, call) => previewed(await connectionAccounts.deleteConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsDeleteManyPreviewedFromJSON),
             disable: async (request, call) => written(await connectionAccounts.disableConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.ConnectionAccountsDisableWrittenFromJSON),
-            previewDisable: async (request, call) => previewed(await connectionAccounts.disableConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.ConnectionAccountsDisablePreviewedFromJSON),
+            previewDisable: async (request, call) => previewed(await connectionAccounts.disableConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsDisablePreviewedFromJSON),
             disableMany: async (request, call) => written(await connectionAccounts.disableConnectionAccountsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionAccountsDisableManyWrittenFromJSON),
-            previewDisableMany: async (request, call) => previewed(await connectionAccounts.disableConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionAccountsDisableManyPreviewedFromJSON),
+            previewDisableMany: async (request, call) => previewed(await connectionAccounts.disableConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsDisableManyPreviewedFromJSON),
             enable: async (request, call) => written(await connectionAccounts.enableConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.ConnectionAccountsEnableWrittenFromJSON),
-            previewEnable: async (request, call) => previewed(await connectionAccounts.enableConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.ConnectionAccountsEnablePreviewedFromJSON),
+            previewEnable: async (request, call) => previewed(await connectionAccounts.enableConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsEnablePreviewedFromJSON),
             enableMany: async (request, call) => written(await connectionAccounts.enableConnectionAccountsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionAccountsEnableManyWrittenFromJSON),
-            previewEnableMany: async (request, call) => previewed(await connectionAccounts.enableConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionAccountsEnableManyPreviewedFromJSON),
+            previewEnableMany: async (request, call) => previewed(await connectionAccounts.enableConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsEnableManyPreviewedFromJSON),
             get: (request, call) => connectionAccounts.getConnectionAccount(request, callInit(call)),
             getBrokerAccount: (request, call) => connectionAccounts.getConnectionAccountBrokerAccount(request, callInit(call)),
             list: (request, call) => connectionAccounts.listConnectionAccounts(request ?? {}, callInit(call)),
             listAll: (request, call) => paginate(cursor => connectionAccounts.listConnectionAccounts(csv({ ...request, cursor }), callInit(call))),
             lock: async (request, call) => written(await connectionAccounts.lockConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.ConnectionAccountsLockWrittenFromJSON),
-            previewLock: async (request, call) => previewed(await connectionAccounts.lockConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.ConnectionAccountsLockPreviewedFromJSON),
+            previewLock: async (request, call) => previewed(await connectionAccounts.lockConnectionAccountRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsLockPreviewedFromJSON),
             lockMany: async (request, call) => written(await connectionAccounts.lockConnectionAccountsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionAccountsLockManyWrittenFromJSON),
-            previewLockMany: async (request, call) => previewed(await connectionAccounts.lockConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionAccountsLockManyPreviewedFromJSON),
+            previewLockMany: async (request, call) => previewed(await connectionAccounts.lockConnectionAccountsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsLockManyPreviewedFromJSON),
             reset: async (request, call) => written(await connectionAccounts.resetConnectionAccountRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionAccountsResetWrittenFromJSON),
-            previewReset: async (request, call) => previewed(await connectionAccounts.resetConnectionAccountRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionAccountsResetPreviewedFromJSON),
+            previewReset: async (request, call) => previewed(await connectionAccounts.resetConnectionAccountRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionAccountsResetPreviewedFromJSON),
             verify: (request, call) => connectionAccounts.verifyConnectionAccount(request, callInit(call)),
         },
         connections: {
             create: async (request, call) => written(await connections.createConnectionRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsCreateWrittenFromJSON),
-            previewCreate: async (request, call) => previewed(await connections.createConnectionRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsCreatePreviewedFromJSON),
+            previewCreate: async (request, call) => previewed(await connections.createConnectionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsCreatePreviewedFromJSON),
             delete: async (request, call) => written(await connections.deleteConnectionRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsDeleteWrittenFromJSON),
-            previewDelete: async (request, call) => previewed(await connections.deleteConnectionRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsDeletePreviewedFromJSON),
+            previewDelete: async (request, call) => previewed(await connections.deleteConnectionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsDeletePreviewedFromJSON),
             deleteMany: async (request, call) => written(await connections.deleteConnectionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsDeleteManyWrittenFromJSON),
-            previewDeleteMany: async (request, call) => previewed(await connections.deleteConnectionsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsDeleteManyPreviewedFromJSON),
+            previewDeleteMany: async (request, call) => previewed(await connections.deleteConnectionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsDeleteManyPreviewedFromJSON),
             disable: async (request, call) => written(await connections.disableConnectionRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsDisableWrittenFromJSON),
-            previewDisable: async (request, call) => previewed(await connections.disableConnectionRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsDisablePreviewedFromJSON),
+            previewDisable: async (request, call) => previewed(await connections.disableConnectionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsDisablePreviewedFromJSON),
             disableMany: async (request, call) => written(await connections.disableConnectionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsDisableManyWrittenFromJSON),
-            previewDisableMany: async (request, call) => previewed(await connections.disableConnectionsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsDisableManyPreviewedFromJSON),
+            previewDisableMany: async (request, call) => previewed(await connections.disableConnectionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsDisableManyPreviewedFromJSON),
             enable: async (request, call) => written(await connections.enableConnectionRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsEnableWrittenFromJSON),
-            previewEnable: async (request, call) => previewed(await connections.enableConnectionRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsEnablePreviewedFromJSON),
+            previewEnable: async (request, call) => previewed(await connections.enableConnectionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsEnablePreviewedFromJSON),
             enableMany: async (request, call) => written(await connections.enableConnectionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsEnableManyWrittenFromJSON),
-            previewEnableMany: async (request, call) => previewed(await connections.enableConnectionsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsEnableManyPreviewedFromJSON),
+            previewEnableMany: async (request, call) => previewed(await connections.enableConnectionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsEnableManyPreviewedFromJSON),
             get: (request, call) => connections.getConnection(request, callInit(call)),
             list: (request, call) => connections.listConnections(request ?? {}, callInit(call)),
             listAll: (request, call) => paginate(cursor => connections.listConnections(csv({ ...request, cursor }), callInit(call))),
             lock: async (request, call) => written(await connections.lockConnectionRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.ConnectionsLockWrittenFromJSON),
-            previewLock: async (request, call) => previewed(await connections.lockConnectionRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.ConnectionsLockPreviewedFromJSON),
+            previewLock: async (request, call) => previewed(await connections.lockConnectionRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.ConnectionsLockPreviewedFromJSON),
             lockMany: async (request, call) => written(await connections.lockConnectionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.ConnectionsLockManyWrittenFromJSON),
-            previewLockMany: async (request, call) => previewed(await connections.lockConnectionsRaw({ ...request, dryRun: true }, callInit(call)), models.ConnectionsLockManyPreviewedFromJSON),
+            previewLockMany: async (request, call) => previewed(await connections.lockConnectionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.ConnectionsLockManyPreviewedFromJSON),
         },
         options: {
             listExpirations: (request, call) => options.listConnectionAccountOptionExpirations(request, callInit(call)),
             listStrikes: (request, call) => options.listConnectionAccountOptionStrikes(request, callInit(call)),
         },
         orders: {
-            cancel: async (request, call) => written(await orders.cancelConnectionAccountOrderRaw({ ...request, dryRun: undefined }, callInit(call, true)), models.ConnectionAccountsOrdersCancelWrittenFromJSON),
-            previewCancel: async (request, call) => previewed(await orders.cancelConnectionAccountOrderRaw({ ...request, dryRun: true }, callInit(call, true)), models.ConnectionAccountsOrdersCancelPreviewedFromJSON),
-            cancelAll: async (request, call) => written(await orders.cancelAllConnectionAccountOrdersRaw(csv({ ...request, dryRun: undefined }), callInit(call, true)), models.ConnectionAccountsOrdersCancelAllWrittenFromJSON),
-            previewCancelAll: async (request, call) => previewed(await orders.cancelAllConnectionAccountOrdersRaw(csv({ ...request, dryRun: true }), callInit(call, true)), models.ConnectionAccountsOrdersCancelAllPreviewedFromJSON),
-            create: async (request, call) => written(await orders.createConnectionAccountOrderRaw({ ...request, dryRun: undefined }, callInit(call, true)), models.ConnectionAccountsOrdersCreateWrittenFromJSON),
-            previewCreate: async (request, call) => previewed(await orders.createConnectionAccountOrderRaw({ ...request, dryRun: true }, callInit(call, true)), models.ConnectionAccountsOrdersCreatePreviewedFromJSON),
+            cancel: async (request, call) => written(await orders.cancelConnectionAccountOrderRaw({ ...request, dryRun: undefined }, callInit(call, 'broker')), models.ConnectionAccountsOrdersCancelWrittenFromJSON),
+            previewCancel: async (request, call) => previewed(await orders.cancelConnectionAccountOrderRaw({ ...request, dryRun: true }, callInit(call, 'brokerPreview')), models.ConnectionAccountsOrdersCancelPreviewedFromJSON),
+            cancelAll: async (request, call) => written(await orders.cancelAllConnectionAccountOrdersRaw(csv({ ...request, dryRun: undefined }), callInit(call, 'broker')), models.ConnectionAccountsOrdersCancelAllWrittenFromJSON),
+            previewCancelAll: async (request, call) => previewed(await orders.cancelAllConnectionAccountOrdersRaw(csv({ ...request, dryRun: true }), callInit(call, 'brokerPreview')), models.ConnectionAccountsOrdersCancelAllPreviewedFromJSON),
+            create: async (request, call) => written(await orders.createConnectionAccountOrderRaw({ ...request, dryRun: undefined }, callInit(call, 'broker')), models.ConnectionAccountsOrdersCreateWrittenFromJSON),
+            previewCreate: async (request, call) => previewed(await orders.createConnectionAccountOrderRaw({ ...request, dryRun: true }, callInit(call, 'brokerPreview')), models.ConnectionAccountsOrdersCreatePreviewedFromJSON),
             get: (request, call) => orders.getConnectionAccountOrder(request, callInit(call)),
             list: (request, call) => orders.listConnectionAccountOrders(csv(request), callInit(call)),
             listAll: (request, call) => paginate(cursor => orders.listConnectionAccountOrders(csv({ ...request, cursor }), callInit(call))),
-            modify: async (request, call) => written(await orders.modifyConnectionAccountOrderRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call, true)), models.ConnectionAccountsOrdersModifyWrittenFromJSON),
-            previewModify: async (request, call) => previewed(await orders.modifyConnectionAccountOrderRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, true)), models.ConnectionAccountsOrdersModifyPreviewedFromJSON),
+            modify: async (request, call) => written(await orders.modifyConnectionAccountOrderRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call, 'broker')), models.ConnectionAccountsOrdersModifyWrittenFromJSON),
+            previewModify: async (request, call) => previewed(await orders.modifyConnectionAccountOrderRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'brokerPreview')), models.ConnectionAccountsOrdersModifyPreviewedFromJSON),
         },
         positions: {
-            close: async (request, call) => written(await positions.closeConnectionAccountPositionRaw({ ...request, dryRun: undefined }, callInit(call, true)), models.ConnectionAccountsPositionsCloseWrittenFromJSON),
-            previewClose: async (request, call) => previewed(await positions.closeConnectionAccountPositionRaw({ ...request, dryRun: true }, callInit(call, true)), models.ConnectionAccountsPositionsClosePreviewedFromJSON),
-            closeAll: async (request, call) => written(await positions.closeAllConnectionAccountPositionsRaw(csv({ ...request, dryRun: undefined }), callInit(call, true)), models.ConnectionAccountsPositionsCloseAllWrittenFromJSON),
-            previewCloseAll: async (request, call) => previewed(await positions.closeAllConnectionAccountPositionsRaw(csv({ ...request, dryRun: true }), callInit(call, true)), models.ConnectionAccountsPositionsCloseAllPreviewedFromJSON),
+            close: async (request, call) => written(await positions.closeConnectionAccountPositionRaw({ ...request, dryRun: undefined }, callInit(call, 'broker')), models.ConnectionAccountsPositionsCloseWrittenFromJSON),
+            previewClose: async (request, call) => previewed(await positions.closeConnectionAccountPositionRaw({ ...request, dryRun: true }, callInit(call, 'brokerPreview')), models.ConnectionAccountsPositionsClosePreviewedFromJSON),
+            closeAll: async (request, call) => written(await positions.closeAllConnectionAccountPositionsRaw(csv({ ...request, dryRun: undefined }), callInit(call, 'broker')), models.ConnectionAccountsPositionsCloseAllWrittenFromJSON),
+            previewCloseAll: async (request, call) => previewed(await positions.closeAllConnectionAccountPositionsRaw(csv({ ...request, dryRun: true }), callInit(call, 'brokerPreview')), models.ConnectionAccountsPositionsCloseAllPreviewedFromJSON),
             get: (request, call) => positions.getConnectionAccountPosition(request, callInit(call)),
             list: (request, call) => positions.listConnectionAccountPositions(csv(request), callInit(call)),
             listAll: (request, call) => paginate(cursor => positions.listConnectionAccountPositions(csv({ ...request, cursor }), callInit(call))),
@@ -1360,37 +1360,37 @@ export default function operations(configuration: Configuration): Omit<TradersPo
             list: (request, call) => signals.listSignals(request ?? {}, callInit(call)),
             listAll: (request, call) => paginate(cursor => signals.listSignals(csv({ ...request, cursor }), callInit(call))),
             submit: async (request, call) => written(await signals.submitSignalRaw({ ...request, dryRun: undefined }, callInit(call)), models.SignalsSubmitWrittenFromJSON),
-            previewSubmit: async (request, call) => previewed(await signals.submitSignalRaw({ ...request, dryRun: true }, callInit(call)), models.SignalsSubmitPreviewedFromJSON),
+            previewSubmit: async (request, call) => previewed(await signals.submitSignalRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SignalsSubmitPreviewedFromJSON),
         },
         strategies: {
             create: async (request, call) => written(await strategies.createStrategyRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesCreateWrittenFromJSON),
-            previewCreate: async (request, call) => previewed(await strategies.createStrategyRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesCreatePreviewedFromJSON),
+            previewCreate: async (request, call) => previewed(await strategies.createStrategyRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesCreatePreviewedFromJSON),
             delete: async (request, call) => written(await strategies.deleteStrategyRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesDeleteWrittenFromJSON),
-            previewDelete: async (request, call) => previewed(await strategies.deleteStrategyRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesDeletePreviewedFromJSON),
+            previewDelete: async (request, call) => previewed(await strategies.deleteStrategyRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesDeletePreviewedFromJSON),
             deleteAccessMany: async (request, call) => written(await strategies.deleteStrategyAccessesRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesAccessDeleteManyWrittenFromJSON),
-            previewDeleteAccessMany: async (request, call) => previewed(await strategies.deleteStrategyAccessesRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesAccessDeleteManyPreviewedFromJSON),
+            previewDeleteAccessMany: async (request, call) => previewed(await strategies.deleteStrategyAccessesRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesAccessDeleteManyPreviewedFromJSON),
             deleteMany: async (request, call) => written(await strategies.deleteStrategiesRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesDeleteManyWrittenFromJSON),
-            previewDeleteMany: async (request, call) => previewed(await strategies.deleteStrategiesRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesDeleteManyPreviewedFromJSON),
+            previewDeleteMany: async (request, call) => previewed(await strategies.deleteStrategiesRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesDeleteManyPreviewedFromJSON),
             disable: async (request, call) => written(await strategies.disableStrategyRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesDisableWrittenFromJSON),
-            previewDisable: async (request, call) => previewed(await strategies.disableStrategyRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesDisablePreviewedFromJSON),
+            previewDisable: async (request, call) => previewed(await strategies.disableStrategyRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesDisablePreviewedFromJSON),
             disableMany: async (request, call) => written(await strategies.disableStrategiesRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesDisableManyWrittenFromJSON),
-            previewDisableMany: async (request, call) => previewed(await strategies.disableStrategiesRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesDisableManyPreviewedFromJSON),
+            previewDisableMany: async (request, call) => previewed(await strategies.disableStrategiesRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesDisableManyPreviewedFromJSON),
             enable: async (request, call) => written(await strategies.enableStrategyRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesEnableWrittenFromJSON),
-            previewEnable: async (request, call) => previewed(await strategies.enableStrategyRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesEnablePreviewedFromJSON),
+            previewEnable: async (request, call) => previewed(await strategies.enableStrategyRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesEnablePreviewedFromJSON),
             enableMany: async (request, call) => written(await strategies.enableStrategiesRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesEnableManyWrittenFromJSON),
-            previewEnableMany: async (request, call) => previewed(await strategies.enableStrategiesRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesEnableManyPreviewedFromJSON),
+            previewEnableMany: async (request, call) => previewed(await strategies.enableStrategiesRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesEnableManyPreviewedFromJSON),
             get: (request, call) => strategies.getStrategy(request, callInit(call)),
             getWebhook: (request, call) => strategies.getStrategyWebhook(request, callInit(call)),
             grantAccess: async (request, call) => written(await strategies.grantStrategyAccessRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesAccessGrantWrittenFromJSON),
-            previewGrantAccess: async (request, call) => previewed(await strategies.grantStrategyAccessRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesAccessGrantPreviewedFromJSON),
+            previewGrantAccess: async (request, call) => previewed(await strategies.grantStrategyAccessRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesAccessGrantPreviewedFromJSON),
             list: (request, call) => strategies.listStrategies(request ?? {}, callInit(call)),
             listAll: (request, call) => paginate(cursor => strategies.listStrategies(csv({ ...request, cursor }), callInit(call))),
             listAccess: (request, call) => strategies.listStrategyAccess(request, callInit(call)),
             listAccessAll: (request, call) => paginate(cursor => strategies.listStrategyAccess(csv({ ...request, cursor }), callInit(call))),
             rotateWebhook: async (request, call) => written(await strategies.rotateStrategyWebhookRaw({ ...request, dryRun: undefined }, callInit(call)), models.StrategiesWebhookRotateWrittenFromJSON),
-            previewRotateWebhook: async (request, call) => previewed(await strategies.rotateStrategyWebhookRaw({ ...request, dryRun: true }, callInit(call)), models.StrategiesWebhookRotatePreviewedFromJSON),
+            previewRotateWebhook: async (request, call) => previewed(await strategies.rotateStrategyWebhookRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.StrategiesWebhookRotatePreviewedFromJSON),
             update: async (request, call) => written(await strategies.updateStrategyRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.StrategiesUpdateWrittenFromJSON),
-            previewUpdate: async (request, call) => previewed(await strategies.updateStrategyRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.StrategiesUpdatePreviewedFromJSON),
+            previewUpdate: async (request, call) => previewed(await strategies.updateStrategyRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.StrategiesUpdatePreviewedFromJSON),
         },
         streaming: {
             open: (request, call) => streaming.createStreamingSession({ ...request, body: request?.body ?? {} }, callInit(call)),
@@ -1399,24 +1399,24 @@ export default function operations(configuration: Configuration): Omit<TradersPo
             checkLiveReadiness: (request, call) => subscriptions.checkSubscriptionLiveReadiness({ ...request, body: request?.body ?? {} }, callInit(call)),
             checkTickerRollover: (request, call) => subscriptions.checkSubscriptionTickerRollover(request ?? {}, callInit(call)),
             create: async (request, call) => written(await subscriptions.createSubscriptionRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsCreateWrittenFromJSON),
-            previewCreate: async (request, call) => previewed(await subscriptions.createSubscriptionRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsCreatePreviewedFromJSON),
+            previewCreate: async (request, call) => previewed(await subscriptions.createSubscriptionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsCreatePreviewedFromJSON),
             delete: async (request, call) => written(await subscriptions.deleteSubscriptionRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsDeleteWrittenFromJSON),
-            previewDelete: async (request, call) => previewed(await subscriptions.deleteSubscriptionRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsDeletePreviewedFromJSON),
+            previewDelete: async (request, call) => previewed(await subscriptions.deleteSubscriptionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsDeletePreviewedFromJSON),
             deleteMany: async (request, call) => written(await subscriptions.deleteSubscriptionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsDeleteManyWrittenFromJSON),
-            previewDeleteMany: async (request, call) => previewed(await subscriptions.deleteSubscriptionsRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsDeleteManyPreviewedFromJSON),
+            previewDeleteMany: async (request, call) => previewed(await subscriptions.deleteSubscriptionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsDeleteManyPreviewedFromJSON),
             disable: async (request, call) => written(await subscriptions.disableSubscriptionRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsDisableWrittenFromJSON),
-            previewDisable: async (request, call) => previewed(await subscriptions.disableSubscriptionRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsDisablePreviewedFromJSON),
+            previewDisable: async (request, call) => previewed(await subscriptions.disableSubscriptionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsDisablePreviewedFromJSON),
             disableMany: async (request, call) => written(await subscriptions.disableSubscriptionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsDisableManyWrittenFromJSON),
-            previewDisableMany: async (request, call) => previewed(await subscriptions.disableSubscriptionsRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsDisableManyPreviewedFromJSON),
+            previewDisableMany: async (request, call) => previewed(await subscriptions.disableSubscriptionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsDisableManyPreviewedFromJSON),
             enable: async (request, call) => written(await subscriptions.enableSubscriptionRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsEnableWrittenFromJSON),
-            previewEnable: async (request, call) => previewed(await subscriptions.enableSubscriptionRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsEnablePreviewedFromJSON),
+            previewEnable: async (request, call) => previewed(await subscriptions.enableSubscriptionRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsEnablePreviewedFromJSON),
             enableMany: async (request, call) => written(await subscriptions.enableSubscriptionsRaw({ ...request, dryRun: undefined }, callInit(call)), models.SubscriptionsEnableManyWrittenFromJSON),
-            previewEnableMany: async (request, call) => previewed(await subscriptions.enableSubscriptionsRaw({ ...request, dryRun: true }, callInit(call)), models.SubscriptionsEnableManyPreviewedFromJSON),
+            previewEnableMany: async (request, call) => previewed(await subscriptions.enableSubscriptionsRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsEnableManyPreviewedFromJSON),
             get: (request, call) => subscriptions.getSubscription(request, callInit(call)),
             list: (request, call) => subscriptions.listSubscriptions(request ?? {}, callInit(call)),
             listAll: (request, call) => paginate(cursor => subscriptions.listSubscriptions(csv({ ...request, cursor }), callInit(call))),
             update: async (request, call) => written(await subscriptions.updateSubscriptionRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.SubscriptionsUpdateWrittenFromJSON),
-            previewUpdate: async (request, call) => previewed(await subscriptions.updateSubscriptionRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.SubscriptionsUpdatePreviewedFromJSON),
+            previewUpdate: async (request, call) => previewed(await subscriptions.updateSubscriptionRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.SubscriptionsUpdatePreviewedFromJSON),
         },
         tickers: {
             get: (request, call) => tickers.getTicker(request, callInit(call)),
@@ -1425,20 +1425,20 @@ export default function operations(configuration: Configuration): Omit<TradersPo
         },
         trades: {
             approve: async (request, call) => written(await trades.approveTradeRaw({ ...request, dryRun: undefined }, callInit(call)), models.TradesApproveWrittenFromJSON),
-            previewApprove: async (request, call) => previewed(await trades.approveTradeRaw({ ...request, dryRun: true }, callInit(call)), models.TradesApprovePreviewedFromJSON),
+            previewApprove: async (request, call) => previewed(await trades.approveTradeRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.TradesApprovePreviewedFromJSON),
             get: (request, call) => trades.getTrade(request, callInit(call)),
             list: (request, call) => trades.listTrades(request ?? {}, callInit(call)),
             listAll: (request, call) => paginate(cursor => trades.listTrades(csv({ ...request, cursor }), callInit(call))),
             markRead: async (request, call) => written(await trades.markTradeReadRaw({ ...request, dryRun: undefined }, callInit(call)), models.TradesMarkReadWrittenFromJSON),
-            previewMarkRead: async (request, call) => previewed(await trades.markTradeReadRaw({ ...request, dryRun: true }, callInit(call)), models.TradesMarkReadPreviewedFromJSON),
+            previewMarkRead: async (request, call) => previewed(await trades.markTradeReadRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.TradesMarkReadPreviewedFromJSON),
             reject: async (request, call) => written(await trades.rejectTradeRaw({ ...request, dryRun: undefined }, callInit(call)), models.TradesRejectWrittenFromJSON),
-            previewReject: async (request, call) => previewed(await trades.rejectTradeRaw({ ...request, dryRun: true }, callInit(call)), models.TradesRejectPreviewedFromJSON),
+            previewReject: async (request, call) => previewed(await trades.rejectTradeRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.TradesRejectPreviewedFromJSON),
             retry: async (request, call) => written(await trades.retryTradeRaw({ ...request, dryRun: undefined }, callInit(call)), models.TradesRetryWrittenFromJSON),
-            previewRetry: async (request, call) => previewed(await trades.retryTradeRaw({ ...request, dryRun: true }, callInit(call)), models.TradesRetryPreviewedFromJSON),
+            previewRetry: async (request, call) => previewed(await trades.retryTradeRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.TradesRetryPreviewedFromJSON),
             unqueue: async (request, call) => written(await trades.unqueueTradeRaw({ ...request, dryRun: undefined }, callInit(call)), models.TradesUnqueueWrittenFromJSON),
-            previewUnqueue: async (request, call) => previewed(await trades.unqueueTradeRaw({ ...request, dryRun: true }, callInit(call)), models.TradesUnqueuePreviewedFromJSON),
+            previewUnqueue: async (request, call) => previewed(await trades.unqueueTradeRaw({ ...request, dryRun: true }, callInit(call, 'preview')), models.TradesUnqueuePreviewedFromJSON),
             update: async (request, call) => written(await trades.updateTradeRaw({ ...request, body: request?.body ?? {}, dryRun: undefined }, callInit(call)), models.TradesUpdateWrittenFromJSON),
-            previewUpdate: async (request, call) => previewed(await trades.updateTradeRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call)), models.TradesUpdatePreviewedFromJSON),
+            previewUpdate: async (request, call) => previewed(await trades.updateTradeRaw({ ...request, body: request?.body ?? {}, dryRun: true }, callInit(call, 'preview')), models.TradesUpdatePreviewedFromJSON),
         },
     };
 }

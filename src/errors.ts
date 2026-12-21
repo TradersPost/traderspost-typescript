@@ -27,7 +27,7 @@ export interface ApiErrorOptions extends TradersPostErrorOptions {
  * ```
  * TradersPostError
  * |- ApiError                 the API answered: status, headers, problem, body, requestId, retryAfter
- * |  |- BadRequestError (400) -> ValidationError (422, lists the refused fields)
+ * |  |- BadRequestError (400), ValidationError (422, lists the refused fields)
  * |  |- AuthenticationError (401), PaymentRequiredError (402), PermissionDeniedError (403),
  * |  |  NotFoundError (404), ConflictError (409), RateLimitError (429), ServerError (5xx)
  * |  `- any other status is an ApiError itself
@@ -134,7 +134,7 @@ export class NotFoundError extends ApiError {}
 export class ConflictError extends ApiError {}
 
 /** 422: the request was not valid. `errors` names each field and what is wrong with it; it is empty when the problem is the request as a whole, e.g. an Idempotency-Key reused for a different request (`idempotency_key_reused`): switch on `code`. */
-export class ValidationError extends BadRequestError {
+export class ValidationError extends ApiError {
     readonly errors: FieldError[]
 
     constructor(message: string, options: ApiErrorOptions = {}) {

@@ -72,11 +72,11 @@ export interface CloseAllConnectionAccountPositionsRequest {
      */
     assetClasses?: string;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -99,11 +99,11 @@ export interface CloseConnectionAccountPositionRequest {
      */
     assetClass?: AssetClass;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -171,8 +171,8 @@ export interface PositionsApiInterface {
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {string} [symbols] Only the open positions in these symbols: a comma separated list of at most 50 (one string, &#x60;symbols&#x3D;AAPL,MSFT&#x60;: a repeated or array parameter is not read), each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
      * @param {string} [assetClasses] Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof PositionsApiInterface
      */
@@ -185,8 +185,8 @@ export interface PositionsApiInterface {
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {string} [symbols] Only the open positions in these symbols: a comma separated list of at most 50 (one string, &#x60;symbols&#x3D;AAPL,MSFT&#x60;: a repeated or array parameter is not read), each in any form a signal ticker accepts (AAPL, BRK.B, an OCC option such as \&quot;SPY 261120C185\&quot; with the space written as %20 or +, a crypto pair as BTCUSD, BTC-USD or BTC/USD, a futures contract such as MNQU2025). A symbol that cannot be read, or more than 50, is a 422 on &#x60;symbols&#x60;. Left out, all of them.
      * @param {string} [assetClasses] Only the open positions of these asset classes: a comma separated list of us_equity, option, index_options, futures, crypto, crypto_futures, forex, matched exactly. Given with &#x60;symbols&#x60;, both apply: &#x60;AAPL&#x60; with &#x60;crypto&#x60; matches nothing, as AAPL is a stock. An unknown class is a 422 on &#x60;asset_classes&#x60;. Left out, all of them.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof PositionsApiInterface
@@ -205,8 +205,8 @@ export interface PositionsApiInterface {
      * @param {string} symbol The symbol of the position, in any form a signal ticker accepts.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {AssetClass} [assetClass] Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof PositionsApiInterface
      */
@@ -219,8 +219,8 @@ export interface PositionsApiInterface {
      * @param {string} symbol The symbol of the position, in any form a signal ticker accepts.
      * @param {TradingMode} [mode] Which side of the connection account to use: &#x60;paper&#x60; or &#x60;live&#x60;. Only needed for a legacy connection that has both a paper and a live account, where it is never defaulted. Otherwise leave it out.
      * @param {AssetClass} [assetClass] Only needed when the symbol alone is ambiguous: which kind of product the symbol is. us_equity (US stocks and ETFs), option (stock options), index_options (index options such as SPX), futures, crypto, crypto_futures or forex. Left out, it is read from the format of the symbol.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A failure that may have reached the broker keeps the key, and the same key is then refused with 409: read the state, and only then send the change again with a new key. A refusal that sent nothing (a check of TradersPost, a missing order or position) releases the key.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof PositionsApiInterface

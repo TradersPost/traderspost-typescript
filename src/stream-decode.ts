@@ -6,10 +6,24 @@ import type { PositionChange, ServerMessage } from './stream-types'
 /** The members of a message that are times; the wire sends them as ISO 8601 text, the SDK hands them over as `Date`, as REST does. */
 const TIMES = new Set(['ts', 'since', 'asOf', 'expiresAt'])
 
+/** The camelCase of the member names seen so far: a stream sends the same few dozen names in every message. Bounded, so a server that invented names could not grow it. */
+const CAMEL = new Map<string, string>()
+const CAMEL_LIMIT = 512
+
 function camel(name: string): string {
-    return name.replace(/_([a-z0-9])/g, (_, letter: string) =>
-        letter.toUpperCase(),
-    )
+    let converted = CAMEL.get(name)
+
+    if (converted === undefined) {
+        converted = name.replace(/_([a-z0-9])/g, (_, letter: string) =>
+            letter.toUpperCase(),
+        )
+
+        if (CAMEL.size < CAMEL_LIMIT) {
+            CAMEL.set(name, converted)
+        }
+    }
+
+    return converted
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

@@ -100,11 +100,11 @@ export interface CreateConnectionRequest {
      */
     body: CreateConnectionInput;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -115,11 +115,11 @@ export interface DeleteConnectionRequest {
      */
     id: string;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -130,11 +130,11 @@ export interface DeleteConnectionsRequest {
      */
     body: IdsInput;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -145,11 +145,11 @@ export interface DisableConnectionRequest {
      */
     id: string;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -160,11 +160,11 @@ export interface DisableConnectionsRequest {
      */
     body: IdsInput;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -175,11 +175,11 @@ export interface EnableConnectionRequest {
      */
     id: string;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -190,11 +190,11 @@ export interface EnableConnectionsRequest {
      */
     body: IdsInput;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -235,11 +235,11 @@ export interface LockConnectionRequest {
      */
     id: string;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
     /**
@@ -254,11 +254,11 @@ export interface LockConnectionsRequest {
      */
     body: LockConnectionsInput;
     /**
-     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
+     * Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (`dry_run=true`) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (`Idempotency-Key-Kept: true`), and the same key is refused with 409.
      */
     idempotencyKey?: string;
     /**
-     * When true, nothing is changed. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
+     * When true, nothing is changed and no `Idempotency-Key` is reserved. The response says what would happen. Exactly `true`, `false`, `1` or `0`; any other value is `422` `validation_failed`.
      */
     dryRun?: boolean;
 }
@@ -273,8 +273,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for createConnection without sending the request
      * @param {CreateConnectionInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -284,8 +284,8 @@ export interface ConnectionsApiInterface {
      * Connects a broker. The TradersPost paper broker is created at once (201, `status` `created`, the new connection), as long as the plan allows another paper broker (402 `plan_upgrade_required`). Every other broker needs the person to sign in at the broker, so nothing is created: the answer is 202 with `status` `authorization_required` and, in `authorization`, where to send the person: `authorization_url` (the one URL to open on the TradersPost app), the ordered `steps` (`code`, `title`, `url`), the `flow` (`oauth`, `credentials` or `choose_in_browser`), the `broker`, the `mode`, and `connections_url`, the path to list to see the connection appear once the person finishes. The plan limit of those is enforced when a connection is enabled. With `dry_run=true` it shows which of the two would happen and creates nothing. A paper broker created twice is two connections: send an Idempotency-Key when you may retry. A retry with it gets the first answer back, a refusal (a 4xx answer) does not use the key up, and any other failure keeps it, so the same key is refused with 409: list the connections first, and only if it was not created send it again with a new key.  Needs the `write:config` scope.
      * @summary Create a connection
      * @param {CreateConnectionInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that is refused (a 4xx answer) does not use the key up. Any other failure keeps it, and the same key is then refused with 409: read the state, and only then send the change again with a new key.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -301,8 +301,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for deleteConnection without sending the request
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -312,8 +312,8 @@ export interface ConnectionsApiInterface {
      * Deletes the connection and the broker accounts nested in it. A connection with an entry lock cannot be deleted. This cannot be undone. It needs `write:config` and the trading write scope of each side the connection trades in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * @summary Delete a broker connection
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -329,8 +329,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for deleteConnections without sending the request
      * @param {IdsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -340,8 +340,8 @@ export interface ConnectionsApiInterface {
      * Deletes up to 100 connections and the broker accounts nested in them. If any has an entry lock, none is deleted. Ids that are not on the account are reported in `not_found` and the others are deleted; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the connections trade in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. The scopes are those of the ids that exist. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * @summary Delete several broker connections
      * @param {IdsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -357,8 +357,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for disableConnection without sending the request
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -368,8 +368,8 @@ export interface ConnectionsApiInterface {
      * Turns the connection off. Needs `write:config` and the trading write scope of each side the connection trades in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * @summary Disable a broker connection
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -385,8 +385,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for disableConnections without sending the request
      * @param {IdsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -396,8 +396,8 @@ export interface ConnectionsApiInterface {
      * Turns off up to 100 connections. Ids that are already off are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404. Needs `write:config` and the trading write scope of each side the connections trade in (`write:trading:paper`, `write:trading:live`), as the MCP server does, and a dry run needs the same. The scopes are those of the ids that exist. Disabling or deleting a strategy, subscription, connection or connection account also stops its exit signals, so open positions get no exits from it. To stop trading for now or for the day, lock the entries instead (`POST /v1/connections/lock` or `POST /v1/connection-accounts/lock`): a lock blocks new entries until a time and lets exits through. For the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock or a disable does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`. Do not use `DELETE /v1/connection-accounts/{id}/orders` for this: it also cancels the stop loss and take profit orders that protect open positions.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * @summary Disable several broker connections
      * @param {IdsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -413,8 +413,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for enableConnection without sending the request
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -424,8 +424,8 @@ export interface ConnectionsApiInterface {
      * Turns the connection on. Needs the write scope of each trading mode it switches on, and the account\'s plan must allow another enabled broker.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * @summary Enable a broker connection
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -441,8 +441,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for enableConnections without sending the request
      * @param {IdsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -452,8 +452,8 @@ export interface ConnectionsApiInterface {
      * Turns on up to 100 connections. Needs the write scope of each trading mode they switch on. Ids that are already on are reported in `unchanged`, and ids that are not on the account in `not_found`; when none is on the account the call is a 404.  Needs the `write:config` scope.  Needs, by what the call acts on, one of: `write:trading:paper`; `write:trading:live`; `write:trading:paper` and `write:trading:live`.
      * @summary Enable several broker connections
      * @param {IdsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -525,8 +525,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for lockConnection without sending the request
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {LockConnectionInput} [body] 
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
@@ -537,8 +537,8 @@ export interface ConnectionsApiInterface {
      * Sets an entry lock on one connection, which locks every broker account it holds until the time the lock ends: no new entry order is placed through it, and exits still go out. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connection trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * @summary Lock the entries of a connection
      * @param {string} id The id of the connection.
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {LockConnectionInput} [body] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -555,8 +555,8 @@ export interface ConnectionsApiInterface {
     /**
      * Creates request options for lockConnections without sending the request
      * @param {LockConnectionsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface
      */
@@ -566,8 +566,8 @@ export interface ConnectionsApiInterface {
      * Sets an entry lock on up to 100 connections, each of which locks every broker account it holds until the time the lock ends. It needs the `write:config` scope and the trading write scope of every side (`write:trading:paper`, `write:trading:live`) the locked connections trade in, because a lock holds back the entries of that side. A lock is never shortened or removed early: what is already locked at least as long is `unchanged`, and an id that is not on the account (or belongs to another one) is listed in `not_found` while the others are locked; only when none exists is the call a 404. The scopes are those of the ids that exist. Choose when it ends with `duration` (15, 30 or 60 minutes from now, or `session`) or with `until` (an RFC 3339 time, at most 30 days ahead), not both. With `dry_run=true` it shows what would be locked and locks nothing. To stop trading for the rest of the day send `duration` `session` (until 5pm Eastern), because a lock with no `duration` or `until` lasts only 15 minutes. A lock does not cancel orders already at the broker: list them with `GET /v1/connection-accounts/{id}/orders` and cancel each open entry order with `DELETE /v1/connection-accounts/{id}/orders/{order_id}`, not `DELETE /v1/connection-accounts/{id}/orders`, which also cancels the stop loss and take profit orders that protect open positions. Disabling instead stops exits too.  Needs, by what the call acts on, one of: `write:config` and `write:trading:paper`; `write:config` and `write:trading:live`; `write:config` and `write:trading:paper` and `write:trading:live`.
      * @summary Lock the entries of several connections
      * @param {LockConnectionsInput} body 
-     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
-     * @param {boolean} [dryRun] When true, nothing is changed. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
+     * @param {string} [idempotencyKey] Optional. Send a key if you may retry this request: a retry with the same key and request gets the first answer back and does nothing twice. Without a key a retried request is executed again. Kept for 24 hours. A preview (&#x60;dry_run&#x3D;true&#x60;) changes nothing and reserves no key, so send none with it. A call that fails does not use the key up: the same key runs again. The exception is a lost database connection, which may have saved the change: the answer then says the key is kept (&#x60;Idempotency-Key-Kept: true&#x60;), and the same key is refused with 409.
+     * @param {boolean} [dryRun] When true, nothing is changed and no &#x60;Idempotency-Key&#x60; is reserved. The response says what would happen. Exactly &#x60;true&#x60;, &#x60;false&#x60;, &#x60;1&#x60; or &#x60;0&#x60;; any other value is &#x60;422&#x60; &#x60;validation_failed&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ConnectionsApiInterface

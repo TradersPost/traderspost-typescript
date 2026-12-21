@@ -78,10 +78,17 @@ test('the shipped types resolve for an ESM and a CommonJS consumer under node16 
     }
 })
 
-test('the README streaming example is the example file, which CI compiles', async () => {
+test('the README shows the examples it names as they are, which CI compiles', async () => {
     const { readFileSync } = await import('node:fs')
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-    const example = readFileSync(new URL('../examples/stream.ts', import.meta.url), 'utf8')
 
-    assert.ok(readme.includes('```ts\n' + example.trim() + '\n```'), 'README.md must contain examples/stream.ts as a ts block')
+    for (const name of ['another-environment', 'stream-quotes']) {
+        const example = readFileSync(new URL(`../examples/${name}.ts`, import.meta.url), 'utf8')
+
+        assert.ok(readme.includes('```ts\n' + example.trim() + '\n```'), `README.md must contain examples/${name}.ts as a ts block`)
+    }
+
+    for (const name of ['quickstart', 'dry-run-order', 'another-environment', 'stream-orders', 'stream-quotes']) {
+        assert.ok(readme.includes(`examples/${name}.ts`), `README.md must link examples/${name}.ts`)
+    }
 })

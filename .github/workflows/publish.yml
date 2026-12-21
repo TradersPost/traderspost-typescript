@@ -1,0 +1,51 @@
+# Publishes this SDK to npm when a release is published in this repository (the release a TradersPost SDK release creates with its
+# tag vX.Y.Z), or by hand from the Actions tab with the tag to publish. It uses npm trusted publishing: no token is stored; register this repository, the workflow file publish.yml and the environment release as a trusted publisher of the package on npmjs.com. The package is published with provenance. The package is generated: this file comes
+# from the TradersPost repository, so change it there, not here.
+#
+# A published version is never replaced, so the job first checks that the tag is the version the package says it is.
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to publish, such as v0.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          # npm 11.5 or newer is needed for trusted publishing; Node.js 24 ships it.
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - name: The tag is the version of the package
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - run: npm ci
+      - run: npm run build
+      - name: Publish with provenance
+        run: npm publish --provenance --access public

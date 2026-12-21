@@ -1031,7 +1031,12 @@ test('every status has its class under ApiError; a status without one is an ApiE
     }
 
     const validation = new ValidationError('x', { status: 422 })
-    assert.ok(validation instanceof BadRequestError)
+    assert.ok(validation instanceof ApiError)
+    assert.ok(
+        !(validation instanceof BadRequestError),
+        '422 is a sibling of 400, not a kind of it',
+    )
+    assert.ok(!(new BadRequestError('x') instanceof ValidationError))
 
     for (const outside of [
         new APIConnectionError('x'),
@@ -1343,32 +1348,116 @@ test('per-call options: a short timeout beats the client default, headers reach 
         .enable(
             { id, idempotencyKey: 'from-request' },
             {
-                headers: {
-                    'X-Trace-Id': 'trace-1',
-                    'Authorization': 'Bearer stolen',
-                    'Idempotency-Key': 'sneaky',
-                    'Accept': 'text/plain',
-                    'User-Agent': 'other',
-                },
+                headers: { 'X-Trace-Id': 'trace-1' },
                 idempotencyKey: 'from-options',
             },
         )
         .catch(() => undefined)
-    await client.strategies.list(
-        {},
-        { idempotencyKey: 'ignored-on-reads', headers: { 'X-Trace-Id': 't2' } },
-    )
+    await client.strategies.list({}, { headers: { 'X-Trace-Id': 't2' } })
 
     assert.equal(seenHeaders[0]!['x-trace-id'], 'trace-1')
     assert.equal(seenHeaders[0]!.authorization, 'Bearer t')
     assert.equal(seenHeaders[0]!['idempotency-key'], 'from-options')
-    assert.notEqual(seenHeaders[0]!.accept, 'text/plain')
     assert.match(
         String(seenHeaders[0]!['user-agent']),
         /^traderspost-typescript\//,
     )
     assert.equal(seenHeaders[1]!['x-trace-id'], 't2')
     assert.equal(seenHeaders[1]!['idempotency-key'], undefined)
+    server.close()
+})
+
+test('a header the SDK owns in the headers of a call is refused with an InvalidArgumentError before anything is sent, in any case, on every kind of call', async () => {
+    const { server, url, seen } = await serve(() => ({
+        status: 200,
+        body: page([], null),
+    }))
+    const client = createClient({ token: 't', baseUrl: url })
+
+    for (const name of [
+        'Authorization',
+        'authorization',
+        'Content-Type',
+        'ACCEPT',
+        'User-Agent',
+        'Idempotency-Key',
+    ]) {
+        const options = { headers: { [name]: 'x' } }
+
+        for (const call of [
+            () => client.strategies.list({}, options),
+            () => client.strategies.enable({ id }, options),
+            () => client.strategies.previewEnable({ id }, options),
+            () => client.orders.create({ id, body: order }, options),
+            async () => {
+                for await (const _ of client.strategies.listAll({}, options)) {
+                    // never reached
+                }
+            },
+        ]) {
+            await assert.rejects(call(), InvalidArgumentError, name)
+        }
+    }
+
+    assert.equal(seen.length, 0, 'nothing was sent')
+    server.close()
+})
+
+test('an idempotency key on a read or on a preview is refused with an InvalidArgumentError before anything is sent, and a preview sends no key', async () => {
+    const { server, url, seen } = await serve(() => ({
+        status: 200,
+        body: { dry_run: true, result: null, preview: {} },
+    }))
+    const client = createClient({ token: 't', baseUrl: url })
+    // What a JavaScript caller, or a cast, can still send: the types of a read and of a preview have no such option.
+    const loose = client as unknown as Record<
+        string,
+        Record<string, (...args: unknown[]) => Promise<unknown>>
+    >
+
+    await assert.rejects(
+        loose.strategies!.get!({ id }, { idempotencyKey: 'k' }),
+        InvalidArgumentError,
+    )
+    await assert.rejects(
+        loose.strategies!.list!({}, { idempotencyKey: 'k' }),
+        InvalidArgumentError,
+    )
+    await assert.rejects(
+        (
+            loose.strategies!.listAll!(
+                {},
+                { idempotencyKey: 'k' },
+            ) as unknown as AsyncGenerator
+        ).next(),
+        InvalidArgumentError,
+    )
+    await assert.rejects(
+        loose.strategies!.previewEnable!({ id }, { idempotencyKey: 'k' }),
+        InvalidArgumentError,
+    )
+    await assert.rejects(
+        loose.strategies!.previewEnable!({ id, idempotencyKey: 'k' }),
+        InvalidArgumentError,
+    )
+    await assert.rejects(
+        loose.orders!.previewCreate!(
+            { id, body: order },
+            { idempotencyKey: 'k' },
+        ),
+        InvalidArgumentError,
+    )
+    assert.equal(seen.length, 0, 'nothing was sent')
+
+    await client.strategies.previewEnable({ id }).catch(() => undefined)
+    await client.orders
+        .previewCreate({ id, body: order })
+        .catch(() => undefined)
+    assert.deepEqual(
+        seen.map(request => request.key),
+        [undefined, undefined],
+        'a preview carries no idempotency key',
+    )
     server.close()
 })
 

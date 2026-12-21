@@ -3,23 +3,18 @@
 The TypeScript client for the [TradersPost API](https://docs.traderspost.io). Use it to
 read and change your account, strategies, subscriptions, orders and positions from TypeScript code.
 
-| | |
+| Property | Value |
 |---|---|
 | Package | `@traderspost/sdk` (npm) |
 | Requires | Node.js 20 or newer, or any runtime with `fetch` |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Not published to npm yet. |
+| Status | **Preview.** Version 0.2.0 is published to npm. |
 
 ## Install
 
-Until the package is published to npm, build it from the repository:
-
 ```bash
-git clone https://github.com/TradersPost/traderspost-typescript.git
-cd traderspost-typescript && npm install && npm run build
+npm install @traderspost/sdk
 ```
-
-Once published: `npm install @traderspost/sdk`.
 
 Streaming needs a WebSocket: the global one of Node.js 22+, Bun, Deno and browsers, or on Node.js 20 the optional peer dependency
 `ws` (`npm install ws`). Nothing else is needed, and nothing is installed for you.
@@ -35,8 +30,14 @@ Every call sends `Authorization: Bearer <token>`. A token is one of:
 - an **OAuth access token**, which a trader's approval gives your app, for the accounts that approved it.
 
 A token acts for one account and carries the scopes it was given. Live trading needs `write:trading:live`; the default scopes
-cover reading, configuration and paper trading. Keep tokens out of source control: the client reads `TRADERSPOST_TOKEN` from the
-environment when you do not pass one, and refuses to be created with no token at all.
+cover reading, configuration and paper trading. Keep tokens out of source control: read them from the environment. When you
+pass no token, `createClient()` reads `TRADERSPOST_TOKEN`; with neither, building the client throws a `ConfigurationError`,
+and no call ever sends an empty bearer.
+
+**The default API is production.** Unless you point it elsewhere with the `baseUrl` option, the client talks to `https://api.traderspost.io`, and a token for a live account trades with real money: set it before you run an example against a
+development or staging host, or the token goes to production. The only environment variable the client reads for its
+settings is `TRADERSPOST_TOKEN`: no variable changes the address, so a stray one cannot send your token to another server.
+A token without `write:trading:live` cannot place a live order whatever the address.
 
 ## Quick start
 
@@ -59,12 +60,24 @@ main().catch(error => {
 ```
 
 [`examples/quickstart.ts`](examples/quickstart.ts) is this snippet, and CI compiles it.
-
-**The default API is production.** Unless the `baseUrl` option says otherwise, a client talks to
-`https://api.traderspost.io`, and a token for a live account trades with real money. Pass `baseUrl` for development and tests. The
-only environment variable the SDK reads is `TRADERSPOST_TOKEN`: no variable can send your token to another server.
-
 [`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order, places it, and handles the errors.
+
+## The client
+
+`createClient()` is the entry point. It has one property per group of the API (`account`, `brokers`, `connectionAccounts`, `connections`, `options`, `orders`, `positions`, `quotes`, `signals`, `strategies`, `streaming`, `subscriptions`, `tickers` and `trades`) with one method per operation, named for what it does: the name the `tp` command line gives the operation.
+
+The client is a `TradersPostClient`, an interface of plain objects: one `readonly` object for each group (`client.orders` is an `OrdersResource`), and `client.stream()` for the live streams. A method takes **one request object** with the path parameters, the filters and the `body`, and answers a promise of a typed model.
+
+```ts
+const account = await client.account.get()
+const order = await client.orders.create({
+    id: connectionAccountId,
+    body: { symbol: 'AAPL', side: OrderSide.Buy, orderType: OrderType.Market, quantity: '10' },
+})
+const enabled = await client.strategies.enable({ id: 'strategy-id' })
+```
+
+Enums such as `OrderSide`, `OrderType` and `TradingMode` are exported by the package.
 
 ## Configuration
 
@@ -72,51 +85,73 @@ only environment variable the SDK reads is `TRADERSPOST_TOKEN`: no variable can 
 const client = createClient({
     token: 'tp_...', // default: process.env.TRADERSPOST_TOKEN; creating a client with neither throws a ConfigurationError
     baseUrl: 'https://api.traderspost.io', // default: this (production); no environment variable is read for it
+    gatewayUrl: 'wss://relay.internal:8443', // streams only: another gateway than the one a session names
     timeout: 30_000, // milliseconds to wait for the whole answer, headers and body (default 30000; 0 waits forever)
     fetch: myFetch, // default: the global fetch (undici's with a proxy agent, a test double, ...)
     userAgentSuffix: 'my-app/1.0', // appended to the User-Agent (traderspost-typescript/<VERSION> node/<version> my-app/1.0)
-    onResponse: info => console.log(info.status, info.headers.get('RateLimit-Remaining')), // see "Response details"
+    onResponse: info => console.log(info.status, info.headers.get('RateLimit-Remaining')), // see "The HTTP answer"
 })
 ```
 
-The client holds no connection or state of its own (a `client.stream()` holds its own sockets, see Streaming), so one client can be shared by the whole program and by concurrent calls.
-Every call takes the options object `RequestOptions` as its last argument: `signal` (an `AbortSignal`, to cancel the call),
-`timeout` (this call's deadline for the headers and the body, instead of the client's), `headers` (extra request headers, a trace
-id for example; they never replace `Authorization`, `Content-Type`, `Accept`, `User-Agent` or `Idempotency-Key`),
-`idempotencyKey` (writes only: the key of this call, instead of the automatic one; ignored on a read) and `onResponse`:
+The same in every SDK:
 
-```ts
-await client.account.get({ signal: AbortSignal.timeout(5_000), timeout: 2_000, headers: { 'X-Trace-Id': 'abc' } })
-```
-
-### Response details
-
-A call returns the model, not the response. To see how the API answered (rate limit headers, whether a repeated write was answered
-from its saved result, the request id), pass `onResponse` to `createClient` for every call, or in the options
-of one call:
-
-```ts
-await client.orders.create({ id, body }, { onResponse: info => console.log(info.replayed, info.requestId) })
-```
-
-`info` has `status`, `headers`, `requestId`, `replayed` (the `Idempotent-Replayed` header), `method` and `url`. It is
-called once per call, for failures too. The package also exports `VERSION`.
+- **Token.** Pass it as `token`, or set `TRADERSPOST_TOKEN`; [Authentication](#authentication) says what happens with neither.
+- **Production by default.** The client calls `https://api.traderspost.io` unless you set `baseUrl`; [Another environment](#another-environment-development-and-testing) shows the options and the opt-in helper that read an address.
+- **Gateway.** `gatewayUrl` moves the streams only (a path on it, such as a proxy at `/tp`, is kept in front of the stream path); left out, a stream connects to the address its streaming session names. The ticket is sent to that host: name only one you trust.
+- **Timeout.** 30 seconds by default, for the headers and the body of one request.
+- **Sharing.** The client holds no connection or state of its own (a `client.stream()` holds its own sockets, see Streaming), so one client can be shared by the whole program and by concurrent calls.
 
 ## Types
 
-Every request is exported under the name of its generated operation (`ListStrategiesRequest`, `CreateConnectionAccountOrderRequest`,
-...), so a helper can name its parameter. Enums are string-literal unions with a constant of the same name: `status: 'open'` and
-`status: OrderStatusFilter.Open` both compile, and a value the API adds later is passed through to you as it is (the raw string, which you can send back unchanged). Optional properties
+Requests and answers are typed models. In every SDK ids are strings (a broker's order id is not a UUID: pass a model's `id` back as it
+is), decimal amounts such as prices and quantities are strings in the answers, so no digit is lost, and a value the API adds to an enum
+later never fails reading an answer ([Versioning](#versioning)). How a request writes a decimal is under [Decimals](#decimals). TypeScript spells the rest as follows.
+
+Every request is exported under the name of the call that takes it: the group and the method (`StrategiesListRequest` for
+`client.strategies.list`, `OrdersCreateRequest` for `client.orders.create`, ...), so a helper can name its parameter. Enums are string-literal unions with a constant of the same name: `status: 'open'` and
+`status: OrderStatusFilter.Open` both compile. Optional properties
 accept `undefined` (under `exactOptionalPropertyTypes` too) and are then left out of the request. The body of an operation whose body is
 optional is sent as `{}` when you leave it out.
 
 Models use camelCase property names (`nextCursor`, `isActive`); the API's JSON is snake_case. `JSON.stringify(model)` is therefore
-not the wire shape, which matters when you log or cache a model and compare it with the API documentation. Decimal values (prices,
-quantities) are strings everywhere. Ids are strings too: the `id` of a model goes back as a parameter as it is.
+not the wire shape, which matters when you log or cache a model and compare it with the API documentation.
+
+## Another environment (development and testing)
+
+A client talks to production unless you say otherwise ([Authentication](#authentication)). Pointing it elsewhere is always explicit, in one of
+three ways, and the SDK never reads an address from the environment on its own.
+
+1. **Options**: `baseUrl` for the API and `gatewayUrl` for the stream gateway (see [Configuration](#configuration)).
+2. **The opt-in helper** `TradersPostClient.fromEnv()` reads `TRADERSPOST_TOKEN`, `TRADERSPOST_BASE_URL` and `TRADERSPOST_GATEWAY_URL`, and nothing else, when you call it. An option you pass wins over its variable. An empty variable counts as unset. It is for development, tests and the CI of your own app; a customer-facing app uses `createClient`.
+3. **A private certificate authority** (a development stack with its own CA): for the REST client and the stream's default `WebSocket`, start node with `NODE_EXTRA_CA_CERTS=/path/ca.pem` (tested here against a local TLS server signed by a throwaway CA). For one client only, the stream takes the CA per socket with the `ws` package: `client.stream({ webSocket: WebSocket, webSocketOptions: { ca: readFileSync('/path/ca.pem') } })` (`WebSocket` from `ws`; also tested). Without the CA, the connection fails and the stream reports it as a reconnect. For the REST client of one process only, pass your own `fetch` built with that CA (undici's `Agent({ connect: { ca } })`).
+
+Trust the CA rather than turning certificate verification off: the token travels in every request.
+
+```ts
+import { createClient, TradersPostClient } from '@traderspost/sdk'
+
+// 1. Options, explicit and always: the default is production. A path on either address is kept as a prefix
+//    (a gateway behind a proxy at https://proxy.example/tp is gatewayUrl: 'wss://proxy.example/tp').
+export const development = createClient({
+    token: 'tp_...',
+    baseUrl: 'https://api.staging.example',
+    gatewayUrl: 'wss://stream.staging.example', // optional: default is the address the streaming session names
+})
+
+// 2. The opt-in helper reads TRADERSPOST_TOKEN, TRADERSPOST_BASE_URL and TRADERSPOST_GATEWAY_URL, only when you call it.
+//    For development, tests and CI of your own app; a customer-facing app uses createClient().
+export const fromEnvironment = TradersPostClient.fromEnv()
+
+// 3. A private certificate authority for a development stack: start node with NODE_EXTRA_CA_CERTS=/path/ca.pem
+//    (REST and the default WebSocket), or give the stream's `ws` sockets the CA of this client only:
+//      client.stream({ webSocket: WebSocket /* from 'ws' */, webSocketOptions: { ca: readFileSync('/path/ca.pem') } })
+```
+
+[`examples/another-environment.ts`](examples/another-environment.ts) is compiled by CI.
 
 ## Pagination
 
-A list takes the filters of the API, and `listAll` walks every page for you, asking for the next page only when the loop does:
+A list call answers one page: `data` holds the items and `pagination.nextCursor` the cursor of the next page (`pagination.hasMore` says whether there is one). To walk every item without handling cursors, use `listAll`, an async generator over every item of every page (`for await`). It requests a page only when the loop needs one, so you can stop early and the requests stop with you: nothing is read ahead, and no helper collects everything (each page is one request, so you decide how many to make). It keeps the filters you set, `limit` sets the size of a page, and the walk ends when the API says there is no next page or a page repeats its cursor. An error from the API throws from the loop.
 
 ```ts
 for await (const strategy of client.strategies.listAll({ owned: true })) {
@@ -124,50 +159,66 @@ for await (const strategy of client.strategies.listAll({ owned: true })) {
 }
 ```
 
-`client.strategies.list({ cursor })` answers one page, with `pagination.hasMore` and `pagination.nextCursor`.
+`client.strategies.list({ cursor })` answers one page when you want to keep the cursor.
+
+## Per-call options
+
+The options of a call apply to that call only; the client is untouched.
+
+Every call takes an options object as its last argument: `RequestOptions`, or `KeylessRequestOptions` (the same without `idempotencyKey`) on a read and a preview:
+
+| Option | Meaning |
+|---|---|
+| `timeout` | This call's deadline, for the headers **and** the body, instead of the client's. In milliseconds. |
+| `idempotencyKey` | A write only: the key this call is sent with, instead of the random one. A read or a preview given one is an invalid-argument error, since a key means nothing there. The type of a read or a preview has no such option, so a script that passes one anyway gets the `InvalidArgumentError` at run time. |
+| `headers` | Extra request headers for this call (a trace id). `Authorization`, `Content-Type`, `Accept`, `User-Agent` and `Idempotency-Key` are the SDK's (add to the User-Agent with the client's own option): naming one is an invalid-argument error, and nothing is sent. `User-Agent` is the SDK's too (`userAgentSuffix` of the client extends it): naming it is refused the same way, never skipped. |
+| `onResponse` | A callback that receives the status, the headers and the request id of the final answer, an error answer included. It receives an `info` (see "The HTTP answer"). `createClient({ onResponse })` sets one for every call. |
+| Cancelling: `signal` | An `AbortSignal` that cancels the call (`AbortSignal.timeout(5_000)`). |
+
+```ts
+await client.account.get({ signal: AbortSignal.timeout(5_000), timeout: 2_000, headers: { 'X-Trace-Id': 'abc' } })
+```
+
+`listAll` passes the options to every page request. There is no per-call retry option: the SDK never retries.
 
 ## Dry runs
 
-An operation that changes something can be previewed first. Each has two methods: `enable` changes things and answers what came of it, and `previewEnable`
-takes the same request, changes **nothing** and answers what `enable` would do:
+An operation that changes something and can be previewed comes as two methods: `enable` does it and answers what
+it came to, and `previewEnable` sends the same request as a dry run (`dry_run=true`), changes **nothing** and answers
+what the call would do. The API wraps a dry run as `{dry_run, result, preview}`; the SDK takes the member out for you, so a preview
+is a model of its own (such as `StrategyTogglePreview`), never an envelope you have to take apart. A preview needs the same scopes
+as the write. It changes nothing, so it takes no idempotency key.
 
 ```ts
 const preview = await client.strategies.previewEnable({ id }) // preview.wouldChange, preview.unchanged, ...
 const result = await client.strategies.enable({ id }) // result.enabled, result.changed
 ```
 
+A preview takes no idempotency key: the option does not exist on it, and one passed anyway is refused with an `InvalidArgumentError` before anything is sent.
+[`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order, places it, and handles the errors.
+
 ## Errors
 
-Every error is a `TradersPostError`:
+Every error the SDK throws is a `TradersPostError`.
 
-```
-TradersPostError
-|- ApiError                the API answered: status, code, problem, body, headers, requestId, retryAfter
-|  |- BadRequestError (400) -> ValidationError (422)
-|  |- AuthenticationError (401), PaymentRequiredError (402), PermissionDeniedError (403), NotFoundError (404),
-|  |  ConflictError (409), RateLimitError (429), ServerError (5xx)
-|  `- any other status (405, 410, 413, ...) is an ApiError itself
-|- APIConnectionError      no answer (refused, reset, DNS, TLS); `cause` is kept
-|- APITimeoutError         the deadline passed, for the headers or for the body; `cause` is kept
-`- ConfigurationError, InvalidArgumentError   a local mistake found before any call
-```
+API errors share the branch `ApiError`, with a subclass for each status in the table below; any other status is `ApiError` itself, so no refusal is lost. Connection, timeout, configuration and invalid-argument errors are outside that branch: nothing answered, or nothing was sent.
 
-An `ApiError` has the `status` of the answer, the `code` of the problem (`not_found`, `validation_failed`,
-`rate_limited`, ...: switch on it, not on the message), the parsed `problem`, the raw `body` text, all the response `headers`, the `requestId` to quote to support, `retryAfter` in seconds (from `Retry-After`, as seconds or an HTTP date; `undefined` when there is none) and, for a write, the `idempotencyKey` it was sent with. The message is the problem's `detail`; it never holds the response.
-
-| Class | When |
-|---|---|
-| `AuthenticationError` | 401: the token is missing, wrong, expired or revoked |
-| `BadRequestError` | 400 |
-| `PaymentRequiredError` | 402: the plan does not include it |
-| `PermissionDeniedError` | 403: a scope is missing (`requiredScopes`) or the account may not do this |
-| `NotFoundError` | 404 |
-| `ConflictError` | 409: a conflict with the state, or an Idempotency-Key in use or kept (`idempotency_in_progress`) |
-| `ValidationError` | 422 (a `BadRequestError`), with `errors`: each `field` and its `message` (empty when the whole request is wrong, e.g. `code` `idempotency_key_reused`) |
-| `RateLimitError` | 429, with `retryAfter` |
-| `ServerError` | 5xx |
-| `APIConnectionError`, `APITimeoutError` | there was no answer, or not in time; not an `ApiError` |
-| `ConfigurationError`, `InvalidArgumentError` | no token, a bad base or gateway URL, a subscription that cannot be valid |
+| Status | Class | When |
+|---|---|---|
+| 400 | `BadRequestError` | the request is malformed (a cursor that is not one, a body that is not JSON) |
+| 401 | `AuthenticationError` | the token is missing, wrong, expired or revoked |
+| 402 | `PaymentRequiredError` | the plan does not include it |
+| 403 | `PermissionDeniedError` | the token lacks a scope (`requiredScopes` names them), or the account may not do this |
+| 404 | `NotFoundError` | there is no such thing on this account |
+| 409 | `ConflictError` | the call conflicts with the state, or its `Idempotency-Key` is in use by a call still running (`idempotency_in_progress`) |
+| 422 | `ValidationError` | a value is refused: `errors` lists each field and why; the list is empty when the whole request is refused (`order_refused`, `idempotency_key_reused`), so switch on the code |
+| 429 | `RateLimitError` | too many requests; `retryAfter` says how long the API asks to wait |
+| 5xx | `ServerError` | the API or a broker behind it failed |
+| any other (405, 410, 413, ...) | `ApiError` itself | a refusal without a kind of its own |
+| none | `APIConnectionError` | no answer: refused, reset, DNS, TLS |
+| none | `APITimeoutError` | the deadline passed, before the headers or while the body was read |
+| none | `ConfigurationError` | the client was built without a token, or with an option that cannot work: nothing was sent |
+| none | `InvalidArgumentError` | an argument the client refuses before sending it: nothing was sent |
 
 ```ts
 try {
@@ -187,19 +238,47 @@ try {
 }
 ```
 
-`error.retryable` is **advice only**: the SDK itself never retries a call, you decide. It is `true` when sending the **same call** again is safe: a read that was refused with a 429, 502, 503 or 504, or got no answer (a timeout too); and a write only where nothing can have been applied (a 429, a 503 with `Retry-After` that does not say `outcome_unknown` or `Idempotency-Key-Kept: true`, a connection that failed before the request was sent; for an order or position write, a 429 and that connection failure only). It is `false` for a write whose outcome is unknown (a bare 502, 503 or 504, a timeout, a connection reset, a body that stalled or broke after the headers) and for any other 4xx. A call cancelled with your own `AbortSignal`, while it waits or while its answer is read, rejects with that signal's reason (an `AbortError`), not with a `TradersPostError`.
+What an error holds (the status, the headers, the body and the problem only when the API answered):
 
-`error.outcomeUnknown` is `true` only for a write (POST, PUT, PATCH, DELETE) that was sent and got no definitive answer or a status that says so: a timeout or lost connection after the request was sent, a stalled body, a 408, a bare 502, 503 or 504 (a 503 without `Retry-After`, or with `outcome_unknown` or `Idempotency-Key-Kept: true`); for an order or position write (place, modify or cancel an order, cancel all orders, close a position or all positions) any 5xx, with or without `Retry-After`, and a 408. It is never `true` for a read, for another 4xx, or for a failure before the request was sent, and never together with `retryable`. When `outcomeUnknown` is true the call may have been applied: read the state, or repeat it with the same idempotency key; never repeat it with a new key.
+| Member | Holds |
+|---|---|
+| `status` | the HTTP status |
+| `code` | the API's stable problem code (`not_found`, `validation_failed`, `rate_limited`, ...): switch on it, not on the message |
+| `message` | what happened in a sentence: the problem's `detail`, else its `title`. It never holds the response. |
+| `problem` | the parsed `application/problem+json` body |
+| `requestId` | the id to quote to TradersPost support (the problem's, else the `X-Request-Id` header) |
+| `retryAfter` | how long the API asked to wait, from `Retry-After` as seconds or as an HTTP date (a number of seconds; `undefined` when there is none) |
+| `headers` | all the headers of the answer |
+| `body` | the body of the answer exactly as it came |
+| `idempotencyKey` | for a write, the `Idempotency-Key` it was sent with (yours, or the one the SDK made), also when no answer came; empty for a read |
+| `retryable` | advice: whether sending the same call again is safe (below) |
+| `outcomeUnknown` | whether a write may have been applied (below) |
+
+An `ApiError` has `status`, `code`, `problem`, `body`, `headers`, `requestId` and `retryAfter`; every error has `idempotencyKey`, `retryable` and `outcomeUnknown`. `APIConnectionError` and `APITimeoutError` keep the underlying error in `cause`. `ConfigurationError` covers a missing token or a bad base or gateway URL, `InvalidArgumentError` an argument that cannot be valid (a subscription without channels), both found before any call.
+
+`ConflictError` also covers an `Idempotency-Key` that was kept after a failure that may have been applied. `ValidationError.errors` is empty when the problem is the request as a whole, for example an `Idempotency-Key` reused for a different request (`code` `idempotency_key_reused`).
+
+A call cancelled with your own `AbortSignal`, while it waits or while its answer is read, rejects with that signal's reason (an `AbortError`), not with a `TradersPostError`.
+
+`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
 
 ## Retries and idempotency
 
-**The SDK never retries a call: handle a failure yourself.** It sends each call once, with no repeat, no backoff and no waiting for a `Retry-After`; the error carries what you need to decide (`status`, `code`, `retryAfter`, `headers`, `body`, `requestId`, `idempotencyKey`, and the advice `retryable`).
+**The SDK never retries a call: handle a failure yourself.** One call is one request: no repeat, no backoff, no sleeping on `Retry-After`, and no
+option to turn retries on. Whether to repeat a call, when and how many times is yours to decide. A timeout, a `429`, a `5xx` or a lost connection
+fails the call at once with an error (`TradersPostError`), and it holds what you need to decide (see [Errors](#errors)). A failure with no answer (`APIConnectionError`, `APITimeoutError`) carries the underlying error as `cause`. The timeout covers
+the whole answer, headers and body.
 
-Every write (POST, PUT, PATCH, DELETE) carries an `Idempotency-Key`: a random UUID, or the `idempotencyKey` you pass in the request, and it is on the error as `error.idempotencyKey`. A write that is sent again with the same key and the same request answers the first result and does nothing twice. A missed order is better than a duplicate one, so repeat a write only where `retryable` is `true`, or with the same key:
+Every write (`POST`, `PUT`, `PATCH`, `DELETE`) carries an `Idempotency-Key`: a random UUID for each call, or yours (`idempotencyKey` in the request, or in the options of the call). The error of a
+failed write names the key it was sent with (`error.idempotencyKey`). To repeat a write, send it again with the **same** key: the API answers the first
+result if the call was applied and applies it once if not, so nothing is done twice. A new key is a new call. The API keeps a key for 24 hours and answers a
+repeated key with the first result and the header `Idempotent-Replayed: true`. A call that failed before anything was applied does not use its key up. When
+the answer says the key is kept (`Idempotency-Key-Kept: true`) the call may have been applied: the same key is refused with a `409`
+`idempotency_in_progress` until the first call is settled, so read the state first. A missed order is better than a duplicate one.
 
 ```ts
 try {
-    return await client.orders.create({ id, body })
+    return await client.orders.create({ id, body, idempotencyKey: 'signal-4711' })
 } catch (error) {
     if (error instanceof RateLimitError) {
         const seconds = error.retryAfter ?? 1
@@ -214,79 +293,91 @@ try {
 }
 ```
 
-## Another environment (development and testing)
+`error.retryable` is **advice only**, and the SDK never acts on it. It is true only where repeating the same call (a write: with the same idempotency key)
+is safe:
 
-A client talks to production, `https://api.traderspost.io`, with no configuration, and a token for a live account trades with real
-money. Pointing it elsewhere is always explicit, in one of three ways. The SDK never reads a URL variable on its own: the only
-environment variable `createClient` reads is `TRADERSPOST_TOKEN`.
+- A read: after a `429`, `502`, `503` or `504`, and when no answer came (a timeout included).
+- A write: only after a `429`, after a `503` that carries `Retry-After` and does not say `outcome_unknown` or `Idempotency-Key-Kept: true`, and after a
+  connection that failed before the request was sent (host not found, connection refused).
+- A write that reaches a broker (placing, modifying or cancelling an order, cancelling all orders, closing a position, closing all positions, and the
+  previews of them): only after a `429` (the API's own rate limit, nothing reached the broker) or a connection that failed before the request was sent,
+  never after a `503`.
+- It is false for a write after a bare `502`, `503` or `504`, a timeout, a lost connection or a body that stalled (it may have been applied: read the
+  state, then decide), and for every other `4xx`.
 
-1. **Options**: `baseUrl` (the API) and `gatewayUrl` (the stream gateway; the default is the address the streaming session names).
-2. **The opt-in helper** `TradersPostClient.fromEnv()` reads `TRADERSPOST_TOKEN`, `TRADERSPOST_BASE_URL` and
-   `TRADERSPOST_GATEWAY_URL`, and nothing else, when you call it. An option you pass wins over its variable, and an empty variable
-   counts as unset. It is for development, tests and CI of your own app; a customer-facing app uses `createClient`.
-3. **A private certificate authority** (a development stack with its own CA). For the REST client and the stream's default
-   `WebSocket`, start node with `NODE_EXTRA_CA_CERTS=/path/ca.pem` (tested here against a local TLS server signed by a throwaway CA).
-   For one client only, the stream takes the CA per socket with the `ws` package:
-   `client.stream({ webSocket: WebSocket, webSocketOptions: { ca: readFileSync('/path/ca.pem') } })` (`WebSocket` from `ws`; also
-   tested). Without the CA, the connection fails and the stream reports it as a reconnect. For the REST client of one process
-   only, pass your own `fetch` built with that CA (undici's `Agent({ connect: { ca } })`).
+`error.outcomeUnknown` is true only for a **write** that may have been applied, with no definitive answer: a timeout, a lost connection or a stalled body
+after the request was sent, a `408`, a bare `502`, `503` or `504` (a `503` without `Retry-After`, or one that says `outcome_unknown` or
+`Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`)
+and a `408` leave the outcome unknown, whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for
+a read, for a `429`, for a `4xx` other than `408`, or for a failure before the request was sent, and never together with the advice to retry. **When the
+outcome is unknown the call may have been applied: read the state, or repeat it with the same idempotency key; never repeat it with a new key.**
+A `409` `idempotency_in_progress` on that repeat means the first call is not settled yet: read the state, or ask again later with the same key.
 
-```ts
-import { createClient, TradersPostClient } from '@traderspost/sdk'
+### After a timeout on `orders.create`
 
-// 1. Options
-const development = createClient({
-    token: 'tp_...',
-    baseUrl: 'https://api.staging.example',
-    gatewayUrl: 'wss://stream.staging.example',
-})
+A timeout while waiting for the answer to a write (`APITimeoutError`, or another `APIConnectionError` such as a connection reset) leaves you not knowing whether the order was placed. **The SDK does not send it again for you**, because it can have been placed. The safe repeat is **the same request with the same `Idempotency-Key`**, which can never place the order twice:
 
-// 2. The opt-in helper (TRADERSPOST_TOKEN, TRADERSPOST_BASE_URL, TRADERSPOST_GATEWAY_URL)
-const fromEnvironment = TradersPostClient.fromEnv()
-```
+- the first call finished: the same key answers its result again (`Idempotent-Replayed: true`) and places nothing new;
+- the first call is still running: `409` `idempotency_in_progress` with `Retry-After`: wait that long and send the same request with the same key again;
+- the first call may have been applied and its key is kept (`409` `idempotency_in_progress` with no `Retry-After`, `Idempotency-Key-Kept: true`): read the orders and positions before you do anything else.
 
-[`examples/environment.ts`](examples/environment.ts) is compiled by CI.
-
-## Safe trading
-
-- Preview a write before you send it, with the `preview...` method of the operation.
-- Send your own `idempotencyKey` on every order you may repeat from a restart of your program: the same key and request answers the
-  first result and places nothing twice.
-- Decimal amounts (quantities, prices) are **strings**, so nothing is rounded on the way.
-- Errors are `application/problem+json` (RFC 9457) with a stable `code`.
-
-## Streaming
-
-`client.stream()` gives real-time **quotes, orders and positions** over WebSockets. It is an async iterator of typed events, and it keeps
-itself connected for hours: a new session for every connection, your subscriptions again after each reconnect, a ping every 20 seconds,
-the session renewed before it ends, and exponential back-off with jitter after a drop. Quotes come from the market endpoint, orders
-and positions from the trading endpoint; the stream opens the sockets your subscriptions need, each with its own loop.
-
-> **Paper is an account that streams quotes, not orders or positions.** A TradersPost Paper account is in the session's `accounts` like
-> any other, with `channels: ['quotes']` only. A token whose only account is a Paper account gets a market-only session: the market
-> endpoint, no trading endpoint. Stream its quotes with `accounts: 'all'` or its id (each quote is tagged with the Paper account's id);
-> `sources` stay available to name TradersPost's own feeds. Orders and positions need a broker account that streams (a broker's own
-> paper account, Alpaca paper for example): naming the Paper account for them is refused with `insufficient_scope`, and a subscription
-> to `orders` or `positions` on a session with no trading endpoint ends the stream with a `StreamClosedError` for the `trading` endpoint
-> (`cause: 'no-scope'` on `stream.closed`). Poll `client.orders.list()` and `client.positions.list()` for the TradersPost account
-> instead. See [Streaming](https://docs.traderspost.io/developer-resources/public-api-streaming).
+Pass your own key and keep it for the repeat (a key the SDK made for the call is on the error as `error.idempotencyKey`):
 
 ```ts
-// A Paper-only token: a market-only session whose accounts list the Paper account (quotes only).
-const stream = client.stream({
-    subscriptions: [{ channels: ['quotes'], symbols: ['AAPL'], accounts: 'all' }],
-})
+import { APIConnectionError, APITimeoutError } from '@traderspost/sdk'
 
-for await (const event of stream) {
-    if (event.type === 'quote') {
-        // event.source.connectionAccountId is the Paper account's id.
-        console.log(event.source.connectionAccountId, event.data.symbol, event.data.last)
+const key = crypto.randomUUID() // or one derived from your own record of the order
+
+try {
+    return await client.orders.create({ id, body, idempotencyKey: key })
+} catch (error) {
+    if (error instanceof APIConnectionError || error instanceof APITimeoutError) {
+        // Same request, same key: the answer to the first call, or the first call's refusal; never a second order.
+        return await client.orders.create({ id, body, idempotencyKey: key })
     }
+
+    throw error
 }
 ```
 
-To read TradersPost's own feeds without naming an account, use `sources` instead: `{ channels: ['quotes'], sources: ['massive'] }`
-(the `hello` event lists the ids).
+## The HTTP answer
+
+A call answers the model, not the HTTP response. To read how the API answered (the status, the headers such as the rate limit, the request id to quote when you ask for help, and whether a repeated write was answered from its saved result by its `Idempotency-Key`), pass `onResponse` to `createClient` for every call, or in the options of one call:
+
+```ts
+await client.orders.create({ id, body }, { onResponse: info => console.log(info.replayed, info.requestId) })
+```
+
+`info` has `status`, `headers`, `requestId`, `replayed` (the `Idempotent-Replayed` header), `method` and `url`. It is called once per call, for failures too.
+
+A call that fails gives you an error that carries the status, the headers and the request id (see Errors).
+
+## Decimals
+
+Money, quantities and prices are decimal strings on the wire and stay strings in every answer, so no digit is rounded or lost (`"190.45"`). The API takes a plain decimal in a request: digits, an optional minus sign and a fraction, no exponent. JavaScript has no exact decimal type, so a request takes the string as well: `quantity: '10.5'`. A `number` does not compile for a decimal field.
+
+Do not build an amount from a binary float: `0.1 + 0.2` is not `0.3`.
+
+## Streaming
+
+Streaming gives you real-time **quotes, orders and positions** over WebSockets, as typed messages. It speaks the protocol of the
+[streaming guide](https://docs.traderspost.io/docs/developer-resources/public-api-streaming), and a stream only reads: it never places,
+changes or cancels an order. Decimals are strings, as everywhere in the SDK.
+
+The API has two endpoints, one for market data and one for trading, and the token needs the scope of each one you use:
+
+| Endpoint | Carries | Scope |
+|---|---|---|
+| market | `quotes` | `stream:market` |
+| trading | `orders` and `positions` | `stream:trading` |
+
+A **session** (`POST /v1/streaming/sessions`) lists the endpoints your token may use with one single-use **ticket** for each, the
+`accounts` it can carry (with the `channels` each may receive) and the `limits` of your plan. The SDK opens a session for every connection,
+connects each socket with its ticket, subscribes, and opens only the sockets your subscriptions need: quotes use the market endpoint,
+orders and positions the trading endpoint. A plan allows a few connections for each endpoint (the `limits` of the session say how many), and
+a newer connection beyond that closes the oldest with `4409`.
+
+`client.stream()` is an async iterator of typed events, and it keeps itself connected for hours. It opens the sockets your subscriptions need, each with its own loop.
 
 ```ts
 import { createClient, StreamClosedError } from '@traderspost/sdk'
@@ -295,7 +386,7 @@ import { createClient, StreamClosedError } from '@traderspost/sdk'
 const client = createClient()
 
 async function main(): Promise<void> {
-    // Quotes come from the market endpoint, orders and positions from the trading one: the stream opens what it needs.
+    // Quotes come from the market endpoint; the stream opens what it needs and keeps itself connected.
     const stream = client.stream({
         subscriptions: [
             {
@@ -303,7 +394,6 @@ async function main(): Promise<void> {
                 symbols: ['AAPL', 'MSFT'],
                 minIntervalMs: 250,
             },
-            { channels: ['orders', 'positions'] },
         ],
     })
 
@@ -318,14 +408,6 @@ async function main(): Promise<void> {
                         event.data.bid,
                         event.data.ask,
                     ) // decimals are strings
-                    break
-                case 'snapshot':
-                    console.log(
-                        `${event.stream}: ${event.data.length} items, replace what you hold`,
-                    )
-                    break
-                case 'order':
-                    console.log('order', event.order.id, event.order.status)
                     break
                 case 'stream.reconnecting':
                     console.log(
@@ -351,7 +433,7 @@ main().catch(error => {
 })
 ```
 
-[`examples/stream.ts`](examples/stream.ts) is this snippet, and CI compiles it.
+[`examples/stream-quotes.ts`](examples/stream-quotes.ts) streams quotes, and [`examples/stream-orders.ts`](examples/stream-orders.ts) streams orders and positions; CI compiles both.
 
 **Which WebSocket.** The stream uses the global `WebSocket` (Node.js 22+, Bun, Deno, browsers), and sends the ticket as the subprotocol
 `ticket.<ticket>`. On Node.js 20 there is none: install the optional package with `npm install ws` and the stream finds it (it sends the
@@ -361,25 +443,90 @@ refuses a handshake with 503 or 429 the stream only sees a failed connection and
 `Retry-After` is not available. `ws` exposes the refused response, so with `ws` the stream honours `Retry-After`; to have that on Node.js
 22 too, pass `webSocket: WebSocket` from `ws`.
 
-**Another gateway, your own certificate authority.** `client.stream({ gatewayUrl: 'wss://relay.internal:8443' })` connects to your gateway instead of the one the session names: its scheme, host and port replace those
-of each session address, whose path (`/stream/market`) is kept, and `http` and `https` mean `ws` and `wss`. A value with a path, query,
-credentials or another scheme throws a `ConfigurationError` at once; a different path needs your own `webSocket`. `webSocket` takes any class like the global `WebSocket`, and
-`webSocketOptions` is its third constructor argument (with `ws`: `{ ca }`, `{ agent }`) and sends the ticket as the `Authorization`
-header, which `ticketIn: 'header' | 'subprotocol'` also sets. To trust a CA of your own, the simplest way for the stream and for REST
-alike is the environment: `NODE_EXTRA_CA_CERTS=/path/ca.pem node app.js` (the global `WebSocket` and `fetch` of Node.js read it). For
-one client only, give REST a `fetch` that uses an undici `Agent` (`createClient({ fetch: (url, init) => undiciFetch(url, { ...init,
-dispatcher: new Agent({ connect: { ca } }) }) })`) and the stream `webSocket: WebSocket` from `ws` with `webSocketOptions: { ca }`.
-
 **Events.** Each event has a `type` you can switch on, and every server message has the `endpoint` it came on (`'market'` or
 `'trading'`). Messages are named and typed like the REST answers: camelCase (`connectionAccountId`, `brokerSlug`, `asOf`; the wire's
 underscores, documented on the
-[Stream messages](https://docs.traderspost.io/developer-resources/public-api-reference/streaming) page, are converted), times are `Date`,
+[Stream messages](https://docs.traderspost.io/docs/developer-resources/public-api-reference/streaming) page, are converted), times are `Date`,
 decimals are strings, and the `order` of an `order` message (the wire's `data`, with the `event` that happened and the `fill`) and the `quote` of a quote message are the same `Order` and `Quote` that
 `client.orders.get()` and `client.quotes.get()` return. The `position` of a `position` message is a `PositionChange` (`symbol`, `assetClass`, `side`, `quantity`, `closed`, `averageEntryPrice`, null when the broker does not say), not a full `Position`; the items of a `positions` snapshot are full `Position`s. An order's `status` is `OrderStatus` (constants such as
 `OrderStatus.Filled`, and a type that is the known values or any other string), so a status a broker adds later is kept as it is.
 `quote`, `order`, `position`, `snapshot`, `account.status`, `source.status`, `access.changed`, `subscribed`, `error` and `goodbye` are
 typed; an enum the API grows keeps its unknown values. A message of a type this version does not know, or a frame that is not JSON,
-is an `unknown` event with the `raw` value: it never ends the stream. The `state` of `account.status` and `source.status` is `'connecting'`, `'open'`, `'reconnecting'` or `'closed'`, and any other string a later gateway adds; `stream.reconnecting`'s `attempt` counts from 1. The stream adds its own events, named `stream.*`:
+is an `unknown` event with the `raw` value: it never ends the stream. The `state` of `account.status` and `source.status` is `'connecting'`, `'open'`, `'reconnecting'` or `'closed'`, and any other string a later gateway adds. The stream adds its own events, named `stream.*` (below).
+
+**Callbacks instead of a loop.** `stream.on('quote', event => ...)` (or `'*'`) and `await stream.start()`, which resolves when the stream
+ends and rejects with the error that ended it.
+
+### Subscriptions
+
+A subscription names what to watch:
+
+- `quotes` take `symbols`, and optionally `minIntervalMs`: at most one quote of a symbol in that many milliseconds (the latest one).
+- `orders` and `positions` take the `accounts` to follow, and can be narrowed by asset class and, for orders, by event.
+- `accounts` is `"all"` (the default, accounts added later included) or a list of connection account ids.
+- `sources` are TradersPost's own market data feeds (`massive`, `traderspost`: the `hello` lists them) for `quotes`. They are not accounts,
+  they need no account at all, and naming only `sources` leaves `accounts` out.
+
+Every subscription is sent again after each reconnect, so you subscribe once. A subscription over the limits of your plan is refused.
+
+A subscription is an object in `subscriptions`: `{ channels: ['quotes'], symbols: ['AAPL'], minIntervalMs: 250, accounts: 'all', sources: ['massive'] }`, or `{ channels: ['orders', 'positions'] }`. More can be added while the stream runs with `stream.subscribe({ ... })`, which returns a handle with `unsubscribe()`.
+
+### TradersPost Paper accounts
+
+A TradersPost Paper account is an account like any other, and it **streams quotes only**: its `channels` are `["quotes"]`, there is no
+orders or positions stream for it, and naming it for them is refused by the gateway with `insufficient_scope`. A token whose only streamable
+account is a Paper account (with `stream:market`) therefore gets a **market-only session**: the market endpoint, no trading endpoint. Its
+quotes arrive tagged with the Paper account's id, for `accounts` `"all"` or for its id. `sources` stay available to name TradersPost's own
+feeds. For orders and positions, stream a broker account that carries them (a broker's own paper account works), or poll the REST API
+for the Paper account.
+
+A subscription to orders or positions on a session with no trading endpoint (the token lacks `stream:trading`, or none of its accounts
+carries orders and positions) is never retried: the stream ends at once, without connecting, with an error that says the session has no
+trading endpoint. A token with only `stream:trading` and no account that streams orders or positions has no session at all: the API
+answers `422` `no_streamable_accounts`.
+
+```ts
+// A Paper-only token: a market-only session whose accounts list the Paper account (quotes only).
+const stream = client.stream({
+    subscriptions: [{ channels: ['quotes'], symbols: ['AAPL'], accounts: 'all' }],
+})
+
+for await (const event of stream) {
+    if (event.type === 'quote') {
+        // event.source.connectionAccountId is the Paper account's id.
+        console.log(event.source.connectionAccountId, event.data.symbol, event.data.last)
+    }
+}
+```
+
+To read TradersPost's own feeds without naming an account, use `sources` instead: `{ channels: ['quotes'], sources: ['massive'] }`
+(the `hello` event lists the ids).
+
+A subscription to `orders` or `positions` on a session with no trading endpoint ends the stream with a `StreamClosedError` for the `trading` endpoint (`cause: 'no-scope'` on `stream.closed`).
+
+### Staying connected
+
+You read messages; the stream does the rest, for each socket on its own:
+
+- **A new session for every connection**, because a ticket works once. It connects with the subprotocol `traderspost.v1` and the ticket,
+  waits for `hello`, and subscribes. The market and the trading socket that connect together share one session request (it holds a ticket
+  for each endpoint); a reconnect always opens a session of its own.
+- **It notices a dead connection**: a `ping` every 20 seconds, and 60 seconds with nothing received end the socket and reconnect.
+- **It renews the session** (about 15 minutes long) with `reauthorize` three minutes before it ends, using a new session's ticket, without
+  dropping the socket. A renewal that fails is not asked again at once: the socket ends with its session and the reconnect opens the next.
+- **It reconnects with a back-off**: before attempt `n` it waits `min(30 s, 1 s * 2^n)` plus up to a second of jitter, and starts again
+  from the first wait only after a connection stayed up for 30 seconds. It never waits less than one second, even after a clean
+  close, a `goodbye` of 0 ms or a `Retry-After` of 0, so a server that closes at once cannot make a tight loop. `goodbye.reconnect_after_ms`
+  (with jitter) and the `Retry-After` of a refused session or handshake (seconds or a date, honored in full up to an hour) can only make the
+  wait longer. Closing the stream ends a wait at once.
+- **It tells you what it does**: every SDK reports a reconnect in its own messages, so a stream that cannot connect is never silent.
+
+Delivery is at most once and there is no replay. After every reconnect the trading stream begins with new **snapshots** of orders and
+positions: replace what you hold with a snapshot, do not merge it (a large state arrives in chunks that share a `seq`). Quotes have no
+snapshots: the next quote replaces the last. Each order and position event carries a `seq` that rises by one for each account and stream,
+so a `seq` that skips means you missed something: ask for new snapshots.
+
+The stream adds its own events, named `stream.*`; `stream.reconnecting`'s `attempt` counts from 1:
 
 | Event | When |
 |---|---|
@@ -389,42 +536,80 @@ is an `unknown` event with the `raw` value: it never ends the stream. The `state
 | `stream.gap` | You read too slowly and `dropped` events were lost; the endpoint reconnects for fresh snapshots. |
 | `stream.renewal_failed` | The session could not be renewed; the socket ends with its session and the stream reconnects. |
 
-**Stopping.** `await stream.close()` ends the stream (closes the sockets with 1000, cancels the timers, the back-off waits and a session
-being opened) and is safe to call twice. So are leaving the `for await` loop with `break`, and aborting the `signal` option. Closes 4403
-and 4400 are fatal: the loop throws a `StreamClosedError` after the events before it, and a refused session throws the usual
-`AuthenticationError` or `PermissionDeniedError`. Close 4410 (idle) ends that endpoint quietly. Close 4409 (a newer connection replaced
-this one) is not reconnected unless you pass `reconnectOnReplaced: true`, because two clients would take the stream from each other
-forever. No error or event the stream writes ever holds a token or a ticket.
+`stream.resync(subscription?)` asks for new snapshots after a gap in `seq`. The quotes and the trading endpoint share one session request at a connect and at a renewal, and a renewal that fails is not asked again before the next session.
+A `Retry-After` of a refused session or handshake is waited in full (up to an hour), and never less than the back-off of that attempt.
 
-**Slow readers.** Events wait in a queue of `maxQueue` (default 1000). Quotes are conflated: an unread quote of a symbol is replaced by the
-newer one, so a slow reader sees the latest value and never a backlog. Orders, positions and snapshots are never replaced; if they pile up
-to the bound all the same, the unread data of that endpoint is dropped, a `stream.gap` event says so, and the endpoint reconnects to
-receive snapshots. Nothing is lost silently.
+### Close codes and refusals
 
-**Callbacks instead of a loop.** `stream.on('quote', event => ...)` (or `'*'`) and `await stream.start()`, which resolves when the stream
-ends and rejects with the error that ended it. More subscriptions can be added while it runs with `stream.subscribe({ ... })`, which
-returns a handle with `unsubscribe()`; `stream.resync(subscription?)` asks for new snapshots after a gap in `seq`.
+| Close | Means | The stream |
+|---|---|---|
+| `4403` | access removed (a revoked token, a lost scope) | stops with an error, no retry |
+| `4400` | protocol error | stops with an error, no retry |
+| `4410` | idle: nothing subscribed, or no ping answered | ends that endpoint for good |
+| `4409` | a newer connection of yours replaced this one | ends that endpoint, unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
+| any other (`1006`, `4401`, `4408`, `4429`, `4500`, `4503`, `4509`...) | the connection ended | reconnects with the back-off, new session |
 
-**Testing.** `client.stream({ webSocket, clock, random })` takes a `WebSocket` constructor, a clock (`now`, `setTimeout`,
+A session the API refuses with any 4xx but 408 and 429 (a revoked token, a missing scope, streaming not enabled, no streamable account),
+and a WebSocket handshake refused with such a 4xx, end the stream with that error: asking again gets the same answer. A 429, a 5xx, a
+refused connection and a lost one are waited out and tried again. The one exception is a handshake refused with `401` (an expired or used
+ticket): it gets one more try with a fresh session, a second `401` in a row ends the stream, and a connection that reached `hello` gives the
+retry back.
+
+- Closes `4403` and `4400` are fatal: the loop throws a `StreamClosedError` after the events before it (`closeCode`, `endpoint`).
+- A refused session throws the usual `AuthenticationError` or `PermissionDeniedError` (or the error of its status).
+- A WebSocket handshake refused with a 4xx (seen with the `ws` package) ends the stream with a `StreamClosedError` whose `status` is the HTTP status; 408 and 429 wait and reconnect.
+- Close `4410` (idle) ends that endpoint quietly.
+- Close `4409` is not reconnected unless you pass `reconnectOnReplaced: true`.
+
+### Slow readers
+
+Quotes are conflated by design: you get the latest quote of a symbol, not every tick (ticks of one symbol within about 16 ms arrive as the
+latest, and `minIntervalMs` paces them further). Between the socket and your code there is a bounded queue of 1000 messages.
+Orders, positions and snapshots are never dropped silently. A reader that stays far behind is handled by the server, which sends only the latest quote
+of each symbol and, at a backlog of about 2 MiB, closes the socket with `4509`; the stream reconnects and the snapshots bring you up to date.
+
+Events wait in a queue of `maxQueue` (default 1000). Quotes are conflated: an unread quote of a symbol is replaced by the newer one, so a slow reader sees the latest value and never a backlog. Orders, positions and snapshots are never replaced; if they pile up to the bound all the same, the unread data of that endpoint is dropped, a `stream.gap` event says so, and the endpoint reconnects to receive snapshots. Nothing is lost silently.
+
+### Closing
+
+Close the stream when you are done: it closes the sockets with `1000`, ends every wait and releases its tasks or threads. Closing it twice
+is safe. A ticket or a token is never written to an error message, a message or a log.
+
+`await stream.close()` ends the stream (it cancels the timers, the back-off waits and a session being opened). So does leaving the `for await` loop with `break`, and aborting the `signal` option.
+
+### Another gateway, your own certificate authority
+
+`client.stream({ gatewayUrl: 'wss://relay.internal:8443' })` connects to your gateway instead of the one the session names: its scheme, host and port replace those
+of each session address, and `http` and `https` mean `ws` and `wss`. A path on the gateway URL is kept as a prefix of the session address's path
+(`/stream/market`), the way the path of `baseUrl` is for REST: `wss://proxy.example/tp` reaches `/tp/stream/market`, and a trailing slash makes no double slash. A value with a query,
+credentials, a fragment or another scheme throws a `ConfigurationError` at once. `webSocket` takes any class like the global `WebSocket`, and
+`webSocketOptions` is its third constructor argument (with `ws`: `{ ca }`, `{ agent }`) and sends the ticket as the `Authorization`
+header, which `ticketIn: 'header' | 'subprotocol'` also sets. To trust a CA of your own, the simplest way for the stream and for REST
+alike is the environment: `NODE_EXTRA_CA_CERTS=/path/ca.pem node app.js` (the global `WebSocket` and `fetch` of Node.js read it). For
+one client only, give REST a `fetch` that uses an undici `Agent` (`createClient({ fetch: (url, init) => undiciFetch(url, { ...init,
+dispatcher: new Agent({ connect: { ca } }) }) })`) and the stream `webSocket: WebSocket` from `ws` with `webSocketOptions: { ca }`.
+
+### Testing and tuning
+
+`client.stream({ webSocket, clock, random })` takes a `WebSocket` constructor, a clock (`now`, `setTimeout`,
 `clearTimeout`) and the randomness of the jitter, so a test runs a stream against a fake gateway without a network or a real wait.
 Tuning: `pingIntervalMs` (20000), `silenceTimeoutMs` (60000: a connection that says nothing for that long is dropped), `renewLeadMs`
 (180000), `backoffBaseMs` (1000) and `backoffMaxMs` (30000).
 
-**Request volume.** The stream never reconnects in a tight loop: the wait before any reconnect is at least one second, whatever the
-server's `goodbye`, a `Retry-After` of 0 or a small `backoffBaseMs` say. The wait grows exponentially with jitter up to `backoffMaxMs`
-and starts again only after a connection has been ready (from its `hello`) for 30 seconds. A `Retry-After` of a refused session or
-handshake is waited in full (up to an hour), and never less than the back-off of that attempt. A session the API refuses for a reason a
-retry cannot change (401, 403, 422, any 4xx but 408 and 429) ends the stream with that error instead of asking again. The same holds
-for a WebSocket handshake refused with an HTTP 4xx (seen with the `ws` package): 408 and 429 wait and reconnect, any other 4xx ends the
-stream with a `StreamClosedError` whose `status` is the HTTP status, except that a 401 (an expired or used ticket) gets one more try
-with a fresh session; a second refusal in a row ends the stream, and a connection that reached `hello` resets that count. The quotes and the
-trading endpoint share one session request at a connect and at a renewal, and a renewal that fails is not asked again before the next
-session.
-
 ## Testing your code
 
+Code that uses the SDK is tested without a network, at one of two levels:
+
+- **Put a double in place of the client**, or of the one group of calls your code uses, and the test decides what each call answers.
+- **Keep the real client and replace its transport**: pass your own `fetch` to `createClient` and answer with a `Response`. The SDK's own code (decoding, errors, `retryable`, `outcome_unknown`) then
+  runs against the answers you script, and nothing leaves the process.
+
+Whichever you use, a good test double never reaches the network (a test needs no real token: any non-empty string builds a client); answers the
+calls the test scripted and fails on any other, so a test never reaches the network by accident; and can answer a call with a failure built the way the
+SDK builds one (a status, a code, `retry after`, the `retryable` and `outcome_unknown` advice), so the code that handles a failure is tested too. The SDK never retries, so a scripted failure is one call: a test of your own retry counts the calls itself.
+
 The client is an interface (`TradersPostClient`) of plain objects, one interface a group (`StrategiesResource`, ...), so code that
-takes a client can be tested with a stub, and nothing needs a network:
+takes a client can be tested with a stub:
 
 ```ts
 import type { StrategiesResource, TradersPostClient } from '@traderspost/sdk'
@@ -450,7 +635,7 @@ console.assert((await enabledNames({ strategies })).join() === 'Momentum')
 ```
 
 `@traderspost/sdk/testing` has a ready-made fake: methods you stub are used, any other call throws, so a test never reaches the network
-by accident, and no cast is needed:
+by accident, and no cast is needed (`stream` takes what `client.stream()` returns in the test):
 
 ```ts
 import { fakeClient } from '@traderspost/sdk/testing'
@@ -458,13 +643,34 @@ import { fakeClient } from '@traderspost/sdk/testing'
 const client = fakeClient({ account: { get: async () => ({ id: '1', name: 'Test' } as AccountDetails) } })
 ```
 
-To test the real client against a fake server instead, pass `fetch` to `createClient` and answer with a `Response`.
+To test a failure, make a stub throw an error you build: `new RateLimitError('Too many requests', { status: 429, retryAfter: 2, retryable: true })`.
+
+## Safe trading
+
+- **Preview a write before you send it.** An operation that can be previewed has a `preview` twin that changes nothing and answers
+  what the write would do (`client.orders.previewCreate(...)` next to `client.orders.create(...)`); see [Dry runs](#dry-runs).
+- **Send your own idempotency key on every order you may repeat.** Every write carries an `Idempotency-Key`: a random one the client
+  makes, or yours (`idempotencyKey: "signal-4711"` in the request). The same key and the same request answer the first result and place nothing
+  twice (the API keeps a key for 24 hours), so a program that restarts after an unknown outcome repeats the order with the key it
+  used. A new call with a new key is a new order.
+- **Decimal amounts (quantities, prices) are strings**, so nothing is rounded on the way; see [Decimals](#decimals).
+- **Errors are `application/problem+json`** (RFC 9457) with a stable `code` (`error.code`): switch on it, never on
+  the message.
+- **The SDK never retries a call.** It sends each call once; the `retryable` and `outcome_unknown` flags of an error are advice for you to act
+  on, spelled as the language does (see [Retries and idempotency](#retries-and-idempotency)).
 
 ## Versioning
 
-The package follows [semantic versioning](https://semver.org). While it is `0.x`, a minor version may change the API; every release
-is listed in the repository's releases. The API itself is versioned in the path (`/v1`): a new version of this package never
-changes what `/v1` does.
+The SDK follows [semantic versioning](https://semver.org): a patch release never changes the API. While it is in preview (`0.x`) a
+minor version may change the API, so pin the minor version you use; every release is listed in the releases of the repository.
+
+The API it talks to is versioned in the path (`/v1`), and a new version of this SDK never changes what `/v1` does. `/v1` changes only
+in ways that keep working code working: a new member in an answer and a new value of an enumeration are not breaking changes, so the SDK
+reads them instead of failing.
+
+A value an enum gets later is passed through as the raw string, which you can send back unchanged.
+
+The package exports `VERSION`.
 
 ## Documentation
 
