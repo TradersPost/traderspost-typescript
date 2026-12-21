@@ -8,7 +8,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | `@traderspost/sdk` (npm) |
 | Requires | Node.js 20 or newer, or any runtime with `fetch` |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.2.0 is published to npm. |
+| Status | **Preview.** Version 0.3.0 is published to npm. |
 
 ## Install
 
