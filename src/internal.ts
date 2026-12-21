@@ -61,42 +61,62 @@ export interface RequestOptions {
     timeout?: number | undefined
     /**
      * Writes only: the `Idempotency-Key` of this call, instead of the one the SDK makes (and instead of the `idempotencyKey` of the
-     * request). Ignored on a read, which carries no key.
+     * request). A read and a preview carry no key: the option does not exist on them, and a script that passes one anyway gets an
+     * `InvalidArgumentError` before anything is sent.
      */
     idempotencyKey?: string | undefined
     /**
-     * Extra request headers for this call, a trace id for example. They never replace `Authorization`, `Content-Type`, `Accept`,
-     * `User-Agent` or `Idempotency-Key` (use `idempotencyKey`).
+     * Extra request headers for this call, a trace id for example. `Authorization`, `Content-Type`, `Accept`, `User-Agent` and
+     * `Idempotency-Key` belong to the SDK (use `idempotencyKey`): passing one is an `InvalidArgumentError` before anything is sent.
      */
     headers?: Record<string, string> | undefined
     /** Called with the answer of this call, success or failure (after the client's own `onResponse`). */
     onResponse?: ((info: ResponseInfo) => void) | undefined
 }
 
+/** What one call of a read or of a preview can override: {@link RequestOptions} without the idempotency key, which neither carries. */
+export type KeylessRequestOptions = Omit<RequestOptions, 'idempotencyKey'>
+
+/**
+ * What a call is, for the SDK: `'broker'` is a write that may reach a broker (an order or position write); `'preview'` and
+ * `'brokerPreview'` are the dry runs of a write and of such a write, which carry no idempotency key.
+ */
+export type CallKind = 'call' | 'broker' | 'preview' | 'brokerPreview'
+
+/** What the SDK owns in a request and a call's `headers` cannot set. @internal */
+export const PROTECTED_HEADERS = new Set([
+    'authorization',
+    'content-type',
+    'accept',
+    'user-agent',
+    'idempotency-key',
+])
+
 const CALL = Symbol('traderspost.call')
+
+interface Call extends RequestOptions {
+    brokerWrite?: boolean
+    preview?: boolean
+}
 
 /** The `RequestInit` the generated classes pass on to the client's fetch, which reads the per-call options back. @internal */
 export function callInit(
     options?: RequestOptions,
-    brokerWrite = false,
+    kind: CallKind = 'call',
 ): RequestInit {
     return {
         signal: options?.signal,
-        [CALL]: { ...options, brokerWrite },
+        [CALL]: {
+            ...options,
+            brokerWrite: kind === 'broker' || kind === 'brokerPreview',
+            preview: kind === 'preview' || kind === 'brokerPreview',
+        },
     } as RequestInit
 }
 
 /** @internal */
-export function callOptions(
-    init: RequestInit | undefined,
-): RequestOptions & { brokerWrite?: boolean } {
-    return (
-        (
-            init as
-                | { [CALL]?: RequestOptions & { brokerWrite?: boolean } }
-                | undefined
-        )?.[CALL] ?? {}
-    )
+export function callOptions(init: RequestInit | undefined): Call {
+    return (init as { [CALL]?: Call } | undefined)?.[CALL] ?? {}
 }
 
 /** The init without the per-call options, which are no business of `fetch`. @internal */

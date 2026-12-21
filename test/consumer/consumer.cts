@@ -1,4 +1,4 @@
-import { createClient, VERSION, NotFoundError, OrderSide, type ListStrategiesRequest, type TradersPostClient } from '@traderspost/sdk'
+import { createClient, VERSION, NotFoundError, OrderSide, type StrategiesListRequest, type TradersPostClient } from '@traderspost/sdk'
 
 const client: TradersPostClient = createClient({ token: 't' })
 
@@ -20,7 +20,7 @@ export async function names(): Promise<string[]> {
     return names
 }
 
-export const request: ListStrategiesRequest = { owned: undefined, orderBy: undefined }
+export const request: StrategiesListRequest = { owned: undefined, orderBy: undefined }
 export const baseUrl = createClient({ token: 't', baseUrl: 'http://localhost:8089' })
 export const version: string = VERSION
 

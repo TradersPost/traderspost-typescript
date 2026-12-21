@@ -1,6 +1,7 @@
 import { createClient, TradersPostClient } from '@traderspost/sdk'
 
-// 1. Options: explicit, always. The default is production.
+// 1. Options, explicit and always: the default is production. A path on either address is kept as a prefix
+//    (a gateway behind a proxy at https://proxy.example/tp is gatewayUrl: 'wss://proxy.example/tp').
 export const development = createClient({
     token: 'tp_...',
     baseUrl: 'https://api.staging.example',

@@ -5,6 +5,7 @@ import {
     InvalidArgumentError,
     TradersPostError,
 } from './errors'
+import { Queue } from './queue'
 import { decode } from './stream-decode'
 import type {
     ClosedEvent,
@@ -198,10 +199,11 @@ export interface StreamOptions {
     /**
      * The WebSocket gateway to connect to instead of the one the session names, for a staging or local gateway or a relay:
      * `wss://relay.internal:8443`. Its scheme, host and port replace those of each address the session returns, and the session
-     * address's path (`/stream/market`) is kept; `http` and `https` mean `ws` and `wss`. A value with a path, query, credentials or
-     * another scheme is refused at once with a `ConfigurationError`. Default: the
-     * session's own address (no environment variable is read), which is the one that can move. (Another path needs the `webSocket` option.) The sessions themselves
-     * still go to the client's `baseUrl`.
+     * address's path (`/stream/market`) is kept after the path of the gateway URL, which is a prefix exactly as the path of `baseUrl` is
+     * for REST (`https://proxy.example/tp` reaches `/tp/stream/market`; a trailing slash makes no double slash); `http` and `https`
+     * mean `ws` and `wss`. A value with a query, credentials, a fragment or another scheme is refused at once with a
+     * `ConfigurationError`. Default: the session's own address (no environment variable is read), which is the one that can move.
+     * The sessions themselves still go to the client's `baseUrl`.
      */
     gatewayUrl?: string | undefined
     /** Time, for a test. */
@@ -351,7 +353,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     private readonly parts = new Map<number, Part[]>()
     private readonly loops = new Map<StreamEndpointName, Endpoint>()
     private readonly listeners = new Map<string, Set<Listener>>()
-    private readonly items: Held[] = []
+    private readonly items = new Queue<Held>()
     private readonly pending = new Map<string, Held>()
     private readonly waiters: Waiter[] = []
     private readonly finished: Promise<void>
@@ -367,7 +369,9 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     private failureDelivered = false
 
     /** The gateway of `gatewayUrl`, parsed. @internal */
-    readonly gateway: { protocol: 'ws:' | 'wss:'; host: string } | undefined
+    readonly gateway:
+        | { protocol: 'ws:' | 'wss:'; host: string; prefix: string }
+        | undefined
 
     /** @internal */
     constructor(
@@ -707,7 +711,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         if (!this.closing) {
             this.closing = true
             this.controller.abort()
-            this.items.length = 0
+            this.items.clear()
             this.pending.clear()
 
             for (const loop of this.loops.values()) {
@@ -777,7 +781,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         }
     }
 
-    /** The address of a session's endpoint, with the scheme, host and port of the gateway when one is set; its path stays. @internal */
+    /** The address of a session's endpoint, with the scheme, host and port of the gateway when one is set; its path follows the gateway's path prefix. @internal */
     addressOf(address: string): string {
         if (this.gateway === undefined) {
             return address
@@ -786,6 +790,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         const url = new URL(address)
         url.protocol = this.gateway.protocol
         url.host = this.gateway.host
+        url.pathname = this.gateway.prefix + url.pathname
 
         return url.toString()
     }
@@ -836,24 +841,20 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         }
 
         const endpoint = event.endpoint
-        let dropped = 1
-
-        for (let index = this.items.length - 1; index >= 0; index--) {
-            const held = this.items[index]!
-
-            if (
+        const removed = this.items.removeWhere(
+            held =>
                 'endpoint' in held.event &&
                 held.event.endpoint === endpoint &&
-                DATA.has(held.event.type)
-            ) {
-                this.items.splice(index, 1)
-                dropped++
+                DATA.has(held.event.type),
+        )
 
-                if (held.key !== undefined) {
-                    this.pending.delete(held.key)
-                }
+        for (const held of removed) {
+            if (held.key !== undefined) {
+                this.pending.delete(held.key)
             }
         }
+
+        const dropped = removed.length + 1
 
         this.items.push({ event: { type: 'stream.gap', endpoint, dropped } })
         this.loops.get(endpoint)?.reset()
@@ -1536,13 +1537,15 @@ class Endpoint {
 
 /** @internal */
 /**
- * The gateway of `gatewayUrl`: only a scheme (`ws`, `wss`, `http`, `https`), a host and a port.
+ * The gateway of `gatewayUrl`: a scheme (`ws`, `wss`, `http`, `https`), a host, a port and an optional path, which prefixes the
+ * path of every stream address (without its trailing slash).
  *
  * @throws ConfigurationError when the value is anything else, a configuration error.
  */
 export function parseGatewayUrl(value: string): {
     protocol: 'ws:' | 'wss:'
     host: string
+    prefix: string
 } {
     let url: URL
 
@@ -1565,11 +1568,10 @@ export function parseGatewayUrl(value: string): {
         url.password !== '' ||
         url.search !== '' ||
         url.hash !== '' ||
-        (url.pathname !== '/' && url.pathname !== '') ||
         /[?#]/.test(value)
     ) {
         throw new ConfigurationError(
-            'gatewayUrl is a scheme, host and port only: no path, query, credentials or fragment (pass `webSocket` to change the path).',
+            'gatewayUrl is a scheme, host, port and optional path only: no query, credentials or fragment.',
         )
     }
 
@@ -1577,6 +1579,7 @@ export function parseGatewayUrl(value: string): {
         protocol:
             url.protocol === 'ws:' || url.protocol === 'http:' ? 'ws:' : 'wss:',
         host: url.host,
+        prefix: url.pathname.replace(/\/+$/, ''),
     }
 }
 

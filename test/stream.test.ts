@@ -1869,9 +1869,29 @@ test('gatewayUrl replaces the scheme, host and port of each session address and 
     }
 })
 
-test('gatewayUrl with a path, query, fragment, credentials or another scheme is a configuration error at once', () => {
+test('the path of gatewayUrl is a prefix of the stream path, as the path of baseUrl is for REST, and a trailing slash makes no double slash', async () => {
+    for (const [given, prefix] of [
+        ['wss://proxy.example/tp', '/tp'],
+        ['wss://proxy.example/tp/', '/tp'],
+        ['https://proxy.example/a/b//', '/a/b'],
+        ['wss://proxy.example/', ''],
+        ['wss://proxy.example', ''],
+    ] as const) {
+        const h = harness({
+            subscriptions: [QUOTES, ORDERS],
+            gatewayUrl: given,
+        })
+        await settle()
+        assert.deepEqual(h.sockets.map(socket => socket.url).sort(), [
+            `wss://proxy.example${prefix}/market`,
+            `wss://proxy.example${prefix}/trading`,
+        ])
+        await h.stream.close()
+    }
+})
+
+test('gatewayUrl with a query, fragment, credentials or another scheme is a configuration error at once', () => {
     for (const bad of [
-        'wss://relay.internal/stream',
         'wss://relay.internal?x=1',
         'wss://relay.internal#x',
         'wss://user:pw@relay.internal',

@@ -4,7 +4,7 @@ import { createClient, StreamClosedError } from '@traderspost/sdk'
 const client = createClient()
 
 async function main(): Promise<void> {
-    // Quotes come from the market endpoint, orders and positions from the trading one: the stream opens what it needs.
+    // Quotes come from the market endpoint; the stream opens what it needs and keeps itself connected.
     const stream = client.stream({
         subscriptions: [
             {
@@ -12,7 +12,6 @@ async function main(): Promise<void> {
                 symbols: ['AAPL', 'MSFT'],
                 minIntervalMs: 250,
             },
-            { channels: ['orders', 'positions'] },
         ],
     })
 
@@ -27,14 +26,6 @@ async function main(): Promise<void> {
                         event.data.bid,
                         event.data.ask,
                     ) // decimals are strings
-                    break
-                case 'snapshot':
-                    console.log(
-                        `${event.stream}: ${event.data.length} items, replace what you hold`,
-                    )
-                    break
-                case 'order':
-                    console.log('order', event.order.id, event.order.status)
                     break
                 case 'stream.reconnecting':
                     console.log(

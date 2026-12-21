@@ -7,9 +7,15 @@ import {
     APIConnectionError,
     APITimeoutError,
     ConfigurationError,
+    InvalidArgumentError,
     errorFor,
 } from './errors'
-import { callOptions, withoutCall, type ResponseInfo } from './internal'
+import {
+    callOptions,
+    PROTECTED_HEADERS,
+    withoutCall,
+    type ResponseInfo,
+} from './internal'
 import { VERSION } from './version'
 import operations, {
     type TradersPostClient as ClientInterface,
@@ -51,14 +57,6 @@ const BEFORE_SEND = new Set([
     'EHOSTUNREACH',
     'ENETUNREACH',
     'UND_ERR_CONNECT_TIMEOUT',
-])
-/** What a call's `headers` option cannot replace. */
-const PROTECTED_HEADERS = new Set([
-    'authorization',
-    'content-type',
-    'accept',
-    'user-agent',
-    'idempotency-key',
 ])
 const DEFAULT_BASE_URL = 'https://api.traderspost.io'
 const DEFAULT_TIMEOUT = 30_000
@@ -331,9 +329,7 @@ function sendingFetch(
         const method = (init?.method ?? 'GET').toUpperCase()
 
         for (const [name, value] of Object.entries(call.headers ?? {})) {
-            if (!PROTECTED_HEADERS.has(name.toLowerCase())) {
-                headers.set(name, value)
-            }
+            headers.set(name, value)
         }
 
         headers.set('User-Agent', userAgent)
@@ -357,15 +353,50 @@ function sendingFetch(
     }
 }
 
-/** An Idempotency-Key on every write: the caller's own (`idempotencyKey` in the request) or a random UUID. */
+/**
+ * The checks of a call's own options, before anything is sent (a refusal is an InvalidArgumentError: no protected header, no key
+ * on a read or a preview), and an Idempotency-Key on every write: the caller's own (`idempotencyKey` in the request) or a random UUID.
+ */
 const idempotency: Middleware = {
     async pre({ url, init }) {
-        if (!WRITES.has((init.method ?? 'GET').toUpperCase())) {
+        const call = callOptions(init)
+        const write = WRITES.has((init.method ?? 'GET').toUpperCase())
+        const headers = new Headers(init.headers)
+
+        for (const name of Object.keys(call.headers ?? {})) {
+            if (PROTECTED_HEADERS.has(name.toLowerCase())) {
+                throw new InvalidArgumentError(
+                    `The header ${name} is set by the SDK and cannot be replaced${
+                        name.toLowerCase() === 'idempotency-key'
+                            ? ' (the idempotency key has its own option)'
+                            : ''
+                    }.`,
+                )
+            }
+        }
+
+        // A read and a preview carry no key: refused, never ignored and never sent.
+        if (!write && call.idempotencyKey !== undefined) {
+            throw new InvalidArgumentError(
+                'A read carries no idempotency key: idempotencyKey is for writes.',
+            )
+        }
+
+        if (
+            call.preview === true &&
+            (call.idempotencyKey !== undefined ||
+                headers.has('Idempotency-Key'))
+        ) {
+            throw new InvalidArgumentError(
+                'A preview carries no idempotency key: it changes nothing, so there is nothing to repeat.',
+            )
+        }
+
+        if (!write || call.preview === true) {
             return undefined
         }
 
-        const headers = new Headers(init.headers)
-        const key = callOptions(init).idempotencyKey
+        const key = call.idempotencyKey
 
         if (key !== undefined && key !== '') {
             headers.set('Idempotency-Key', key)

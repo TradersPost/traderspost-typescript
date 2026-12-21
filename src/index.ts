@@ -18,7 +18,11 @@ export {
     ValidationError,
 } from './errors'
 export type { ApiErrorOptions, TradersPostErrorOptions } from './errors'
-export type { RequestOptions, ResponseInfo } from './internal'
+export type {
+    KeylessRequestOptions,
+    RequestOptions,
+    ResponseInfo,
+} from './internal'
 export { VERSION } from './version'
 export * from './operations.gen'
 export { Stream, StreamClosedError, StreamUnavailableError } from './stream'

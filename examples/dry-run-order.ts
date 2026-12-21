@@ -5,7 +5,7 @@ import {
     OrderType,
     ApiError,
     ValidationError,
-} from '../src'
+} from '@traderspost/sdk'
 
 // Reads TRADERSPOST_TOKEN. The API is https://api.traderspost.io, which is production: pass baseUrl to point elsewhere.
 const client = createClient()
