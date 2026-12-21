@@ -262,10 +262,31 @@ itself connected for hours: a new session for every connection, your subscriptio
 the session renewed before it ends, and exponential back-off with jitter after a drop. Quotes come from the market endpoint, orders
 and positions from the trading endpoint; the stream opens the sockets your subscriptions need, each with its own loop.
 
-> **A TradersPost Paper account cannot be streamed.** It is not in the session's `accounts`, and a token whose only account is a paper
-> one gets `422` `no_streamable_accounts`. Stream a broker's own paper account (Alpaca paper, for example), or poll
-> `client.orders.list()` and `client.positions.list()` for the TradersPost one. See
-> [Streaming](https://docs.traderspost.io/developer-resources/public-api-streaming).
+> **Paper is an account that streams quotes, not orders or positions.** A TradersPost Paper account is in the session's `accounts` like
+> any other, with `channels: ['quotes']` only. A token whose only account is a Paper account gets a market-only session: the market
+> endpoint, no trading endpoint. Stream its quotes with `accounts: 'all'` or its id (each quote is tagged with the Paper account's id);
+> `sources` stay available to name TradersPost's own feeds. Orders and positions need a broker account that streams (a broker's own
+> paper account, Alpaca paper for example): naming the Paper account for them is refused with `insufficient_scope`, and a subscription
+> to `orders` or `positions` on a session with no trading endpoint ends the stream with a `StreamClosedError` for the `trading` endpoint
+> (`cause: 'no-scope'` on `stream.closed`). Poll `client.orders.list()` and `client.positions.list()` for the TradersPost account
+> instead. See [Streaming](https://docs.traderspost.io/developer-resources/public-api-streaming).
+
+```ts
+// A Paper-only token: a market-only session whose accounts list the Paper account (quotes only).
+const stream = client.stream({
+    subscriptions: [{ channels: ['quotes'], symbols: ['AAPL'], accounts: 'all' }],
+})
+
+for await (const event of stream) {
+    if (event.type === 'quote') {
+        // event.source.connectionAccountId is the Paper account's id.
+        console.log(event.source.connectionAccountId, event.data.symbol, event.data.last)
+    }
+}
+```
+
+To read TradersPost's own feeds without naming an account, use `sources` instead: `{ channels: ['quotes'], sources: ['massive'] }`
+(the `hello` event lists the ids).
 
 ```ts
 import { createClient, StreamClosedError } from '@traderspost/sdk'
@@ -364,7 +385,7 @@ is an `unknown` event with the `raw` value: it never ends the stream. The `state
 |---|---|
 | `stream.connected` | An endpoint said `hello` (`reconnected` is true after a drop). After a reconnect, replace what you hold with the snapshots that follow. |
 | `stream.reconnecting` | A connection ended and the stream waits `delayMs` before it tries again (`code`, `reason`, and the `error` of a refused handshake). |
-| `stream.closed` | An endpoint stopped for good: `cause` is `access-removed` (close 4403), `protocol-error` (4400), `idle` (4410), `replaced` (4409), `no-scope` or `session-refused`. |
+| `stream.closed` | An endpoint stopped for good: `cause` is `access-removed` (close 4403), `protocol-error` (4400), `idle` (4410), `replaced` (4409), `no-scope`, `session-refused` or `handshake-refused` (the WebSocket handshake was refused with a 4xx). |
 | `stream.gap` | You read too slowly and `dropped` events were lost; the endpoint reconnects for fresh snapshots. |
 | `stream.renewal_failed` | The session could not be renewed; the socket ends with its session and the stream reconnects. |
 

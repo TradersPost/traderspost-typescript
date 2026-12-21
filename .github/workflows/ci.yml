@@ -25,10 +25,17 @@ jobs:
     timeout-minutes: 30
     env:
       CONTRACT_BASE_URL: http://127.0.0.1:8089
+      # Pinned versions are strict (a warning Node or esbuild raises fails); the newest, unpinned one is not, so a new Node release cannot block a merge.
+      TRADERSPOST_STRICT: ${{ matrix.strict }}
     strategy:
       fail-fast: false
       matrix:
         node: ['20', '22', '26']
+        include:
+          - node: '20'
+            strict: '1'
+          - node: '22'
+            strict: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -45,6 +52,8 @@ jobs:
           exit 1
       # Builds the package, type-checks the sources, tests and examples (tsc), and runs the unit, stream and contract tests and the
       # test of the built package imported by its name as ESM and as CommonJS (they skip the contract tests without the mock).
+      # A tsc error always fails the step; where TRADERSPOST_STRICT is set, an esbuild warning (tsup.config.mjs) or a warning Node raises
+      # while the tests run (test/fail-on-warning.mjs) fails it too. The npm notice about esbuild's install script is not one of them.
       - name: The contract tests run against the mock (they skip without it)
         timeout-minutes: 5
         run: |
