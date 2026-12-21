@@ -1,0 +1,35 @@
+{
+    "compilerOptions": {
+        "target": "es2022",
+        "module": "commonjs",
+        "moduleResolution": "node10",
+        "strict": true,
+        "skipLibCheck": true,
+        "declaration": true,
+        "stripInternal": true,
+        "outDir": "dist",
+        "rootDir": ".",
+        "lib": [
+            "es2022",
+            "dom"
+        ],
+        "types": [
+            "node"
+        ],
+        "esModuleInterop": true,
+        "paths": {
+            "@traderspost/sdk": [
+                "./src/index.ts"
+            ]
+        }
+    },
+    "include": [
+        "src",
+        "generated/src",
+        "examples",
+        "test"
+    ],
+    "exclude": [
+        "test/consumer"
+    ]
+}
