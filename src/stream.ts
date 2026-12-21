@@ -153,7 +153,11 @@ export interface SubscriptionRequest {
               | { connectionAccountId: string; mode?: string | undefined }
           )[]
         | undefined
-    /** Market data sources of TradersPost (`massive`) to take `quotes` from, instead of an account. */
+    /**
+     * Market data sources of TradersPost (`massive`, `traderspost`: the `hello` event lists them) to take `quotes` from, instead of an
+     * account. Naming only sources leaves `accounts` empty. (A TradersPost Paper account is an account that streams quotes: name it, or
+     * `'all'`, to read quotes tagged with its id.)
+     */
     sources?: string[] | undefined
     /** Narrows `orders` and `positions`. */
     assetClasses?: string[] | undefined
@@ -1047,6 +1051,11 @@ class Endpoint {
                     this.hub.failed(stop.error)
                 }
 
+                if (stop.cause === 'no-scope') {
+                    // This session cannot serve all the subscriptions: end the stream with the error now, not when the other endpoint ends.
+                    void this.hub.close()
+                }
+
                 return
             }
 
@@ -1184,7 +1193,9 @@ class Endpoint {
 
         if (endpoint === undefined) {
             const error = new StreamClosedError(
-                `The token cannot stream on the ${this.name} endpoint: it lacks the scope stream:${this.name === 'market' ? 'market' : 'trading'}.`,
+                this.name === 'trading'
+                    ? "The session has no trading endpoint, so orders and positions cannot be streamed: the token lacks the scope stream:trading, or none of its accounts carries orders and positions (a TradersPost Paper account carries quotes only; a broker's own paper account streams orders). Poll orders and positions over REST. Quotes need no trading endpoint."
+                    : 'The token cannot stream on the market endpoint: it lacks the scope stream:market.',
                 this.name,
             )
 

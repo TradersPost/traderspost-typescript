@@ -1022,6 +1022,202 @@ test('a token without the scope of an endpoint stops that endpoint with a clear 
     assert.match(error.message, /stream:trading/)
 })
 
+const PAPER = {
+    connection_account_id: 'paper1',
+    mode: 'paper',
+    broker_slug: 'traderspost',
+    platform_broker_slug: 'traderspost',
+    channels: ['quotes'],
+}
+
+function marketOnly(n: number): Promise<StreamingSession> {
+    const session = sessionOf(n)
+
+    return Promise.resolve({
+        ...session,
+        accounts: [
+            {
+                connectionAccountId: 'paper1',
+                mode: 'paper',
+                brokerSlug: 'traderspost',
+                platformBrokerSlug: 'traderspost',
+                name: 'TradersPost Paper',
+                channels: ['quotes'],
+            },
+        ],
+        endpoints: { market: session.endpoints.market },
+    } as unknown as StreamingSession)
+}
+
+function marketHello(h: ReturnType<typeof harness>): void {
+    h.sockets[0]!.say({
+        type: 'hello',
+        ts: new Date(h.clock.time).toISOString(),
+        protocol: 'traderspost.stream.v1',
+        session_id: 'ses_1',
+        expires_at: new Date(h.clock.time + 900_000).toISOString(),
+        heartbeat_interval_ms: 25000,
+        limits: {
+            max_subscriptions: 25,
+            max_symbols: 100,
+            max_message_bytes: 16384,
+        },
+        accounts: [PAPER],
+        sources: [
+            { source: 'massive', channels: ['quotes'] },
+            { source: 'traderspost', channels: ['quotes'] },
+        ],
+    })
+}
+
+test('a market-only session with a Paper account (quotes only) delivers quotes tagged with the Paper account id', async () => {
+    const h = harness({ subscriptions: [QUOTES] }, marketOnly)
+    await settle()
+    assert.equal(h.sockets.length, 1)
+    assert.ok(h.sockets[0]!.url.endsWith('/market'))
+    marketHello(h)
+    await settle()
+
+    const hello = h.of('hello')[0]!
+
+    if (hello.type !== 'hello') {
+        assert.fail('a hello')
+    }
+
+    assert.equal(hello.accounts.length, 1)
+    assert.equal(hello.accounts[0]!.connectionAccountId, 'paper1')
+    assert.equal(hello.accounts[0]!.brokerSlug, 'traderspost')
+    assert.deepEqual(hello.accounts[0]!.channels, ['quotes'])
+
+    h.sockets[0]!.say({
+        type: 'quote',
+        ts: '2026-01-02T15:04:06Z',
+        subscriptions: ['sub_1'],
+        source: PAPER,
+        data: {
+            symbol: 'AAPL',
+            asset_class: 'us_equity',
+            bid: '189.10',
+            ask: '189.12',
+            last: '189.11',
+            mark: null,
+            quoted_at: '2026-01-02T15:04:05Z',
+            status: 'realtime',
+        },
+    })
+    await settle()
+
+    const quote = h.of('quote')[0]!
+
+    if (quote.type !== 'quote') {
+        assert.fail('a quote')
+    }
+
+    assert.equal(quote.endpoint, 'market')
+    assert.equal(quote.source.connectionAccountId, 'paper1')
+    assert.equal(quote.source.mode, 'paper')
+    assert.equal(quote.source.source, undefined)
+    assert.equal(quote.data.bid, '189.10')
+    assert.equal(h.sockets.length, 1)
+    await h.stream.close()
+})
+
+test('a subscription to quotes of accounts "all" or the Paper account id is sent as named', async () => {
+    const h = harness(
+        {
+            subscriptions: [
+                { channels: ['quotes'], symbols: ['AAPL'], accounts: 'all' },
+                {
+                    channels: ['quotes'],
+                    symbols: ['MSFT'],
+                    accounts: ['paper1'],
+                },
+            ],
+        },
+        marketOnly,
+    )
+    await settle()
+    assert.equal(h.sockets.length, 1)
+    marketHello(h)
+    await settle()
+
+    const subscribes = h.sockets[0]!.commands('subscribe')
+    assert.equal(subscribes.length, 2)
+    assert.equal(subscribes[0]!.accounts, 'all')
+    assert.deepEqual(subscribes[1]!.accounts, ['paper1'])
+    await h.stream.close()
+})
+
+test('a sources-only subscription on a market-only session sends no accounts and no symbols', async () => {
+    const h = harness(
+        { subscriptions: [{ channels: ['quotes'], sources: ['massive'] }] },
+        marketOnly,
+    )
+    await settle()
+    assert.equal(h.sockets.length, 1)
+    marketHello(h)
+    await settle()
+    assert.deepEqual(h.sockets[0]!.sent[0], {
+        op: 'subscribe',
+        id: 's1',
+        channels: ['quotes'],
+        sources: ['massive'],
+    })
+
+    h.sockets[0]!.say({
+        type: 'quote',
+        ts: '2026-01-02T15:04:06Z',
+        subscriptions: ['sub_1'],
+        source: { source: 'massive' },
+        data: {
+            symbol: 'AAPL',
+            asset_class: 'us_equity',
+            bid: '189.10',
+            ask: '189.12',
+            last: '189.11',
+            mark: null,
+            quoted_at: '2026-01-02T15:04:05Z',
+            status: 'realtime',
+        },
+    })
+    await settle()
+
+    const quote = h.of('quote')[0]!
+
+    if (quote.type !== 'quote') {
+        assert.fail('a quote')
+    }
+
+    assert.equal(quote.source.source, 'massive')
+    assert.equal(quote.source.connectionAccountId, undefined)
+    await h.stream.close()
+})
+
+test('orders or positions without a trading endpoint end the stream at once with a clear error, even beside a running quote subscription', async () => {
+    const only = harness({ subscriptions: [ORDERS] }, marketOnly)
+    const error = await only.finished
+    assert.ok(error instanceof StreamClosedError)
+    assert.equal(error.endpoint, 'trading')
+    assert.match(error.message, /no trading endpoint/)
+    assert.match(error.message, /stream:trading/)
+    assert.match(error.message, /Paper account carries quotes only/)
+    assert.doesNotMatch(error.message, /cannot stream|accounts is empty/)
+    assert.equal(only.sockets.length, 0)
+
+    const mixed = harness({ subscriptions: [QUOTES, ORDERS] }, marketOnly)
+    await settle()
+    mixed.hello(mixed.sockets[0]!)
+    const mixedError = await mixed.finished
+    assert.ok(mixedError instanceof StreamClosedError)
+    assert.equal(mixedError.endpoint, 'trading')
+    assert.equal(
+        mixed
+            .of('stream.closed')
+            .some(event => 'cause' in event && event.cause === 'no-scope'),
+        true,
+    )
+})
+
 test('no ticket is ever in a message or an event the stream itself writes', async () => {
     const h = harness({ subscriptions: [QUOTES] })
     await settle()

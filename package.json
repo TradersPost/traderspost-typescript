@@ -53,8 +53,8 @@
         "build": "tsup src/index.ts src/testing.ts --format esm,cjs --dts --target es2022 --out-dir dist --clean",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "build:tests": "tsc -p tsconfig.json --outDir .test-dist",
-        "test:unit": "npm run build && npm run build:tests && node --test .test-dist/test/client.test.js .test-dist/test/stream.test.js .test-dist/test/contract.test.js .test-dist/test/tls.test.js test/package.test.mjs",
-        "test:pack": "node --test test/pack.test.mjs",
+        "test:unit": "npm run build && npm run build:tests && node --import ./test/fail-on-warning.mjs --test .test-dist/test/client.test.js .test-dist/test/stream.test.js .test-dist/test/contract.test.js .test-dist/test/tls.test.js test/package.test.mjs",
+        "test:pack": "node --import ./test/fail-on-warning.mjs --test test/pack.test.mjs",
         "test": "npm run test:unit && npm run test:pack"
     },
     "devDependencies": {
