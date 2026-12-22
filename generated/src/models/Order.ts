@@ -168,6 +168,14 @@ export interface Order {
      */
     orderClass: OrderClass;
     /**
+     * The symbol of the instrument an option is on. Null for any other order.
+     */
+    underlyingSymbol: string | null;
+    /**
+     * The strike price of an option. A decimal string. Null for any other order.
+     */
+    strikePrice: string | null;
+    /**
      * call or put, for an option. Null otherwise.
      */
     optionType: OptionType | null;
@@ -264,6 +272,8 @@ export function instanceOfOrder(value: object): value is Order {
     if ((!('extendedHours' in (value as Record<string, any>)) && !('extended_hours' in (value as Record<string, any>))) || ((value as Record<string, any>)['extendedHours'] === undefined && (value as Record<string, any>)['extended_hours'] === undefined)) return false;
     if ((!('clientOrderId' in (value as Record<string, any>)) && !('client_order_id' in (value as Record<string, any>))) || ((value as Record<string, any>)['clientOrderId'] === undefined && (value as Record<string, any>)['client_order_id'] === undefined)) return false;
     if ((!('orderClass' in (value as Record<string, any>)) && !('order_class' in (value as Record<string, any>))) || ((value as Record<string, any>)['orderClass'] === undefined && (value as Record<string, any>)['order_class'] === undefined)) return false;
+    if ((!('underlyingSymbol' in (value as Record<string, any>)) && !('underlying_symbol' in (value as Record<string, any>))) || ((value as Record<string, any>)['underlyingSymbol'] === undefined && (value as Record<string, any>)['underlying_symbol'] === undefined)) return false;
+    if ((!('strikePrice' in (value as Record<string, any>)) && !('strike_price' in (value as Record<string, any>))) || ((value as Record<string, any>)['strikePrice'] === undefined && (value as Record<string, any>)['strike_price'] === undefined)) return false;
     if ((!('optionType' in (value as Record<string, any>)) && !('option_type' in (value as Record<string, any>))) || ((value as Record<string, any>)['optionType'] === undefined && (value as Record<string, any>)['option_type'] === undefined)) return false;
     if ((!('expirationDate' in (value as Record<string, any>)) && !('expiration_date' in (value as Record<string, any>))) || ((value as Record<string, any>)['expirationDate'] === undefined && (value as Record<string, any>)['expiration_date'] === undefined)) return false;
     if ((!('averageFillPrice' in (value as Record<string, any>)) && !('average_fill_price' in (value as Record<string, any>))) || ((value as Record<string, any>)['averageFillPrice'] === undefined && (value as Record<string, any>)['average_fill_price'] === undefined)) return false;
@@ -315,6 +325,8 @@ export function OrderFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ord
         'extendedHours': json['extended_hours'],
         'clientOrderId': json['client_order_id'],
         'orderClass': OrderClassFromJSON(json['order_class']),
+        'underlyingSymbol': json['underlying_symbol'],
+        'strikePrice': json['strike_price'],
         'optionType': OptionTypeFromJSON(json['option_type']),
         'expirationDate': json['expiration_date'],
         'averageFillPrice': json['average_fill_price'],
@@ -367,6 +379,8 @@ export function OrderToJSONTyped(value?: Order | null, ignoreDiscriminator: bool
         'extended_hours': value['extendedHours'],
         'client_order_id': value['clientOrderId'],
         'order_class': OrderClassToJSON(value['orderClass']),
+        'underlying_symbol': value['underlyingSymbol'],
+        'strike_price': value['strikePrice'],
         'option_type': OptionTypeToJSON(value['optionType']),
         'expiration_date': value['expirationDate'],
         'average_fill_price': value['averageFillPrice'],

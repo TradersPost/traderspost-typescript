@@ -18,11 +18,14 @@ export * from './stream-types'
 
 // ---------------------------------------------------------------------------------------------------------------- errors
 
-/** The stream ended with an error and will not reconnect: the access was removed (close 4403) or the client broke the protocol (4400). */
+/**
+ * The stream ended with an error and will not reconnect: the access was removed (close 4403), the client broke the protocol (4400), or a
+ * newer connection replaced this one (4409, a {@link StreamReplacedError}). Any error that stops an endpoint ends the other one too.
+ */
 export class StreamClosedError extends TradersPostError {
     /** The endpoint whose socket ended. */
     readonly endpoint: StreamEndpointName
-    /** The WebSocket close code (4403, 4400), when the server closed the socket. `status` (of the base class) is the HTTP status of a refused handshake. */
+    /** The WebSocket close code (4400, 4403, 4409), when the server closed the socket. `status` (of the base class) is the HTTP status of a refused handshake. */
     readonly closeCode: number | undefined
     /** The HTTP status the gateway refused the WebSocket handshake with, when that ended the stream. */
     readonly status: number | undefined
@@ -42,6 +45,31 @@ export class StreamClosedError extends TradersPostError {
 
     override get retryable(): boolean {
         return false
+    }
+}
+
+/**
+ * A newer connection replaced this one (close 4409). It ends the whole stream, both endpoints, unless `reconnectOnReplaced` is set:
+ * two programs that reconnected would replace each other for ever.
+ */
+export class StreamReplacedError extends StreamClosedError {}
+
+/**
+ * The server refused a subscription and the stream has no other one, accepted or waiting, so there is nothing left to receive: it
+ * ends. (While another subscription is live, the refusal is only the `error` event and the stream goes on.)
+ */
+export class StreamSubscriptionRefusedError extends StreamClosedError {
+    constructor(
+        message: string,
+        endpoint: StreamEndpointName,
+        /** The `id` of the refused {@link StreamSubscription} (those of `options.subscriptions` are numbered from 1). */
+        readonly subscriptionId: number,
+        /** The channels that were refused. */
+        readonly channels: StreamChannelName[],
+        /** The `code` of the server's error: `not_found`, `insufficient_scope`, `limit_exceeded`, ... */
+        readonly code: string,
+    ) {
+        super(message, endpoint)
     }
 }
 
@@ -180,7 +208,7 @@ export interface StreamOptions {
      * so, and the endpoint reconnects to receive fresh snapshots. Events are never dropped silently.
      */
     maxQueue?: number | undefined
-    /** Reconnect after close 4409 (a newer connection replaced this one) instead of stopping. Default false: two clients would take the stream from each other forever. */
+    /** Reconnect after close 4409 (a newer connection replaced this one) instead of ending with a {@link StreamReplacedError}. Default false: two clients would take the stream from each other forever. */
     reconnectOnReplaced?: boolean | undefined
     /** The WebSocket to use: a class like the global `WebSocket`, or the `ws` package's (`import WebSocket from 'ws'`). Default: the global `WebSocket`, else the `ws` package. */
     webSocket?: WebSocketConstructor | undefined
@@ -271,6 +299,8 @@ const STAYED_UP = 30_000
 const MIN_RECONNECT_WAIT = 1_000
 /** A `Retry-After` is honoured up to this (one hour): reconnecting sooner than the server asked is more load, not less. */
 const LONGEST_RETRY_AFTER = 3_600_000
+/** The least wait before a session is renewed, so one that ends at once is not renewed in a loop. */
+const MIN_RENEW_WAIT = 10_000
 /** A session opened for one endpoint is handed to the other one too (once each) when that asks within this time: one request, not two. */
 const SESSION_SHARE_MS = 10_000
 
@@ -280,6 +310,10 @@ interface Part {
     readonly command: Record<string, unknown>
     /** The id the server gave this subscription on the current connection. */
     serverId?: string
+    /** Unsubscribed by the caller: told to the server when its `subscribed` answer brings the id. */
+    withdrawn?: boolean
+    /** The server refused it on the current connection. */
+    refused?: boolean
 }
 
 interface Outcome {
@@ -470,6 +504,11 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
           }
         | undefined
 
+    /** Whether no subscription is accepted or waiting for an answer: every one was refused. @internal */
+    get nothingSubscribed(): boolean {
+        return [...this.parts.values()].flat().every(part => part.refused)
+    }
+
     /** @internal */
     partsOf(endpoint: StreamEndpointName): Part[] {
         return [...this.parts.values()]
@@ -574,7 +613,8 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
 
         const local = this.register(request)
 
-        if (this.started) {
+        // Before the WebSocket is resolved there is nothing to send to: `start()` opens the endpoints of every part.
+        if (this.transport !== undefined) {
             for (const part of this.parts.get(local) ?? []) {
                 this.endpoint(part.endpoint).subscribeNow(part)
             }
@@ -613,7 +653,8 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         let loop = this.loops.get(name)
 
         if (loop === undefined) {
-            loop = new Endpoint(name, this, this.transport)
+            // only called once the transport is resolved
+            loop = new Endpoint(name, this, this.transport!)
             this.loops.set(name, loop)
             this.active++
             void loop.run().then(
@@ -628,7 +669,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         return loop
     }
 
-    private transport!: Transport
+    private transport: Transport | undefined
 
     /**
      * Connects and runs until the stream ends: resolves when it is closed or every endpoint has stopped for good, rejects with the
@@ -709,14 +750,9 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
      */
     async close(): Promise<void> {
         if (!this.closing) {
-            this.closing = true
-            this.controller.abort()
             this.items.clear()
             this.pending.clear()
-
-            for (const loop of this.loops.values()) {
-                loop.stop()
-            }
+            this.halt()
 
             if (!this.started || this.active === 0) {
                 this.started = true
@@ -725,6 +761,16 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         }
 
         await this.finished.catch(() => undefined)
+    }
+
+    /** Stops every endpoint and the session being opened; unread events are kept. @internal */
+    halt(): void {
+        this.closing = true
+        this.controller.abort()
+
+        for (const loop of this.loops.values()) {
+            loop.stop()
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------- events
@@ -913,6 +959,8 @@ class Endpoint {
     private wake: (() => void) | undefined
     private subscribeCounter = 0
     private everConnected = false
+    /** The connection has said `hello` and been sent the subscriptions: only then is a new one sent at once. */
+    private subscribed = false
 
     constructor(
         private readonly name: StreamEndpointName,
@@ -925,10 +973,15 @@ class Endpoint {
     }
 
     subscribeNow(part: Part): void {
-        this.connection?.send(this.subscribeCommand(part))
+        // Before `hello` it is not sent here: it goes with the others when `hello` arrives.
+        if (this.subscribed) {
+            this.connection?.send(this.subscribeCommand(part))
+        }
     }
 
     unsubscribeNow(part: Part): void {
+        part.withdrawn = true
+
         if (part.serverId !== undefined) {
             this.connection?.send({
                 op: 'unsubscribe',
@@ -973,11 +1026,48 @@ class Endpoint {
     private subscribeCommand(part: Part): Record<string, unknown> {
         const id = `s${++this.subscribeCounter}`
         this.pendingIds.set(id, part)
+        part.refused = false
 
         return { op: 'subscribe', id, ...part.command }
     }
 
     private pendingIds = new Map<string, Part>()
+
+    /** The error that ends the stream when an `error` answered a subscribe and no subscription is left, else undefined. */
+    private refusalOf(message: {
+        id?: string
+        code: string
+        message?: string
+    }): StreamSubscriptionRefusedError | undefined {
+        const part =
+            message.id === undefined
+                ? undefined
+                : this.pendingIds.get(message.id)
+
+        if (part === undefined) {
+            return undefined
+        }
+
+        this.pendingIds.delete(message.id!)
+        part.refused = true
+
+        if (part.withdrawn === true || !this.hub.nothingSubscribed) {
+            return undefined
+        }
+
+        const channels = part.command['channels'] as StreamChannelName[]
+        const symbols = part.command['symbols'] as string[] | undefined
+
+        return new StreamSubscriptionRefusedError(
+            `The ${this.name} stream refused subscription ${part.local} (${channels.join(', ')}${
+                symbols === undefined ? '' : ` of ${symbols.join(', ')}`
+            }): ${message.message ?? message.code} (${message.code}). No other subscription is left, so the stream ended.`,
+            this.name,
+            part.local,
+            channels,
+            message.code,
+        )
+    }
 
     private emit(event: SyntheticEvent): void {
         this.hub.emit(event)
@@ -1049,12 +1139,9 @@ class Endpoint {
                 })
 
                 if (stop.error !== undefined) {
+                    // Every error is final for the whole stream: the other endpoint ends now, and the events read before stay for the reader.
                     this.hub.failed(stop.error)
-                }
-
-                if (stop.cause === 'no-scope') {
-                    // This session cannot serve all the subscriptions: end the stream with the error now, not when the other endpoint ends.
-                    void this.hub.close()
+                    this.hub.halt()
                 }
 
                 return
@@ -1109,7 +1196,14 @@ class Endpoint {
             case 4409:
                 return this.options.reconnectOnReplaced === true
                     ? undefined
-                    : { cause: 'replaced' }
+                    : {
+                          cause: 'replaced',
+                          error: new StreamReplacedError(
+                              `The ${this.name} stream was closed: a newer connection replaced this one (close 4409).`,
+                              this.name,
+                              4409,
+                          ),
+                      }
             default:
                 return undefined
         }
@@ -1178,7 +1272,10 @@ class Endpoint {
                 ...(retryAfter === undefined
                     ? {}
                     : { retryAfterMs: retryAfter * 1000 }),
-                ...(isRefused(error)
+                // A client that cannot make its first call (a token provider that fails) is not fixed by asking again; once the
+                // stream has connected, the provider is asked again with the back-off.
+                ...(isRefused(error) ||
+                (error instanceof ConfigurationError && !this.everConnected)
                     ? {
                           stop: {
                               cause: 'session-refused' as const,
@@ -1271,6 +1368,7 @@ class Endpoint {
             let pingTimer: unknown
             let renewTimer: unknown
             let counter = 0
+            let failedRenewals = 0
 
             this.pendingIds.clear()
 
@@ -1297,6 +1395,7 @@ class Endpoint {
                 socket.removeEventListener('message', onMessage)
                 socket.removeEventListener('close', onClose)
                 this.connection = undefined
+                this.subscribed = false
 
                 for (const part of this.hub.partsOf(this.name)) {
                     delete part.serverId
@@ -1320,9 +1419,11 @@ class Endpoint {
                 clock.clearTimeout(renewTimer)
                 const at =
                     expiresAt instanceof Date ? expiresAt.getTime() : Number.NaN
+                const left = at - clock.now()
+                // Never sooner than half the life left: a session shorter than the lead, or a clock ahead, must not loop.
                 const wait = Number.isNaN(at)
                     ? 600_000
-                    : Math.max(0, at - clock.now() - leadMs)
+                    : Math.max(left - leadMs, left / 2, MIN_RENEW_WAIT)
 
                 renewTimer = clock.setTimeout(() => void renew(), wait)
             }
@@ -1331,6 +1432,8 @@ class Endpoint {
                 try {
                     const next = await this.hub.session(this.name)
                     const ticket = next.endpoints[this.name]?.ticket
+
+                    failedRenewals = 0
 
                     if (ticket === undefined) {
                         throw new Error(
@@ -1343,6 +1446,18 @@ class Endpoint {
                     }
                 } catch (error) {
                     if (!settled && !this.hub.isClosing) {
+                        // A token provider that failed is asked again after the back-off. Any other failed renewal waits for the
+                        // reconnect at the end of the session.
+                        if (error instanceof ConfigurationError) {
+                            renewTimer = clock.setTimeout(
+                                () => void renew(),
+                                this.backoff(
+                                    { code: 1006, reason: '', stayedUp: false },
+                                    ++failedRenewals,
+                                ),
+                            )
+                        }
+
                         this.emit({
                             type: 'stream.renewal_failed',
                             endpoint: this.name,
@@ -1445,6 +1560,8 @@ class Endpoint {
                         send(this.subscribeCommand(part))
                     }
 
+                    this.subscribed = true
+
                     scheduleRenewal(message.expiresAt)
 
                     return
@@ -1465,10 +1582,27 @@ class Endpoint {
 
                     if (part !== undefined) {
                         part.serverId = message.subscriptionId
+
+                        if (part.withdrawn === true) {
+                            this.unsubscribeNow(part)
+                        }
                     }
                 }
 
                 this.hub.emit({ ...message, endpoint: this.name })
+
+                if (message.type === 'error') {
+                    const error = this.refusalOf(message)
+
+                    if (error !== undefined) {
+                        end({
+                            code: 1000,
+                            reason: 'subscription refused',
+                            stop: { cause: 'subscription-refused', error },
+                            stayedUp: false,
+                        })
+                    }
+                }
             }
 
             const onClose = (event: {

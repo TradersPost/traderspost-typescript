@@ -13,6 +13,7 @@ import {
 import {
     callOptions,
     PROTECTED_HEADERS,
+    sentKeys,
     withoutCall,
     type ResponseInfo,
 } from './internal'
@@ -25,6 +26,14 @@ import { createStream, type StreamOptions } from './stream'
 export interface ClientOptions {
     /** A personal API token or an OAuth access token. Default: the environment variable `TRADERSPOST_TOKEN` (Node.js and other runtimes with `process.env`). */
     token?: string | undefined
+    /**
+     * Instead of `token`: a function you write that returns the current access token, for tokens that change (an OAuth access token
+     * lasts an hour). Called before every request, and so before every streaming session is opened (the first connection, each renewal
+     * and each reconnect). The SDK keeps nothing of what it returns and refreshes nothing by itself. A function that throws, or returns
+     * no token, fails that call with a `ConfigurationError` (your error is its `cause`) before anything is sent. Pass `token` or
+     * `tokenProvider`, never both.
+     */
+    tokenProvider?: (() => string | Promise<string>) | undefined
     /**
      * Default `https://api.traderspost.io`, which is production: a script that trades there trades with real accounts. Point
      * development and tests elsewhere with this option. No environment variable is read for it, so a stray variable can never send
@@ -58,8 +67,8 @@ const BEFORE_SEND = new Set([
     'ENETUNREACH',
     'UND_ERR_CONNECT_TIMEOUT',
 ])
-const DEFAULT_BASE_URL = 'https://api.traderspost.io'
-const DEFAULT_TIMEOUT = 30_000
+export const DEFAULT_BASE_URL = 'https://api.traderspost.io'
+export const DEFAULT_TIMEOUT = 30_000
 
 function environment(name: string): string | undefined {
     return typeof process !== 'undefined'
@@ -92,7 +101,13 @@ function reason(error: unknown): string {
     return parts.length === 0 ? 'unknown reason' : parts[parts.length - 1]
 }
 
-/** The seconds a `Retry-After` header asks for, from delay-seconds or an HTTP date; undefined when it is absent or not understood. */
+/** The longest wait or lifetime, in seconds, the SDK believes from a server: ten years. A larger number is a hostile or broken one. */
+export const MAX_SERVER_SECONDS = 315_360_000
+
+/**
+ * The seconds a `Retry-After` header asks for, from delay-seconds or an HTTP date, at most ten years; undefined when it is absent
+ * or not understood. A negative number is not a wait: none.
+ */
 export function retryAfterSeconds(header: string | null): number | undefined {
     if (header === null) {
         return undefined
@@ -101,17 +116,20 @@ export function retryAfterSeconds(header: string | null): number | undefined {
     const seconds = Number(header)
 
     if (header.trim() !== '' && !Number.isNaN(seconds)) {
-        return Math.max(seconds, 0)
+        return seconds < 0 ? undefined : Math.min(seconds, MAX_SERVER_SECONDS)
     }
 
     const date = Date.parse(header)
 
     return Number.isNaN(date)
         ? undefined
-        : Math.max((date - Date.now()) / 1000, 0)
+        : Math.min(Math.max((date - Date.now()) / 1000, 0), MAX_SERVER_SECONDS)
 }
 
-/** Whether a failed connection never got as far as sending the request (refused, DNS, TLS), by the codes along the error's causes. */
+/**
+ * Whether a failed connection never got as far as sending the request (refused, DNS, an untrusted certificate), by the codes along the
+ * error's causes. Another TLS error (`ERR_SSL_...`) is not one: it can come after the request was sent.
+ */
 function failedBeforeSend(error: unknown): boolean {
     for (let cause = error; cause instanceof Error; cause = cause.cause) {
         const code = (cause as { code?: unknown }).code
@@ -119,7 +137,7 @@ function failedBeforeSend(error: unknown): boolean {
         if (
             typeof code === 'string' &&
             (BEFORE_SEND.has(code) ||
-                /^(CERT_|ERR_TLS|ERR_SSL|DEPTH_ZERO|UNABLE_TO_|SELF_SIGNED)/.test(
+                /^(CERT_|ERR_TLS_CERT_|DEPTH_ZERO|UNABLE_TO_|SELF_SIGNED)/.test(
                     code,
                 ))
         ) {
@@ -153,7 +171,8 @@ function notify(
 /**
  * The one try of a call: `base` with the call's timeout and signal, until the body of the answer has been read in full (a stalled
  * body is abandoned by the timeout and by the caller's signal like a stalled start); failures are APIConnectionError or
- * APITimeoutError, an abort by the caller is left as it is. The answer is returned with its body in memory. `write` says whether a
+ * APITimeoutError. An abort by the caller is left as it is, except of a write that was sent with a key: that is an
+ * APIConnectionError with the key and an unknown outcome, the abort as its `cause`. The answer is returned with its body in memory. `write` says whether a
  * failure may have come after the change was made, which it did unless the connection failed before the request was sent. The SDK
  * never sends a call again: the caller decides.
  */
@@ -164,13 +183,15 @@ async function once(
     caller: AbortSignal | undefined,
     timeout: number,
     write: boolean,
+    preview: boolean,
     idempotencyKey: string | undefined,
 ): Promise<Response> {
     const controller = new AbortController()
     let timedOut = false
     const abort = () => controller.abort(caller?.reason)
+    const abortedBeforeSend = caller?.aborted === true
 
-    if (caller?.aborted) {
+    if (abortedBeforeSend) {
         abort()
     } else {
         caller?.addEventListener('abort', abort, { once: true })
@@ -198,11 +219,19 @@ async function once(
         })
     } catch (cause) {
         if (caller?.aborted) {
-            throw cause
+            if (abortedBeforeSend || idempotencyKey === undefined) {
+                throw cause
+            }
+
+            throw new APIConnectionError(
+                'The call was aborted after it was sent: it may have been applied.',
+                { cause, idempotencyKey, outcomeUnknown: true },
+            )
         }
 
         const verdict = judge({
             write,
+            preview,
             brokerWrite: false,
             noAnswer: timedOut ? 'timeout' : 'connection',
             beforeSend: !timedOut && failedBeforeSend(cause),
@@ -240,12 +269,55 @@ interface Verdict {
  *   `outcome_unknown` nor `Idempotency-Key-Kept: true`, a connection that failed before the request was sent.
  * - `outcomeUnknown`: a write (POST, PUT, PATCH, DELETE) may have been applied and nothing definitive says it was not: a timeout or
  *   a lost connection after the request was sent, a stalled body, a 408, a 502, 503 or 504 that is not `retryable` (a bare one, one
- *   that says so), and for an order or position write any 5xx and a 408. Never for a read, for another 4xx, or before the request was sent. The two
- *   are never both true.
+ *   that says so), and for an order or position write any 5xx and a 408. Otherwise never for a read, for another 4xx, or before the
+ *   request was sent. An answer to a write whose body says `outcome_unknown: true` is believed whatever its status. A preview changes nothing and is
+ *   never unknown. The two are never both true.
+ *   A write answered 409 `idempotency_in_progress` is unknown too: it does not say whether the first call was applied.
  *
  * `problem` is the parsed body of the answer, if it parsed.
  */
 function judge(input: {
+    write: boolean
+    preview: boolean
+    brokerWrite: boolean
+    status?: number
+    headers?: Headers
+    problem?: unknown
+    noAnswer?: 'connection' | 'timeout'
+    beforeSend?: boolean
+}): Verdict {
+    const verdict = decide(input)
+
+    if (input.preview) {
+        return { ...verdict, outcomeUnknown: false }
+    }
+
+    // A key in progress or kept (409) does not say whether the first call was applied.
+    return input.write &&
+        (saysUnknown(input.problem) ||
+            isInProgress(input.status, input.problem))
+        ? { retryable: false, outcomeUnknown: true }
+        : verdict
+}
+
+function isInProgress(status: number | undefined, problem: unknown): boolean {
+    return (
+        status === 409 &&
+        typeof problem === 'object' &&
+        problem !== null &&
+        (problem as { code?: unknown }).code === 'idempotency_in_progress'
+    )
+}
+
+function saysUnknown(problem: unknown): boolean {
+    return (
+        typeof problem === 'object' &&
+        problem !== null &&
+        (problem as { outcome_unknown?: unknown }).outcome_unknown === true
+    )
+}
+
+function decide(input: {
     write: boolean
     brokerWrite: boolean
     status?: number
@@ -287,12 +359,7 @@ function judge(input: {
         input.headers?.get('Retry-After') != null &&
         input.headers.get('Idempotency-Key-Kept')?.toLowerCase() !== 'true'
     ) {
-        retryable = !(
-            typeof input.problem === 'object' &&
-            input.problem !== null &&
-            (input.problem as { outcome_unknown?: unknown }).outcome_unknown ===
-                true
-        )
+        retryable = !saysUnknown(input.problem)
     }
 
     return {
@@ -304,6 +371,57 @@ function judge(input: {
                 status === 503 ||
                 status === 504),
     }
+}
+
+/**
+ * What no header value may hold; `Headers` would raise an error that repeats the value, and with it the token. Only the end of a token may
+ * be trimmed before this check: a line break at its start is in the middle of `Bearer <token>`.
+ */
+const UNSENDABLE = /[\x00-\x1f\x7f]/
+
+/**
+ * The token of one call, asked from the caller's provider. A failure is raised before anything is sent, so nothing about the call is
+ * unknown; no message repeats a token. An abort of the call ends the wait.
+ */
+async function currentToken(
+    provider: () => string | Promise<string>,
+    signal: AbortSignal | undefined,
+): Promise<string> {
+    signal?.throwIfAborted()
+
+    let abort: (() => void) | undefined
+    let token: unknown
+
+    try {
+        token = await new Promise((resolve, reject) => {
+            abort = () => reject(signal?.reason)
+            signal?.addEventListener('abort', abort, { once: true })
+            Promise.resolve().then(provider).then(resolve, reject)
+        })
+    } catch (cause) {
+        signal?.throwIfAborted()
+
+        throw new ConfigurationError(
+            'The token provider failed, so nothing was sent: see the cause.',
+            { cause },
+        )
+    } finally {
+        if (abort !== undefined) {
+            signal?.removeEventListener('abort', abort)
+        }
+    }
+
+    if (
+        typeof token !== 'string' ||
+        token.trim() === '' ||
+        UNSENDABLE.test(token.trimEnd())
+    ) {
+        throw new ConfigurationError(
+            'The token provider returned no usable token (a non-empty string without line breaks or other control characters), so nothing was sent.',
+        )
+    }
+
+    return token
 }
 
 /**
@@ -334,6 +452,13 @@ function sendingFetch(
 
         headers.set('User-Agent', userAgent)
 
+        if (options.tokenProvider !== undefined) {
+            headers.set(
+                'Authorization',
+                `Bearer ${await currentToken(options.tokenProvider, call.signal)}`,
+            )
+        }
+
         const response = await once(
             base,
             input,
@@ -341,8 +466,15 @@ function sendingFetch(
             call.signal,
             call.timeout ?? options.timeout ?? DEFAULT_TIMEOUT,
             WRITES.has(method),
+            call.preview === true,
             headers.get('Idempotency-Key') ?? undefined,
         )
+
+        const key = headers.get('Idempotency-Key')
+
+        if (key !== null) {
+            sentKeys.set(response, key)
+        }
 
         notify(response, method, String(input), [
             options.onResponse,
@@ -362,6 +494,21 @@ const idempotency: Middleware = {
         const call = callOptions(init)
         const write = WRITES.has((init.method ?? 'GET').toUpperCase())
         const headers = new Headers(init.headers)
+        const path = url.split('?')[0]
+        const api = path.indexOf('/v1/')
+
+        // An empty id would call another route: `.../orders/` is not one order.
+        if (
+            api !== -1 &&
+            path
+                .slice(api + 4)
+                .split('/')
+                .includes('')
+        ) {
+            throw new InvalidArgumentError(
+                'An id in the path of this call is empty.',
+            )
+        }
 
         for (const name of Object.keys(call.headers ?? {})) {
             if (PROTECTED_HEADERS.has(name.toLowerCase())) {
@@ -392,8 +539,19 @@ const idempotency: Middleware = {
             )
         }
 
+        // In an order or position request null says nothing, so a member set to null and one left out send the same bytes and an
+        // idempotent repeat is the same request. (In strategy settings null does say something: turn this off.)
+        const body =
+            call.brokerWrite === true && typeof init.body === 'string'
+                ? JSON.stringify(
+                      JSON.parse(init.body),
+                      (_name, value: unknown) =>
+                          value === null ? undefined : value,
+                  )
+                : init.body
+
         if (!write || call.preview === true) {
-            return undefined
+            return { url, init: { ...init, body } }
         }
 
         const key = call.idempotencyKey
@@ -404,7 +562,7 @@ const idempotency: Middleware = {
             headers.set('Idempotency-Key', crypto.randomUUID())
         }
 
-        return { url, init: { ...init, headers } }
+        return { url, init: { ...init, body, headers } }
     },
 }
 
@@ -463,6 +621,7 @@ const problems: Middleware = {
                     : undefined,
                 ...judge({
                     write: WRITES.has(method),
+                    preview: callOptions(init).preview === true,
                     brokerWrite: callOptions(init).brokerWrite === true,
                     status: response.status,
                     headers: response.headers,
@@ -482,14 +641,33 @@ const problems: Middleware = {
  * It is reusable and safe to share between concurrent calls; it holds no connection of its own, until you open a `client.stream()`.
  * It never retries a call: an error carries what you need to decide (`status`, `retryAfter`, `idempotencyKey`, ...).
  *
- * @throws ConfigurationError when there is no token, in `options.token` or in `TRADERSPOST_TOKEN`.
+ * @throws ConfigurationError when there is no token (in `options.token`, `options.tokenProvider` or `TRADERSPOST_TOKEN`), or both
+ *   `token` and `tokenProvider` are passed.
  */
 export function createClient(options: ClientOptions = {}): ClientInterface {
-    const token = options.token ?? environment('TRADERSPOST_TOKEN')
-
-    if (token === undefined || token === '') {
+    if (options.token !== undefined && options.tokenProvider !== undefined) {
         throw new ConfigurationError(
-            'TradersPost needs an API token: pass { token } or set the TRADERSPOST_TOKEN environment variable.',
+            'Pass either { token } or { tokenProvider } to createClient, not both.',
+        )
+    }
+
+    const token =
+        options.tokenProvider === undefined
+            ? (options.token ?? environment('TRADERSPOST_TOKEN'))
+            : undefined
+
+    if (
+        options.tokenProvider === undefined &&
+        (token === undefined || token === '')
+    ) {
+        throw new ConfigurationError(
+            'TradersPost needs an API token: pass { token } or { tokenProvider }, or set the TRADERSPOST_TOKEN environment variable.',
+        )
+    }
+
+    if (token !== undefined && UNSENDABLE.test(token.trimEnd())) {
+        throw new ConfigurationError(
+            'The API token holds a line break or another control character, so it cannot be sent.',
         )
     }
 
@@ -504,7 +682,8 @@ export function createClient(options: ClientOptions = {}): ClientInterface {
     const resources = operations(
         new Configuration({
             basePath: (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, ''),
-            accessToken: token,
+            // A function, so that printing or inspecting the client never shows the token. With a provider, the fetch sets the header.
+            ...(token === undefined ? {} : { accessToken: () => token }),
             fetchApi: sendingFetch(options, base.bind(globalThis)),
             middleware: [idempotency, problems],
         }),
@@ -537,7 +716,11 @@ export const TradersPostClient = {
     fromEnv(options: ClientOptions = {}): ClientInterface {
         return createClient({
             ...options,
-            token: options.token ?? environment('TRADERSPOST_TOKEN'),
+            token:
+                options.token ??
+                (options.tokenProvider === undefined
+                    ? environment('TRADERSPOST_TOKEN')
+                    : undefined),
             baseUrl: options.baseUrl ?? environment('TRADERSPOST_BASE_URL'),
             gatewayUrl:
                 options.gatewayUrl ?? environment('TRADERSPOST_GATEWAY_URL'),

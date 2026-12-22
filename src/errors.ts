@@ -33,6 +33,7 @@ export interface ApiErrorOptions extends TradersPostErrorOptions {
  * |  `- any other status is an ApiError itself
  * |- APIConnectionError       no answer (refused, reset, DNS, TLS); `cause` kept
  * |- APITimeoutError          the deadline passed, for the headers or the body; `cause` kept
+ * |- OAuthError               an OAuth endpoint refused, or a redirect is not the answer: code, description, status, retryAfter
  * `- ConfigurationError, InvalidArgumentError   local mistakes, never an answer
  * ```
  *
@@ -71,7 +72,10 @@ export class TradersPostError extends Error {
      * definitive answer or a status that says so: a timeout or a lost connection after the request was sent, a body that stalled,
      * a bare 502, 503 or 504 (a 503 without `Retry-After`, or with `outcome_unknown` or `Idempotency-Key-Kept: true`), or a 408; for an order or
      * position write any 5xx and a 408. Never true for a read, for any other 4xx, or for a failure before the request was
-     * sent. It is never true together with `retryable`.
+     * sent. An answer to a write that says `outcome_unknown: true` is believed whatever its status; a preview is never unknown. It is never true
+     * together with `retryable`.
+     * A write answered 409 `idempotency_in_progress` (its key is in progress or kept) is unknown too: that answer does not say
+     * whether the first call was applied.
      *
      * When it is true the call may have been applied: read the state, or repeat it with the same idempotency key (`idempotencyKey`
      * of this error); never repeat it with a new key.

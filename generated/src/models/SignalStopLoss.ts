@@ -25,7 +25,7 @@ export interface SignalStopLoss {
      */
     type?: string;
     /**
-     * Stop loss as a percent of the entry price (relative; "10" is 10%, not 0.10), attached to the entry order. Greater than 0. Used only when the subscription allows signal stop loss (Allow signal stop loss); it replaces the saved stop loss for this signal. Needed by risk_dollar_amount and risk_percent when the subscription has none. May also be a formula.
+     * Stop loss as a percent of the entry price (relative; "10" is 10%, not 0.10), attached to the entry order. Greater than 0, and below 100 on a buy. Used only when the subscription allows signal stop loss (Allow signal stop loss); it replaces the saved stop loss for this signal. Needed by risk_dollar_amount and risk_percent when the subscription has none. May also be a formula.
      */
     percent?: string;
     /**
