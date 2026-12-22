@@ -36,7 +36,7 @@ export interface OptionExpiration {
      */
     type: ExpirationType;
     /**
-     * How many days from today the contract expires.
+     * Calendar days from today in New York to the date: 0 expires today.
      */
     daysToExpiration: number;
     /**

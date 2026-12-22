@@ -8,7 +8,7 @@ read and change your account, strategies, subscriptions, orders and positions fr
 | Package | `@traderspost/sdk` (npm) |
 | Requires | Node.js 20 or newer, or any runtime with `fetch` |
 | API | `https://api.traderspost.io`, version 1 (`/v1`) |
-| Status | **Preview.** Version 0.3.1 is published to npm. |
+| Status | **Preview.** Version 0.4.0 is published to npm. |
 
 ## Install
 
@@ -18,6 +18,29 @@ npm install @traderspost/sdk
 
 Streaming needs a WebSocket: the global one of Node.js 22+, Bun, Deno and browsers, or on Node.js 20 the optional peer dependency
 `ws` (`npm install ws`). Nothing else is needed, and nothing is installed for you.
+
+To install from the source instead, the npm registry is still needed for the build tools.
+
+**From a folder**, build it first, then install it:
+
+```bash
+(cd ../traderspost-typescript-sdk && npm ci)   # builds dist/
+npm install ../traderspost-typescript-sdk
+```
+
+npm links the folder, so run `npm ci` in it again after you update it. npm 12 does not run a dependency's scripts unless your project
+allows them, so without the first command the install reports success and the import fails. npm may warn that it blocked the
+package's `prepare` script; the folder is already built, so that changes nothing.
+
+**From a git URL**, npm builds the package while it fetches it. npm 12 refuses git dependencies unless your project allows them, so put
+that in the project's `.npmrc`, where `npm ci` reads it too:
+
+```bash
+echo 'allow-git=root' >> .npmrc
+npm install git+https://github.com/TradersPost/traderspost-typescript-sdk.git
+```
+
+The same warning about a blocked `prepare` script can appear; the package is built all the same.
 
 The package is ESM and CommonJS, with types for both (`import { createClient } from '@traderspost/sdk'` or
 `const { createClient } = require('@traderspost/sdk')`).
@@ -38,6 +61,174 @@ and no call ever sends an empty bearer.
 development or staging host, or the token goes to production. The only environment variable the client reads for its
 settings is `TRADERSPOST_TOKEN`: no variable changes the address, so a stray one cannot send your token to another server.
 A token without `write:trading:live` cannot place a live order whatever the address.
+
+## Sign in with OAuth
+
+An app that acts for other people asks each person to approve it instead of asking for their tokens: the OAuth 2.1 authorization code
+flow with PKCE (`S256`), which the API supports with refresh tokens and apps that register themselves. The result is an OAuth access
+token for [Authentication](#authentication): the account of the person who approved, and the scopes they approved.
+`OAuth` has one call for each step and needs neither a token nor a client. It sends nothing for the steps that need no server.
+
+1. **Make the helpers** with your app: `new OAuth({ clientId })`. An app is a client id you registered (`oauth.register({ name, redirectUris })`), or the
+   `https` address of a file it hosts (`ClientMetadataDocument` writes it). A server other than production says where its sign-in
+   page is: read it with `oauth.discover()` and give it to the helpers with `withMetadata(config, metadata)`. Reading it checks that
+   the server's `issuer` is exactly the address you asked, character for character. The helpers use `https` for every address; plain
+   `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`.
+2. **Build the authorization request** with `await oauth.newAuthorizationRequest({ redirectUri, scopes })`: the address to send the person to, the redirect address you
+   registered, and the scopes you ask for (`Scope` and `Scope.defaults()`; leave them out and the request names none, which the API reads as the
+   two read scopes only; the helpers' default set, which you pass yourself, is read, configuration, paper trading and the two streams,
+   never live trading). It returns `url`, `state` and `codeVerifier`. Keep the state and the
+   code verifier on your server, in the person's session, **never in the address or the browser**.
+3. **Send the person to the address.** They sign in to TradersPost and approve or refuse.
+4. **Read the redirect** with `parseCallback(callbackUrl, state, issuer)`: it gives the code only when the state is the one you kept and the answer
+   comes from the authorization server you asked (the `iss` of RFC 9207). A redirect that repeats `state`, `iss` or `code` is refused.
+   When the person said no, or anything is wrong, it raises `OAuthError`, and the code is not used.
+5. **Trade the code for tokens** with `oauth.exchange({ code, redirectUri, codeVerifier })` and the code verifier. A code works once: using it twice is an
+   `invalid_grant` that also revokes the tokens it gave. If the call ends in a connection or timeout error, the server may already have
+   spent the code: start the sign-in again rather than send it twice.
+6. **Use the access token** as the token of the client, where you would pass a personal API token ([Authentication](#authentication)).
+7. **Renew it** with `oauth.refresh({ refreshToken })` before it ends (`tokens.expired(marginMs)`, with the margin in milliseconds says when). The refresh token changes at each renewal:
+   **store the new one**, and keep the tokens like passwords. A renewal may ask for fewer scopes than the approval gave, never more.
+   After a connection or timeout error the old refresh token may already be spent, and sending a spent one again revokes the whole
+   grant: if the renewal fails that way, sign the person in again instead of retrying with it.
+   A program that renews by itself (a token provider) therefore forgets the refresh token before it sends it, and keeps the new tokens in
+   memory before it stores them, so a failure of either step never sends a spent token.
+
+The tokens come back as `TokenSet`. The SDK does not store them, does not renew them by itself and does not listen for the
+redirect: your app does, in the way its kind of app does it (a web page, a command line tool on a loopback address, a private-use
+address scheme on a phone). Printing a `TokenSet` or turning it into JSON (`json_encode`, `JSON.stringify`) leaves the
+tokens out on purpose, so store the access token, the refresh token, the expiry and the scopes yourself
+(in an encrypted store, like a password) and rebuild the `TokenSet` from them with `new TokenSet({ accessToken, refreshToken, scopes, expiresAt })`.
+
+**A server-side app with a secret** (a confidential app) passes it to the helpers (`new OAuth({ clientId, clientSecret })`, adding `clientAuth: 'client_secret_basic'` for HTTP Basic), which send it in the body of the
+token request, or as HTTP Basic when you choose that: never both. Keep the secret out of source control, as for a token. A public app (a program people
+install, a single-page app) has no secret and relies on PKCE.
+
+**Errors.** Every refusal of an OAuth endpoint is `OAuthError`, and it is not an error of a call of the API. It carries
+`code`, `description`, `status`, `retryAfter` (in seconds) and `challenge`: `invalid_grant` (a code or refresh token that is used, expired or revoked: sign the person in again),
+`invalid_client` (a wrong secret), `invalid_scope`, `invalid_target`, and `temporarily_unavailable` with the wait it asks for when the
+token endpoint's limit of 30 requests a minute for each app and address is passed. A server that cannot be reached is the connection or
+timeout error of the SDK, as for any call. The helpers never follow a redirect, because a token request carries a secret: an answer that is
+a redirect is a `bad_response`. If you give the helpers your own HTTP client, it must not follow redirects either.
+
+An access token lasts one hour, so a program that runs longer, a stream above all, gives the client a `tokenProvider` instead of a
+`token`: a function (which may be async) that returns the current access token. It is called before every request and before every
+streaming session is opened (the first connection, each renewal and each reconnect). The SDK keeps nothing of what it returns and
+renews nothing by itself: keep the `TokenSet`, refresh it when `expired` and return `accessToken`. Run one refresh at a time, forget
+the refresh token before you send it (a refresh that fails may have spent it: the person signs in again) and keep the new tokens in
+memory before you store them, as below, since sending a spent refresh token again revokes the grant. A provider
+that throws or returns nothing fails that call with a `ConfigurationError` (your error is its `cause`) before anything is sent. A
+stream that has never connected ends with that error; once it has connected, a reconnect or a renewal asks the provider again
+after its back-off.
+
+```ts
+import {
+    APIConnectionError,
+    APITimeoutError,
+    createClient,
+    Scope,
+    OAuth,
+    OAuthError,
+    parseCallback,
+} from '@traderspost/sdk'
+
+// A stand-in for the token endpoint, so this program sends nothing to a real server. Leave `fetch` out in your app.
+const fakeServer: typeof fetch = async () =>
+    new Response(
+        JSON.stringify({
+            access_token: 'example-access-token',
+            token_type: 'Bearer',
+            expires_in: 3600,
+            refresh_token: 'example-refresh-token',
+            scope: 'read:account read:trading',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+
+async function main(): Promise<void> {
+    // 1. Make the helpers. They need an app (a client id you registered) and no token. A confidential app adds clientSecret.
+    const oauth = new OAuth({ clientId: 'example-app', fetch: fakeServer })
+    const redirectUri = 'https://app.example/callback'
+
+    // 2. Build the authorization request: send the person to `url`; keep `state` and `codeVerifier` in their session on your server.
+    const request = await oauth.newAuthorizationRequest({
+        redirectUri,
+        scopes: Scope.defaults(),
+    })
+
+    console.log('send the person to', request.url)
+
+    // 3. The person approves and the server sends them back to your redirect address (made up here).
+    const issuer = 'https://api.traderspost.io'
+    const callback = `${redirectUri}?code=example-code&state=${encodeURIComponent(request.state)}&iss=${encodeURIComponent(issuer)}`
+
+    try {
+        // 4. Read the redirect: the state and the issuer must match, or the code is not used.
+        const code = parseCallback(callback, request.state, issuer)
+
+        // 5. Trade the code (it works once) for tokens.
+        let tokens = await oauth.exchange({
+            code,
+            redirectUri,
+            codeVerifier: request.codeVerifier,
+        })
+
+        // 6. Give the client a function that returns the current access token: it is called before every request and every
+        //    streaming session. It renews the token when it is (nearly) expired. The margin is two hours so that the fake token of
+        //    one hour takes this path; use a minute or so in an app. The refresh token changes at each renewal, so store the new one.
+        let renewing: Promise<string> | undefined
+        let unsent: string | undefined = tokens.refreshToken // the refresh token that was never sent
+        const tokenProvider = (): Promise<string> =>
+            (renewing ??= (async () => {
+                if (tokens.expired(2 * 60 * 60 * 1000)) {
+                    const spent = unsent
+                    if (!spent) {
+                        throw new Error(
+                            'Sign in again: there is no refresh token that is safe to send.',
+                        )
+                    }
+                    unsent = undefined // never sent twice, whatever becomes of the refresh
+                    tokens = await oauth.refresh({ refreshToken: spent }) // in memory first
+                    unsent = tokens.refreshToken
+                    // Then store tokens.accessToken, tokens.refreshToken, tokens.expiresAt and tokens.scopes here.
+                }
+
+                return tokens.accessToken
+            })().finally(() => (renewing = undefined)))
+
+        createClient({ tokenProvider })
+
+        // 7. The provider is what the client calls; here it is called once by hand, so that this program renews.
+        await tokenProvider()
+
+        console.log('signed in for', tokens.scopes.join(' '))
+    } catch (error) {
+        if (error instanceof OAuthError) {
+            // The server or the redirect refused: `code` says why (invalid_grant: sign the person in again).
+            console.error(error.code, error.description)
+            process.exit(1)
+        }
+
+        if (
+            error instanceof APIConnectionError ||
+            error instanceof APITimeoutError
+        ) {
+            // No answer: nothing was decided; try again later.
+            console.error('could not reach the server:', error.message)
+            process.exit(1)
+        }
+
+        throw error
+    }
+}
+
+main().catch(error => {
+    console.error(error)
+    process.exit(1)
+})
+```
+
+[`examples/oauth.ts`](examples/oauth.ts) is compiled by CI.
 
 ## Quick start
 
@@ -60,7 +251,7 @@ main().catch(error => {
 ```
 
 [`examples/quickstart.ts`](examples/quickstart.ts) is this snippet, and CI compiles it.
-[`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order, places it, and handles the errors.
+[`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order and handles the errors.
 
 ## The client
 
@@ -195,7 +386,7 @@ const result = await client.strategies.enable({ id }) // result.enabled, result.
 ```
 
 A preview takes no idempotency key: the option does not exist on it, and one passed anyway is refused with an `InvalidArgumentError` before anything is sent.
-[`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order, places it, and handles the errors.
+[`examples/dry-run-order.ts`](examples/dry-run-order.ts) previews an order and handles the errors.
 
 ## Errors
 
@@ -258,9 +449,11 @@ An `ApiError` has `status`, `code`, `problem`, `body`, `headers`, `requestId` an
 
 `ConflictError` also covers an `Idempotency-Key` that was kept after a failure that may have been applied. `ValidationError.errors` is empty when the problem is the request as a whole, for example an `Idempotency-Key` reused for a different request (`code` `idempotency_key_reused`).
 
-A call cancelled with your own `AbortSignal`, while it waits or while its answer is read, rejects with that signal's reason (an `AbortError`), not with a `TradersPostError`.
+The `errors[].field` names of a `ValidationError` are the API's own, in snake case (`limit_price` for `limitPrice`).
 
-`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
+A call cancelled with your own `AbortSignal` rejects with that signal's reason (an `AbortError`), not with a `TradersPostError`, except a write that had already been sent: it rejects with an `APIConnectionError` with `idempotencyKey`, `outcomeUnknown: true` and the reason as `cause`.
+
+`retryable` is advice only: the SDK never retries a call, you decide. **`outcome_unknown`** is true only for a write that may have been applied and for which there is no definitive answer: a problem body that says `outcome_unknown: true` marks a write so on any status, a `4xx` included, as is a write answered `409` `idempotency_in_progress`, and a read and a preview never are; [Retries and idempotency](#retries-and-idempotency) says when, and what to do then.
 
 ## Retries and idempotency
 
@@ -305,13 +498,21 @@ is safe:
 - It is false for a write after a bare `502`, `503` or `504`, a timeout, a lost connection or a body that stalled (it may have been applied: read the
   state, then decide), and for every other `4xx`.
 
-`error.outcomeUnknown` is true only for a **write** that may have been applied, with no definitive answer: a timeout, a lost connection or a stalled body
-after the request was sent, a `408`, a bare `502`, `503` or `504` (a `503` without `Retry-After`, or one that says `outcome_unknown` or
-`Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`)
-and a `408` leave the outcome unknown, whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for
-a read, for a `429`, for a `4xx` other than `408`, or for a failure before the request was sent, and never together with the advice to retry. **When the
+`error.outcomeUnknown` is true only for a **write** that may have been applied, with no definitive answer. A problem body that says
+`outcome_unknown: true` marks a write unknown on **any** status, a `422` included. It is also true for a write after a timeout, a lost connection or a
+stalled body once the request was sent, a success answer that cannot be read, a `408`, or a bare `502`, `503` or `504` (a `503` without `Retry-After`,
+or one that says `Idempotency-Key-Kept: true`); a `500` or any other `5xx` never counts on its own for a write that does not reach a broker. For a write
+that reaches a broker (the list above) any `5xx` (`500`, `502`, `503` with or without `Retry-After`, `504`) and a `408` leave the outcome unknown,
+whatever `Retry-After` or the body say: the API cannot tell whether the order reached the broker. It is never true for a read or a preview (a dry run
+changes nothing), whatever the answer says, nor for a failure before the request was sent, nor for a `429` or another `4xx` whose body does not say it
+(one exception, below), and never together with the advice to retry. **When the
 outcome is unknown the call may have been applied: read the state, or repeat it with the same idempotency key; never repeat it with a new key.**
-A `409` `idempotency_in_progress` on that repeat means the first call is not settled yet: read the state, or ask again later with the same key.
+
+The exception is a write answered `409` `idempotency_in_progress`: its outcome is unknown too, because the answer does not say whether the first
+call was applied. It comes when a key is used again while the first call is still running (also when the HTTP library underneath sent the same request
+a second time over a connection that had died), or when the key was kept by a call that may have been applied. With `Retry-After` the first call is
+still running: wait that long and send the same request with the same key. Without `Retry-After` the same key is not run again: read the state, and
+only if the change did not happen send it with a new key.
 
 ### After a timeout on `orders.create`
 
@@ -531,7 +732,7 @@ The stream adds its own events, named `stream.*`; `stream.reconnecting`'s `attem
 | Event | When |
 |---|---|
 | `stream.connected` | An endpoint said `hello` (`reconnected` is true after a drop). After a reconnect, replace what you hold with the snapshots that follow. |
-| `stream.reconnecting` | A connection ended and the stream waits `delayMs` before it tries again (`code`, `reason`, and the `error` of a refused handshake). |
+| `stream.reconnecting` | A connection ended and the stream waits `delayMs` before it tries again (`code`, `reason`, and the `error` when the session or the connection could not be opened; a failing token provider's own error is its `cause`). |
 | `stream.closed` | An endpoint stopped for good: `cause` is `access-removed` (close 4403), `protocol-error` (4400), `idle` (4410), `replaced` (4409), `no-scope`, `session-refused` or `handshake-refused` (the WebSocket handshake was refused with a 4xx). |
 | `stream.gap` | You read too slowly and `dropped` events were lost; the endpoint reconnects for fresh snapshots. |
 | `stream.renewal_failed` | The session could not be renewed; the socket ends with its session and the stream reconnects. |
@@ -546,7 +747,7 @@ A `Retry-After` of a refused session or handshake is waited in full (up to an ho
 | `4403` | access removed (a revoked token, a lost scope) | stops with an error, no retry |
 | `4400` | protocol error | stops with an error, no retry |
 | `4410` | idle: nothing subscribed, or no ping answered | ends that endpoint for good |
-| `4409` | a newer connection of yours replaced this one | ends that endpoint, unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
+| `4409` | a newer connection of yours replaced this one | stops with an error (both endpoints, when one stream carries both), unless you ask to reconnect: two programs that share a token would otherwise replace each other for ever |
 | any other (`1006`, `4401`, `4408`, `4429`, `4500`, `4503`, `4509`...) | the connection ended | reconnects with the back-off, new session |
 
 A session the API refuses with any 4xx but 408 and 429 (a revoked token, a missing scope, streaming not enabled, no streamable account),
@@ -555,11 +756,16 @@ refused connection and a lost one are waited out and tried again. The one except
 ticket): it gets one more try with a fresh session, a second `401` in a row ends the stream, and a connection that reached `hello` gives the
 retry back.
 
-- Closes `4403` and `4400` are fatal: the loop throws a `StreamClosedError` after the events before it (`closeCode`, `endpoint`).
+A subscription the server refuses (an `error` in answer to a subscribe) ends the stream with that error when it leaves nothing to watch: no
+accepted and no pending subscription. While another subscription is live, the refusal arrives as a message and the stream goes on. Either way the
+error says which subscription was refused.
+
+- Closes `4403` and `4400` are fatal: the loop throws a `StreamClosedError` after the events before it (`closeCode`, `endpoint`). Every error that stops one endpoint, these and the ones below, ends both at once.
+- A subscription the server refuses (an `error` event) when no other one is accepted or waiting throws a `StreamSubscriptionRefusedError`, a `StreamClosedError`: `subscriptionId` (the `id` of the `StreamSubscription`; those of `options.subscriptions` are numbered from 1), `channels` and the server's `code` say which and why. While another subscription is live, the refusal is only the `error` event.
 - A refused session throws the usual `AuthenticationError` or `PermissionDeniedError` (or the error of its status).
 - A WebSocket handshake refused with a 4xx (seen with the `ws` package) ends the stream with a `StreamClosedError` whose `status` is the HTTP status; 408 and 429 wait and reconnect.
 - Close `4410` (idle) ends that endpoint quietly.
-- Close `4409` is not reconnected unless you pass `reconnectOnReplaced: true`.
+- Close `4409` (a newer connection replaced this one) throws a `StreamReplacedError`, a `StreamClosedError`, after the events before it, and ends both endpoints. `start()` rejects with it too, and the `stream.closed` event carries it in `error`. Pass `reconnectOnReplaced: true` to reconnect instead.
 
 ### Slow readers
 

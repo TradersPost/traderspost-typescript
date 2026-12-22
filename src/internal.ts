@@ -128,16 +128,43 @@ export function withoutCall(init: RequestInit | undefined): RequestInit {
     return clean as RequestInit
 }
 
-async function body(
-    response: ApiResponse<unknown>,
-): Promise<{ dry_run?: unknown }> {
-    return (await response.raw.json()) as { dry_run?: unknown }
-}
+/** The `Idempotency-Key` each answer's request was sent with, for an error about reading the answer. @internal */
+export const sentKeys = new WeakMap<Response, string>()
 
-function unexpected(response: ApiResponse<unknown>, wanted: string): never {
+/**
+ * The `wanted` member of an answer whose `dry_run` is `dryRun`; an answer that is not that, or cannot be read at all, is an
+ * ApiError. A write sent with a key may have been applied then: its outcome is unknown.
+ */
+async function read<T>(
+    response: ApiResponse<unknown>,
+    dryRun: boolean,
+    wanted: string,
+    member: (json: unknown) => T,
+): Promise<T> {
+    let cause: unknown
+
+    try {
+        const json = (await response.raw.json()) as { dry_run?: unknown }
+
+        if (json.dry_run === dryRun) {
+            const value = member(json)
+
+            if (value !== null && value !== undefined) {
+                return value
+            }
+        }
+    } catch (error) {
+        cause = error
+    }
+
+    const idempotencyKey = sentKeys.get(response.raw)
+
     throw new ApiError(`The API answered something other than ${wanted}.`, {
+        cause,
         status: response.raw.status,
         code: 'unexpected_response',
+        idempotencyKey,
+        outcomeUnknown: idempotencyKey !== undefined,
     })
 }
 
@@ -146,11 +173,12 @@ export async function written<W extends { result: unknown }>(
     response: ApiResponse<unknown>,
     parse: (json: unknown) => W,
 ): Promise<W['result']> {
-    const json = await body(response)
-
-    return json.dry_run === false
-        ? parse(json).result
-        : unexpected(response, 'the result of the write')
+    return read(
+        response,
+        false,
+        'the result of the write',
+        json => parse(json).result,
+    )
 }
 
 /** The preview of a write: the answer says `dry_run: true`. @internal */
@@ -158,11 +186,7 @@ export async function previewed<P extends { preview: unknown }>(
     response: ApiResponse<unknown>,
     parse: (json: unknown) => P,
 ): Promise<P['preview']> {
-    const json = await body(response)
-
-    return json.dry_run === true
-        ? parse(json).preview
-        : unexpected(response, 'a preview')
+    return read(response, true, 'a preview', json => parse(json).preview)
 }
 
 interface Page<T> {

@@ -301,6 +301,7 @@ export interface ClosedEvent {
         | 'replaced'
         | 'no-scope'
         | 'session-refused'
+        | 'subscription-refused'
         | 'handshake-refused'
         | 'closed'
     /** Set when the stream ends with an error (it is thrown out of the iterator and rejects `start()`). */

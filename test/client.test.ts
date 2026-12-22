@@ -29,6 +29,7 @@ import {
     TradersPostClient,
 } from '../src'
 import { readFileSync } from 'node:fs'
+import { inspect } from 'node:util'
 import { VERSION } from '../src/version'
 import { fakeClient } from '../src/testing'
 
@@ -1075,6 +1076,31 @@ test('retryable and outcomeUnknown, one matrix: answers of the API for a read, a
             [false, true],
             [false, true],
         ],
+        // For a write the body is believed whatever the status says; a read is never of unknown outcome.
+        [
+            422,
+            {},
+            { outcome_unknown: true },
+            [false, false],
+            [false, true],
+            [false, true],
+        ],
+        [
+            429,
+            {},
+            { outcome_unknown: true },
+            [true, false],
+            [false, true],
+            [false, true],
+        ],
+        [
+            500,
+            {},
+            { outcome_unknown: true },
+            [false, false],
+            [false, true],
+            [false, true],
+        ],
         [
             503,
             { ...R, 'Idempotency-Key-Kept': 'true' },
@@ -1585,4 +1611,359 @@ test('TradersPostClient.fromEnv reads the three variables when it is called, an 
 
     stray.server.close()
     other.server.close()
+})
+
+test('a write the caller aborts after it was sent raises an SDK error with its key and an unknown outcome', async () => {
+    const controller = new AbortController()
+    const server = createServer(() => controller.abort())
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    assert(address !== null && typeof address === 'object')
+    const client = createClient({
+        token: 't',
+        baseUrl: `http://127.0.0.1:${address.port}`,
+    })
+
+    await assert.rejects(
+        client.orders.create(
+            { id, body: order },
+            { signal: controller.signal, idempotencyKey: 'abort-key' },
+        ),
+        (error: unknown) => {
+            assert.ok(error instanceof APIConnectionError)
+            assert.equal(error.idempotencyKey, 'abort-key')
+            assert.equal(error.outcomeUnknown, true)
+            assert.equal(error.retryable, false)
+            assert.equal((error.cause as Error).name, 'AbortError')
+
+            return true
+        },
+    )
+    server.closeAllConnections()
+    server.close()
+})
+
+test('a write aborted before it was sent is left as the abort it is', async () => {
+    const client = createClient({ token: 't' })
+
+    await assert.rejects(
+        client.orders.create(
+            { id, body: order },
+            { signal: AbortSignal.abort() },
+        ),
+        { name: 'AbortError' },
+    )
+})
+
+test('an answer to a write that cannot be read raises an SDK error with its key and an unknown outcome', async () => {
+    for (const answer of [
+        '<html>Bad gateway</html>',
+        '{"dry_run": false, "result":',
+        'null',
+        '{"dry_run": true}',
+    ]) {
+        const client = createClient({
+            token: 't',
+            fetch: (async () =>
+                new Response(answer, {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                })) as unknown as typeof fetch,
+        })
+
+        await assert.rejects(
+            client.orders.create(
+                { id, body: order },
+                { idempotencyKey: 'read-key' },
+            ),
+            (error: unknown) => {
+                assert.ok(error instanceof ApiError, answer)
+                assert.equal(error.code, 'unexpected_response')
+                assert.equal(error.status, 200)
+                assert.equal(error.idempotencyKey, 'read-key')
+                assert.equal(error.outcomeUnknown, true)
+
+                return true
+            },
+        )
+        if (answer === '{"dry_run": true}') {
+            continue
+        }
+
+        await assert.rejects(
+            client.orders.previewCreate({ id, body: order }),
+            (error: unknown) =>
+                error instanceof ApiError && !error.outcomeUnknown,
+        )
+    }
+})
+
+test('a preview is never outcome unknown, whatever the status or the body says', async () => {
+    for (const status of [422, 500, 503]) {
+        const { server, url } = await serve(() => ({
+            status,
+            body: { ...problem(status, 'x', 'x'), outcome_unknown: true },
+        }))
+        const client = createClient({ token: 't', baseUrl: url })
+
+        for (const call of [
+            () => client.orders.previewCreate({ id, body: order }),
+            () => client.strategies.previewEnable({ id }),
+        ]) {
+            await assert.rejects(call(), (error: unknown) => {
+                assert.ok(error instanceof ApiError)
+                assert.equal(error.outcomeUnknown, false, String(status))
+
+                return true
+            })
+        }
+
+        server.close()
+    }
+})
+
+test('a preview that timed out is not outcome unknown either', async () => {
+    const client = createClient({
+        token: 't',
+        timeout: 5,
+        fetch: (_url, init) =>
+            new Promise((_resolve, reject) =>
+                init?.signal?.addEventListener('abort', () =>
+                    reject(new Error('aborted')),
+                ),
+            ),
+    })
+
+    await assert.rejects(
+        client.orders.previewCreate({ id, body: order }),
+        (error: unknown) => {
+            assert.ok(error instanceof APITimeoutError)
+            assert.equal(error.outcomeUnknown, false)
+
+            return true
+        },
+    )
+})
+
+test('a tokenProvider is called before every request, and what it returns is not kept', async () => {
+    const { server, url, seen } = await serve(() => ({
+        status: 200,
+        body: page([], null),
+    }))
+    let calls = 0
+    const client = createClient({
+        baseUrl: url,
+        tokenProvider: async () => `token-${++calls}`,
+    })
+
+    await client.strategies.list()
+    await client.strategies.list()
+    server.close()
+
+    assert.deepEqual(
+        seen.map(request => request.authorization),
+        ['Bearer token-1', 'Bearer token-2'],
+    )
+})
+
+test('a token and a tokenProvider, or neither, is a ConfigurationError', () => {
+    assert.throws(
+        () => createClient({ token: 't', tokenProvider: () => 't' }),
+        ConfigurationError,
+    )
+
+    const saved = process.env.TRADERSPOST_TOKEN
+    process.env.TRADERSPOST_TOKEN = 'from-env'
+
+    try {
+        // The variable is only the default of `token`: it does not collide with a provider.
+        assert.ok(createClient({ tokenProvider: () => 't' }))
+        assert.ok(TradersPostClient.fromEnv({ tokenProvider: () => 't' }))
+    } finally {
+        if (saved === undefined) delete process.env.TRADERSPOST_TOKEN
+        else process.env.TRADERSPOST_TOKEN = saved
+    }
+})
+
+test('a tokenProvider that fails or returns nothing fails the call before it is sent, and nothing is unknown', async () => {
+    const { server, url, seen } = await serve(() => ({
+        status: 200,
+        body: page([], null),
+    }))
+    const boom = new Error('refresh refused')
+
+    for (const [tokenProvider, cause] of [
+        [
+            () => {
+                throw boom
+            },
+            boom,
+        ],
+        [() => Promise.reject(boom), boom],
+        [() => '', undefined],
+        [() => 'secret-token\nwith a break', undefined],
+    ] as [() => string, Error | undefined][]) {
+        const client = createClient({ baseUrl: url, tokenProvider })
+
+        await assert.rejects(
+            client.orders.create({ id, body: order }),
+            (error: unknown) => {
+                assert.ok(error instanceof ConfigurationError)
+                assert.equal(error.cause, cause)
+                assert.equal(error.outcomeUnknown, false)
+                assert.doesNotMatch(error.message, /secret-token/)
+
+                return true
+            },
+        )
+    }
+
+    server.close()
+    assert.equal(seen.length, 0)
+})
+
+test('an aborted call does not wait for a provider that never answers', async () => {
+    const client = createClient({
+        tokenProvider: () => new Promise<string>(() => undefined),
+    })
+    const controller = new AbortController()
+    const call = client.strategies.list({}, { signal: controller.signal })
+
+    controller.abort(new Error('stop'))
+
+    await assert.rejects(call, /stop/)
+})
+
+test('printing the client never shows the token', () => {
+    const client = createClient({ token: 'secret-token' })
+
+    assert.doesNotMatch(inspect(client, { depth: 20 }), /secret-token/)
+    assert.doesNotMatch(JSON.stringify(client), /secret-token/)
+    assert.throws(
+        () => createClient({ token: 'secret\ntoken' }),
+        (error: Error) =>
+            error instanceof ConfigurationError &&
+            !error.message.includes('secret'),
+    )
+})
+
+test('an order member set to null is sent like one left out; a strategy setting keeps its null', async () => {
+    const bodies: string[] = []
+    const client = createClient({
+        token: 't',
+        fetch: async (_url, init) => {
+            bodies.push(String(init?.body))
+
+            return new Response('{}', { status: 500 })
+        },
+    })
+
+    for (const body of [order, { ...order, stopPrice: null }]) {
+        await assert.rejects(
+            client.orders.create({ id, body: body as typeof order }),
+        )
+    }
+
+    await assert.rejects(
+        client.strategies.update({ id, body: { entryCancelAfter: null } }),
+    )
+
+    assert.equal(bodies[0], bodies[1])
+    assert.doesNotMatch(bodies[1]!, /null/)
+    assert.equal(bodies[2], '{"entry_cancel_after":null}')
+})
+
+test('a provider token with a control character is refused with nothing sent', async () => {
+    for (const bad of [
+        'secret\ttoken',
+        'secret\u0001token',
+        'secret\u007ftoken',
+    ]) {
+        let posts = 0
+        const client = createClient({
+            baseUrl: 'http://127.0.0.1:9',
+            tokenProvider: () => bad,
+            fetch: async () => {
+                posts++
+
+                return new Response('{}')
+            },
+        })
+
+        await assert.rejects(client.account.get(), ConfigurationError)
+        assert.equal(posts, 0, JSON.stringify(bad))
+    }
+})
+
+test('a TLS error that can come after the request was sent is not a failure before sending', async () => {
+    for (const code of [
+        'ERR_SSL_DECRYPTION_FAILED_OR_BAD_RECORD_MAC',
+        'ERR_SSL_BAD_RECORD_TYPE',
+    ]) {
+        const failing = (async () => {
+            throw new TypeError('fetch failed', {
+                cause: Object.assign(new Error(code), { code }),
+            })
+        }) as unknown as typeof fetch
+        const client = createClient({ token: 't', fetch: failing })
+
+        await assert.rejects(client.strategies.enable({ id }), {
+            retryable: false,
+            outcomeUnknown: true,
+        })
+    }
+})
+
+test('a 2xx to a write or a preview without its result is an error, never a result of nothing', async () => {
+    const { server, url } = await serve(request => ({
+        status: 200,
+        body: {
+            dry_run: request.url?.includes('dry_run=true') === true,
+            result: null,
+            preview: null,
+        },
+    }))
+    const client = createClient({ token: 't', baseUrl: url })
+
+    await assert.rejects(client.orders.cancelAll({ id }), {
+        code: 'unexpected_response',
+        outcomeUnknown: true,
+    })
+    await assert.rejects(client.orders.previewCancelAll({ id }), {
+        code: 'unexpected_response',
+        outcomeUnknown: false,
+    })
+    server.close()
+})
+
+test('no error repeats a token that starts with a line break', async () => {
+    const { server, url, seen } = await serve(() => ({ status: 200, body: {} }))
+
+    for (const options of [
+        { token: '\ntp_secret' },
+        { tokenProvider: () => '\ntp_secret' },
+    ]) {
+        try {
+            await createClient({ ...options, baseUrl: url }).account.get()
+            assert.fail('the call must be refused')
+        } catch (error) {
+            assert.ok(error instanceof ConfigurationError, String(error))
+            assert.doesNotMatch(inspect(error, { depth: 9 }), /tp_secret/)
+        }
+    }
+
+    assert.equal(seen.length, 0)
+    server.close()
+})
+
+test('an empty id is refused before anything is sent: it would call another route', async () => {
+    const { server, url, seen } = await serve(() => ({ status: 200, body: {} }))
+    const client = createClient({ token: 't', baseUrl: url })
+
+    await assert.rejects(
+        client.orders.cancel({ id, orderId: '' }),
+        InvalidArgumentError,
+    )
+    assert.equal(seen.length, 0)
+    server.close()
 })

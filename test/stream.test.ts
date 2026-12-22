@@ -13,6 +13,8 @@ import {
     RateLimitError,
     TradersPostError,
     StreamClosedError,
+    StreamReplacedError,
+    StreamSubscriptionRefusedError,
     createClient,
     type StreamEvent,
 } from '../src'
@@ -638,7 +640,7 @@ test('close 4410 stops the endpoint without an error', async () => {
     assert.equal((h.of('stream.closed')[0] as { cause: string }).cause, 'idle')
 })
 
-test('close 4409 (replaced) is surfaced and not reconnected, unless asked for', async () => {
+test('close 4409 (replaced) raises to the reader, to start() and to a listener, and is not reconnected', async () => {
     const h = harness({ subscriptions: [QUOTES] })
     await settle()
     h.hello(h.sockets[0]!)
@@ -646,14 +648,103 @@ test('close 4409 (replaced) is surfaced and not reconnected, unless asked for', 
     h.sockets[0]!.drop(4409)
     await h.clock.advance(60_000)
 
-    assert.equal(await h.finished, undefined)
+    const error = await h.finished
+    assert.ok(error instanceof StreamReplacedError)
+    assert.ok(error instanceof StreamClosedError)
+    assert.equal(error.closeCode, 4409)
+    assert.equal(error.endpoint, 'market')
     assert.equal(h.sockets.length, 1)
-    assert.equal(
-        (h.of('stream.closed')[0] as { cause: string }).cause,
-        'replaced',
-    )
+    const closed = h.of('stream.closed')[0] as { cause: string; error?: Error }
+    assert.equal(closed.cause, 'replaced')
+    assert.equal(closed.error, error)
     assert.equal(h.of('goodbye').length, 1)
+    assert.equal(h.clock.pending, 0)
+})
 
+test('close 4409 on one endpoint ends the other too, and the loop yields what came before it and then throws', async () => {
+    const h = harness({ subscriptions: [QUOTES, ORDERS] })
+    const seen: string[] = []
+    const failing = (async () => {
+        for await (const event of h.stream) {
+            seen.push(event.type)
+        }
+    })()
+    await settle()
+    h.hello(h.sockets[0]!)
+    h.hello(h.sockets[1]!)
+    h.sockets[0]!.drop(4409)
+
+    await assert.rejects(failing, StreamReplacedError)
+    assert.ok(seen.includes('stream.closed'))
+    assert.equal(h.sockets[1]!.closedWith?.[0], 1000)
+    await h.clock.advance(60_000)
+    assert.equal(h.sockets.length, 2)
+    assert.equal(h.clock.pending, 0)
+})
+
+for (const code of [4403, 4400]) {
+    test(`close ${code} on one of two endpoints ends both at once`, async () => {
+        const h = harness({ subscriptions: [QUOTES, ORDERS] })
+        await settle()
+        h.hello(h.sockets[0]!)
+        h.hello(h.sockets[1]!)
+        h.sockets[0]!.drop(code)
+
+        const error = await h.finished
+        assert.ok(error instanceof StreamClosedError)
+        assert.equal(error.closeCode, code)
+        assert.equal(h.sockets[1]!.closedWith?.[0], 1000)
+        await h.clock.advance(60_000)
+        assert.equal(h.sockets.length, 2)
+        assert.equal(h.clock.pending, 0)
+    })
+}
+
+test(
+    'a refused handshake on one of two endpoints ends both at once',
+    { timeout: 10_000 },
+    async () => {
+        const h = harness({ subscriptions: [QUOTES, ORDERS] })
+        await settle()
+        h.hello(h.sockets[1]!)
+        h.sockets[0]!.refuse(403)
+        await settle()
+
+        const error = await h.finished
+        assert.ok(error instanceof StreamClosedError)
+        assert.equal(error.status, 403)
+        assert.equal(h.sockets[1]!.closedWith?.[0], 1000)
+        await h.clock.advance(60_000)
+        assert.equal(h.sockets.length, 2)
+        assert.equal(h.clock.pending, 0)
+    },
+)
+
+test(
+    'a refused session when one of two endpoints reconnects ends both at once',
+    { timeout: 10_000 },
+    async () => {
+        const h = harness({ subscriptions: [QUOTES, ORDERS] }, async n => {
+            if (n > 1) {
+                throw new PermissionDeniedError('no scope', { status: 403 })
+            }
+
+            return sessionOf(n)
+        })
+        await settle()
+        h.hello(h.sockets[0]!)
+        h.hello(h.sockets[1]!)
+        h.sockets[0]!.drop(1006)
+        await h.clock.advance(5_000)
+
+        assert.ok((await h.finished) instanceof PermissionDeniedError)
+        assert.equal(h.sockets[1]!.closedWith?.[0], 1000)
+        assert.equal(h.sockets.length, 2)
+        assert.equal(h.clock.pending, 0)
+    },
+)
+
+test('close 4409 reconnects when asked to', async () => {
     const again = harness({
         subscriptions: [QUOTES],
         reconnectOnReplaced: true,
@@ -801,7 +892,7 @@ test('a Retry-After of the session request is waited in full (up to an hour) and
     const h = harness({ subscriptions: [QUOTES] }, async n => {
         throw new RateLimitError('slow down', {
             status: 429,
-            retryAfter: n === 1 ? 900 : n === 2 ? 1 : 100_000,
+            retryAfter: n === 1 ? 900 : n === 2 ? 1 : 315_360_000,
         })
     })
     await settle()
@@ -2097,5 +2188,273 @@ test('an order or position message without the `data` of the wire is kept as an 
     await settle()
     assert.equal(h.of('unknown').length, 2)
     assert.equal(h.of('order').length, 0)
+    await h.stream.close()
+})
+
+test('a session that ends within the renewal lead is renewed at half its life, never in a tight loop', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!, 'ses_1', 100_000)
+
+    await h.clock.advance(49_000)
+    assert.equal(h.sessions(), 1)
+
+    await h.clock.advance(1_000)
+    assert.equal(h.sessions(), 2)
+    await h.stream.close()
+})
+
+test('a session that has already ended is renewed after ten seconds, not at once', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!, 'ses_1', -60_000)
+
+    await h.clock.advance(9_000)
+    assert.equal(h.sessions(), 1)
+
+    await h.clock.advance(1_000)
+    assert.equal(h.sessions(), 2)
+    await h.stream.close()
+})
+
+test('subscribe() right after start(), before the WebSocket is resolved, connects once', async () => {
+    const h = harness()
+    h.stream.subscribe(QUOTES)
+    await settle()
+    await h.clock.advance(5_000)
+
+    assert.equal(h.of('stream.reconnecting').length, 0)
+    assert.equal(h.sessions(), 1)
+    assert.equal(h.sockets.length, 1)
+
+    h.hello(h.sockets[0]!)
+    assert.equal(h.sockets[0]!.commands('subscribe').length, 1)
+    await h.stream.close()
+})
+
+test('an unsubscribe before the subscribed answer is sent when the answer arrives', async () => {
+    const h = harness()
+    const subscription = h.stream.subscribe(QUOTES)
+    await settle()
+    h.hello(h.sockets[0]!)
+    subscription.unsubscribe()
+
+    assert.equal(h.sockets[0]!.commands('unsubscribe').length, 0)
+    h.sockets[0]!.say({
+        type: 'subscribed',
+        id: h.sockets[0]!.commands('subscribe')[0]!.id,
+        subscription_id: 'sub_1',
+    })
+
+    assert.deepEqual(
+        h.sockets[0]!.commands('unsubscribe').map(c => c.subscription_id),
+        ['sub_1'],
+    )
+    await h.stream.close()
+})
+
+test('subscribe() after the socket opens and before hello is sent once', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.stream.subscribe({ channels: ['quotes'], symbols: ['MSFT'] })
+
+    assert.equal(h.sockets[0]!.commands('subscribe').length, 0)
+    h.hello(h.sockets[0]!)
+
+    assert.deepEqual(
+        h.sockets[0]!.commands('subscribe').map(c => c.symbols),
+        [['AAPL'], ['MSFT']],
+    )
+    await h.stream.close()
+})
+
+test('a subscribe() from a listener of hello is sent once', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    h.stream.on('stream.connected', () => {
+        h.stream.subscribe({ channels: ['quotes'], symbols: ['MSFT'] })
+    })
+    await settle()
+    h.hello(h.sockets[0]!)
+
+    assert.deepEqual(
+        h.sockets[0]!.commands('subscribe').map(c => c.symbols),
+        [['AAPL'], ['MSFT']],
+    )
+    await h.stream.close()
+})
+
+// ------------------------------------------------------------------------------------- refused subscriptions and tokens
+
+const refusal = (id: string, code = 'not_found') => ({
+    type: 'error',
+    ts: 't',
+    id,
+    code,
+    message: 'Unknown account.',
+})
+
+test('a subscription the server refuses, with no other one, ends the stream with an error that names it', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    h.hello(h.sockets[0]!)
+    await settle()
+    h.sockets[0]!.say(refusal('s1'))
+    await settle()
+
+    const error = await h.finished
+    assert.ok(error instanceof StreamSubscriptionRefusedError)
+    assert.ok(error instanceof StreamClosedError)
+    assert.equal(error.subscriptionId, 1)
+    assert.equal(error.code, 'not_found')
+    assert.deepEqual(error.channels, ['quotes'])
+    assert.match(
+        error.message,
+        /subscription 1 \(quotes of AAPL\): Unknown account/,
+    )
+    assert.equal(h.of('error').length, 1, 'the frame is still delivered')
+    assert.equal(h.sockets[0]!.closedWith?.[0], 1000)
+    await h.clock.advance(120_000)
+    assert.equal(h.sockets.length, 1, 'no reconnect')
+})
+
+test('a refusal is only a message while another subscription is accepted or waiting', async () => {
+    const h = harness({ subscriptions: [QUOTES, ORDERS] })
+    await settle()
+    const market = h.sockets.find(socket => socket.url.endsWith('/market'))!
+    const trading = h.sockets.find(socket => socket.url.endsWith('/trading'))!
+    h.hello(market)
+    await settle()
+    // The trading subscription is still waiting: its socket has not said hello.
+    market.say(refusal('s1'))
+    await settle()
+    assert.equal(h.of('error').length, 1)
+    assert.equal(h.of('stream.closed').length, 0)
+
+    h.hello(trading, 'ses_2')
+    await settle()
+    trading.say({ type: 'subscribed', id: 's1', subscription_id: 'sub_1' })
+    await settle()
+    assert.equal(h.of('stream.closed').length, 0)
+    await h.stream.close()
+})
+
+test('the last of two subscriptions refused ends the stream and both endpoints', async () => {
+    const h = harness({ subscriptions: [QUOTES, ORDERS] })
+    await settle()
+    const market = h.sockets.find(socket => socket.url.endsWith('/market'))!
+    const trading = h.sockets.find(socket => socket.url.endsWith('/trading'))!
+    h.hello(market)
+    h.hello(trading, 'ses_2')
+    await settle()
+    market.say(refusal('s1'))
+    trading.say(refusal('s1', 'insufficient_scope'))
+    await settle()
+
+    const error = await h.finished
+    assert.ok(error instanceof StreamSubscriptionRefusedError)
+    assert.equal(error.subscriptionId, 2)
+    assert.equal(error.endpoint, 'trading')
+    assert.ok(market.closedWith !== undefined)
+})
+
+test('an error that does not answer a subscribe, or answers a withdrawn one, ends nothing', async () => {
+    const h = harness({})
+    await settle()
+    const subscription = h.stream.subscribe(QUOTES)
+    await settle()
+    h.hello(h.sockets[0]!)
+    await settle()
+    subscription.unsubscribe()
+    h.sockets[0]!.say(refusal('s1'))
+    h.sockets[0]!.say(refusal('y9', 'limit_exceeded'))
+    await settle()
+
+    assert.equal(h.of('stream.closed').length, 0)
+    await h.stream.close()
+})
+
+test('the loop yields the refusal and then throws it', async () => {
+    const h = harness({ subscriptions: [QUOTES] })
+    await settle()
+    const seen: string[] = []
+    const loop = (async () => {
+        for await (const event of h.stream) seen.push(event.type)
+    })()
+    await settle()
+    h.hello(h.sockets[0]!)
+    await settle()
+    h.sockets[0]!.say(refusal('s1'))
+
+    await assert.rejects(loop, StreamSubscriptionRefusedError)
+    assert.ok(seen.includes('error'))
+})
+
+test('a token provider that fails before the stream was ever connected ends it, with nothing sent', async () => {
+    let calls = 0
+    let posts = 0
+    const client = createClient({
+        baseUrl: 'http://127.0.0.1:9',
+        tokenProvider: () => {
+            calls++
+            throw new Error('signed out')
+        },
+        fetch: async () => {
+            posts++
+
+            return new Response('{}')
+        },
+    })
+    const clock = new FakeClock()
+    const stream = client.stream({
+        subscriptions: [QUOTES],
+        clock,
+        random: () => 0,
+        webSocket: FakeSocket as unknown as WebSocketConstructor,
+    })
+    const finished = stream.start().then(
+        () => undefined,
+        (error: unknown) => error,
+    )
+
+    await clock.advance(10_000)
+
+    assert.ok((await finished) instanceof ConfigurationError)
+    assert.equal(calls, 1)
+    assert.equal(posts, 0, 'nothing was sent')
+})
+
+test('after the stream has connected, a failing token provider is retried with the back-off at a renewal and at a reconnect', async () => {
+    let fail = 0
+    const h = harness(
+        { subscriptions: [QUOTES] },
+        async n => {
+            if (fail > 0) {
+                fail--
+                throw new ConfigurationError('The token provider failed.')
+            }
+
+            return sessionOf(n)
+        },
+        true,
+    )
+    await settle()
+    h.hello(h.sockets[0]!, 'a', 900_000)
+    await settle()
+    fail = 2
+    await h.clock.advance(720_500)
+    assert.equal(h.of('stream.renewal_failed').length, 1)
+    await h.clock.advance(1_000)
+    assert.equal(h.of('stream.renewal_failed').length, 2)
+    await h.clock.advance(3_000)
+    assert.equal(
+        h.sockets[0]!.commands('reauthorize').length,
+        1,
+        'asked again until it answered',
+    )
+
+    fail = 2
+    h.sockets[0]!.drop(1006)
+    await h.clock.advance(20_000)
+    assert.equal(h.sockets.length, 2, 'reconnected')
     await h.stream.close()
 })

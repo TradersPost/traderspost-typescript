@@ -2,9 +2,9 @@
 // what catches a file the build emits but `files` leaves out (the shared `operations.gen-*.d.ts` chunk the entry types import).
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, posix } from 'node:path'
+import { basename, dirname, join, posix } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -27,7 +27,8 @@ before(() => {
     project = join(work, 'consumer')
     mkdirSync(project)
 
-    const [info] = JSON.parse(run('npm', ['pack', '--json', '--silent', '--pack-destination', work], root))
+    // npm 11 answers with a list, npm 12 with an object keyed by package name.
+    const [info] = Object.values(JSON.parse(run('npm', ['pack', '--json', '--silent', '--pack-destination', work], root)))
 
     packed = info.files.map(file => file.path)
     writeFileSync(join(project, 'package.json'), '{"name":"consumer","private":true}')
@@ -103,4 +104,20 @@ export const isError = (error: unknown): boolean => error instanceof TradersPost
 test('the installed package imports as ESM and requires as CommonJS', () => {
     run(process.execPath, ['--input-type=module', '-e', "import { createClient, VERSION } from '@traderspost/sdk'; import { fakeClient } from '@traderspost/sdk/testing'; if (typeof createClient !== 'function' || typeof fakeClient !== 'function' || !VERSION) process.exit(1)"], project)
     run(process.execPath, ['-e', "const { createClient, VERSION } = require('@traderspost/sdk'); const { fakeClient } = require('@traderspost/sdk/testing'); if (typeof createClient !== 'function' || typeof fakeClient !== 'function' || !VERSION) process.exit(1)"], project)
+})
+
+// The source ships no `dist/`: `npm ci` in the folder builds it (`prepare`), as the README says, since npm 12 does not run a dependency's
+// scripts. The build tools come from the registry or npm's cache.
+test('a source folder built with npm ci installs as a package that can be imported', () => {
+    const source = join(work, 'source')
+    const consumer = join(work, 'from-source')
+    const leave = new Set(['node_modules', 'dist', '.test-dist'])
+
+    cpSync(root, source, { recursive: true, filter: path => !leave.has(basename(path)) })
+    mkdirSync(consumer)
+    writeFileSync(join(consumer, 'package.json'), '{"name":"from-source","private":true}')
+    run('npm', ['ci', '--no-audit', '--no-fund', '--silent'], source)
+    run('npm', ['install', '--no-audit', '--no-fund', '--silent', source], consumer)
+    run(process.execPath, ['-e', "require('@traderspost/sdk')"], consumer)
+    run(process.execPath, ['--input-type=module', '-e', "await import('@traderspost/sdk')"], consumer)
 })
