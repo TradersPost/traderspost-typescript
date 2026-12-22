@@ -3,8 +3,16 @@ import { beforeEach, test } from 'node:test'
 import {
     ApiError,
     AuthenticationError,
+    codeChallenge,
     ConflictError,
     createClient,
+    Scope,
+    newCodeVerifier,
+    OAuth,
+    OAuthError,
+    parseCallback,
+    withMetadata,
+    type OAuthConfig,
     NotFoundError,
     OrderSide,
     OrderType,
@@ -304,6 +312,281 @@ test(
             )
             assert.equal((await seen()).length, 3)
             await fetch(`${baseUrl}/__reset`)
+        }
+    },
+)
+
+// The OAuth helpers against the same mock (they share it, so they live in this file: the runner never runs two files at once here).
+const helpers = (config: Partial<OAuthConfig> & { clientId: string }) =>
+    new OAuth({ baseUrl, ...config })
+
+async function bodiesTo(path: string): Promise<string[]> {
+    const all = (await (await fetch(`${baseUrl}/__requests`)).json()) as {
+        path: string
+        body: string
+    }[]
+
+    return all.filter(r => r.path === path).map(r => r.body)
+}
+
+const refusalOf = async (promise: Promise<unknown>): Promise<OAuthError> => {
+    try {
+        await promise
+    } catch (error) {
+        assert.ok(error instanceof OAuthError, String(error))
+
+        return error
+    }
+
+    return assert.fail('it did not fail')
+}
+
+test(
+    'signing in from the authorization request to a refreshed token',
+    { skip },
+    async () => {
+        const meta = await helpers({ clientId: 'contract-public' }).discover()
+
+        assert.equal(meta.authorizationResponseIssParameterSupported, true)
+        assert.ok(meta.tokenEndpoint.endsWith('/oauth/token'))
+
+        const o = helpers(withMetadata({ clientId: 'contract-public' }, meta))
+        const request = await o.newAuthorizationRequest({
+            redirectUri: 'https://app.example/cb',
+            scopes: Scope.defaults(),
+        })
+
+        assert.ok(request.url.startsWith(`${meta.authorizationEndpoint}?`))
+
+        const code = parseCallback(
+            `https://app.example/cb?code=contract-code&state=${encodeURIComponent(request.state)}&iss=${encodeURIComponent(meta.issuer)}`,
+            request.state,
+            meta.issuer,
+        )
+        const set = await o.exchange({
+            code,
+            redirectUri: 'https://app.example/cb',
+            codeVerifier: request.codeVerifier,
+        })
+
+        assert.equal(set.accessToken, 'contract-access-1')
+        assert.equal(set.refreshToken, 'contract-refresh')
+        assert.equal(set.expired(0), false)
+
+        const sent = new URLSearchParams((await bodiesTo('/oauth/token'))[0])
+
+        // What the test says: the challenge of the authorization address is the S256 of the verifier the SDK later sent.
+        assert.equal(
+            new URL(request.url).searchParams.get('code_challenge'),
+            await codeChallenge(sent.get('code_verifier') ?? ''),
+        )
+        assert.equal(sent.get('code_verifier'), request.codeVerifier)
+
+        const renewed = await o.refresh({
+            refreshToken: set.refreshToken,
+            scopes: ['read:account'],
+        })
+
+        assert.equal(renewed.accessToken, 'contract-access-2')
+        assert.equal(renewed.refreshToken, 'contract-refresh-2')
+        assert.equal(renewed.scopes.length, 1)
+    },
+)
+
+test(
+    'a confidential app proves itself as post or basic and a wrong secret is refused',
+    { skip },
+    async () => {
+        for (const method of [
+            'client_secret_post',
+            'client_secret_basic',
+        ] as const) {
+            await helpers({
+                clientId: 'contract-confidential',
+                clientSecret: 'contract-secret',
+                clientAuth: method,
+            }).refresh({ refreshToken: 'contract-refresh' })
+
+            const refusal = await refusalOf(
+                helpers({
+                    clientId: 'contract-confidential',
+                    clientSecret: 'wrong',
+                    clientAuth: method,
+                }).refresh({ refreshToken: 'contract-refresh' }),
+            )
+
+            assert.equal(refusal.code, 'invalid_client')
+            assert.equal(refusal.status, 401)
+            assert.equal(
+                refusal.challenge.startsWith('Basic'),
+                method === 'client_secret_basic',
+            )
+        }
+    },
+)
+
+test(
+    'the errors of the token endpoint are OAuth errors',
+    { skip },
+    async () => {
+        const o = helpers({ clientId: 'contract-public' })
+        const verifier = newCodeVerifier()
+        const cases: [string, () => Promise<unknown>, string][] = [
+            [
+                'a used code',
+                () =>
+                    o.exchange({
+                        code: 'contract-used-code',
+                        redirectUri: 'https://a/cb',
+                        codeVerifier: verifier,
+                    }),
+                'invalid_grant',
+            ],
+            [
+                'a revoked refresh token',
+                () => o.refresh({ refreshToken: 'contract-revoked' }),
+                'invalid_grant',
+            ],
+            [
+                'a scope the grant never had',
+                () =>
+                    o.refresh({
+                        refreshToken: 'contract-refresh',
+                        scopes: ['read:everything' as never],
+                    }),
+                'invalid_scope',
+            ],
+            [
+                'another resource',
+                () =>
+                    o.refresh({
+                        refreshToken: 'contract-refresh',
+                        resource: 'https://other.example/',
+                    }),
+                'invalid_target',
+            ],
+        ]
+
+        for (const [name, call, code] of cases) {
+            const refusal = await refusalOf(call())
+
+            assert.equal(refusal.code, code, name)
+            assert.equal(refusal.status, 400, name)
+        }
+
+        const limited = await refusalOf(
+            helpers({ clientId: 'contract-limited' }).refresh({
+                refreshToken: 'contract-refresh',
+            }),
+        )
+
+        assert.equal(limited.code, 'temporarily_unavailable')
+        assert.equal(limited.status, 429)
+        assert.equal(limited.retryAfter, 1)
+    },
+)
+
+test(
+    'the refresh token rotates and an old one revokes the chain',
+    { skip },
+    async () => {
+        const o = helpers({ clientId: 'contract-public' })
+        const chain = 'contract-rot-typescript'
+
+        const first = await o.refresh({ refreshToken: `${chain}.0` })
+
+        assert.equal(first.refreshToken, `${chain}.1`)
+
+        const second = await o.refresh({ refreshToken: first.refreshToken })
+
+        assert.equal(second.refreshToken, `${chain}.2`)
+
+        const replayed = await refusalOf(
+            o.refresh({ refreshToken: `${chain}.0` }),
+        )
+
+        assert.equal(replayed.code, 'invalid_grant')
+        assert.equal(replayed.status, 400)
+
+        const revoked = await refusalOf(
+            o.refresh({ refreshToken: `${chain}.2` }),
+        )
+
+        assert.equal(revoked.code, 'invalid_grant')
+        assert.equal(revoked.status, 400)
+    },
+)
+
+test(
+    'registering an app and reading the protected resource',
+    { skip },
+    async () => {
+        const o = helpers({ clientId: '' })
+        const pub = await o.register({
+            name: 'My app',
+            redirectUris: ['https://app.example/cb'],
+        })
+
+        assert.equal(pub.clientId, 'contract-public')
+        assert.equal(pub.clientSecret, undefined)
+
+        const confidential = await o.register({
+            redirectUris: ['https://app.example/cb'],
+            clientAuth: 'client_secret_post',
+        })
+
+        assert.equal(confidential.clientSecret, 'contract-secret')
+
+        const refusal = await refusalOf(
+            o.register({
+                redirectUris: new Array<string>(21).fill('https://a/cb'),
+            }),
+        )
+
+        assert.equal(refusal.code, 'invalid_redirect_uri')
+        assert.equal(
+            (await o.protectedResource()).authorizationServers.length,
+            1,
+        )
+    },
+)
+
+test(
+    'a write answered 409 idempotency_in_progress has an unknown outcome and names its key',
+    { skip },
+    async () => {
+        for (const suffix of ['00000000a409', '00000000b409']) {
+            await assert.rejects(
+                client().strategies.enable({
+                    id: scenario(suffix),
+                    idempotencyKey: 'key-123',
+                }),
+                (error: unknown) => {
+                    assert.ok(error instanceof ConflictError)
+                    assert.equal(error.code, 'idempotency_in_progress')
+                    assert.equal(error.outcomeUnknown, true)
+                    assert.equal(error.retryable, false)
+                    assert.equal(error.idempotencyKey, 'key-123')
+
+                    return true
+                },
+            )
+        }
+
+        for (const call of [
+            () =>
+                client().strategies.previewEnable({
+                    id: scenario('00000000a409'),
+                }),
+            () => client().strategies.get({ id: scenario('00000000a409') }),
+            () => client().strategies.enable({ id: scenario('000000000409') }),
+        ]) {
+            await assert.rejects(call(), (error: unknown) => {
+                assert.ok(error instanceof ConflictError)
+                assert.equal(error.outcomeUnknown, false)
+
+                return true
+            })
         }
     },
 )

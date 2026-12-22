@@ -27,6 +27,13 @@ import {
     AssetClassToJSON,
     AssetClassToJSONTyped,
 } from './AssetClass';
+import type { OptionType } from './OptionType';
+import {
+    OptionTypeFromJSON,
+    OptionTypeFromJSONTyped,
+    OptionTypeToJSON,
+    OptionTypeToJSONTyped,
+} from './OptionType';
 
 /**
  * An open position at the broker.
@@ -55,6 +62,10 @@ export interface Position {
      */
     averageEntryPrice: string;
     /**
+     * The price of one unit at the broker when the position was read. Null when the broker gives none. A decimal string.
+     */
+    currentPrice: string | null;
+    /**
      * The profit or loss on the position at the broker's current price. Negative for a loss. A decimal string.
      */
     unrealizedPl: string;
@@ -62,6 +73,22 @@ export interface Position {
      * What the position is worth at the broker's current price. A decimal string.
      */
     marketValue: string;
+    /**
+     * The symbol of the instrument an option is on. Null for a position that is not an option.
+     */
+    underlyingSymbol: string | null;
+    /**
+     * The strike price of an option. A decimal string. Null for a position that is not an option.
+     */
+    strikePrice: string | null;
+    /**
+     * call or put, for an option. Null otherwise.
+     */
+    optionType: OptionType | null;
+    /**
+     * The expiration day of an option, as YYYY-MM-DD. Null for a position that is not an option.
+     */
+    expirationDate: string | null;
 }
 
 
@@ -75,8 +102,13 @@ export function instanceOfPosition(value: object): value is Position {
     if (!('side' in value) || value['side'] === undefined) return false;
     if (!('quantity' in value) || value['quantity'] === undefined) return false;
     if ((!('averageEntryPrice' in (value as Record<string, any>)) && !('average_entry_price' in (value as Record<string, any>))) || ((value as Record<string, any>)['averageEntryPrice'] === undefined && (value as Record<string, any>)['average_entry_price'] === undefined)) return false;
+    if ((!('currentPrice' in (value as Record<string, any>)) && !('current_price' in (value as Record<string, any>))) || ((value as Record<string, any>)['currentPrice'] === undefined && (value as Record<string, any>)['current_price'] === undefined)) return false;
     if ((!('unrealizedPl' in (value as Record<string, any>)) && !('unrealized_pl' in (value as Record<string, any>))) || ((value as Record<string, any>)['unrealizedPl'] === undefined && (value as Record<string, any>)['unrealized_pl'] === undefined)) return false;
     if ((!('marketValue' in (value as Record<string, any>)) && !('market_value' in (value as Record<string, any>))) || ((value as Record<string, any>)['marketValue'] === undefined && (value as Record<string, any>)['market_value'] === undefined)) return false;
+    if ((!('underlyingSymbol' in (value as Record<string, any>)) && !('underlying_symbol' in (value as Record<string, any>))) || ((value as Record<string, any>)['underlyingSymbol'] === undefined && (value as Record<string, any>)['underlying_symbol'] === undefined)) return false;
+    if ((!('strikePrice' in (value as Record<string, any>)) && !('strike_price' in (value as Record<string, any>))) || ((value as Record<string, any>)['strikePrice'] === undefined && (value as Record<string, any>)['strike_price'] === undefined)) return false;
+    if ((!('optionType' in (value as Record<string, any>)) && !('option_type' in (value as Record<string, any>))) || ((value as Record<string, any>)['optionType'] === undefined && (value as Record<string, any>)['option_type'] === undefined)) return false;
+    if ((!('expirationDate' in (value as Record<string, any>)) && !('expiration_date' in (value as Record<string, any>))) || ((value as Record<string, any>)['expirationDate'] === undefined && (value as Record<string, any>)['expiration_date'] === undefined)) return false;
     return true;
 }
 
@@ -95,8 +127,13 @@ export function PositionFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
         'side': PositionSideFromJSON(json['side']),
         'quantity': json['quantity'],
         'averageEntryPrice': json['average_entry_price'],
+        'currentPrice': json['current_price'],
         'unrealizedPl': json['unrealized_pl'],
         'marketValue': json['market_value'],
+        'underlyingSymbol': json['underlying_symbol'],
+        'strikePrice': json['strike_price'],
+        'optionType': OptionTypeFromJSON(json['option_type']),
+        'expirationDate': json['expiration_date'],
     };
 }
 
@@ -116,8 +153,13 @@ export function PositionToJSONTyped(value?: Position | null, ignoreDiscriminator
         'side': PositionSideToJSON(value['side']),
         'quantity': value['quantity'],
         'average_entry_price': value['averageEntryPrice'],
+        'current_price': value['currentPrice'],
         'unrealized_pl': value['unrealizedPl'],
         'market_value': value['marketValue'],
+        'underlying_symbol': value['underlyingSymbol'],
+        'strike_price': value['strikePrice'],
+        'option_type': OptionTypeToJSON(value['optionType']),
+        'expiration_date': value['expirationDate'],
     };
 }
 

@@ -30,9 +30,6 @@ async function main(): Promise<void> {
     try {
         // Nothing is placed: this answers what the order would do.
         console.log(await client.orders.previewCreate(order))
-
-        // The same request, placed. The SDK sends it once and never retries; it carries an Idempotency-Key, so if you repeat it yourself with the same idempotencyKey it cannot place a second order.
-        console.log(await client.orders.create(order))
     } catch (error) {
         if (error instanceof ValidationError) {
             console.error(error.code, error.errors)
