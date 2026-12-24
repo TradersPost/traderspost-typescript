@@ -86,40 +86,37 @@ test('the package ships its types for both module systems', () => {
 })
 
 test('the shipped types resolve for an ESM and a CommonJS consumer under node16 resolution', () => {
-    for (const file of ['consumer.mts', 'consumer.cts']) {
-        const result = spawnSync(
-            process.execPath,
-            [
-                fileURLToPath(
-                    new URL(
-                        '../node_modules/typescript/bin/tsc',
-                        import.meta.url,
-                    ),
+    // One program for both: the extension of each file says how it resolves, and the package's declarations are read once.
+    const result = spawnSync(
+        process.execPath,
+        [
+            fileURLToPath(
+                new URL(
+                    '../node_modules/typescript/bin/tsc',
+                    import.meta.url,
                 ),
-                '--noEmit',
-                '--strict',
-                '--exactOptionalPropertyTypes',
-                '--module',
-                'node16',
-                '--moduleResolution',
-                'node16',
-                '--target',
-                'es2022',
-                '--lib',
-                'es2022,dom',
-                '--types',
-                'node',
+            ),
+            '--noEmit',
+            '--strict',
+            '--exactOptionalPropertyTypes',
+            '--module',
+            'node16',
+            '--moduleResolution',
+            'node16',
+            '--target',
+            'es2022',
+            '--lib',
+            'es2022,dom',
+            '--types',
+            'node',
+            ...['consumer.mts', 'consumer.cts'].map(file =>
                 fileURLToPath(new URL(`./consumer/${file}`, import.meta.url)),
-            ],
-            { encoding: 'utf8' },
-        )
+            ),
+        ],
+        { encoding: 'utf8' },
+    )
 
-        assert.equal(
-            result.status,
-            0,
-            `${file}: ${result.stdout}${result.stderr}`,
-        )
-    }
+    assert.equal(result.status, 0, result.stdout + result.stderr)
 })
 
 test('the README shows the examples it names as they are, which CI compiles', async () => {
@@ -152,5 +149,45 @@ test('the README shows the examples it names as they are, which CI compiles', as
             readme.includes(`examples/${name}.ts`),
             `README.md must link examples/${name}.ts`,
         )
+    }
+})
+
+test('an error of one build is an instance of the classes of the other', async () => {
+    const esm = await import('@traderspost/sdk')
+    const cjs = require('@traderspost/sdk')
+    const classes = Object.keys(esm).filter(
+        name => esm[name]?.prototype instanceof Error,
+    )
+    const argument = { code: 'x' }
+
+    assert.ok(classes.length >= 20, classes.join())
+
+    for (const [from, to] of [
+        [esm, cjs],
+        [cjs, esm],
+    ]) {
+        for (const name of classes) {
+            const error = new from[name](
+                name === 'OAuthError' ? argument : 'message',
+            )
+
+            for (const other of classes) {
+                assert.equal(
+                    error instanceof to[other],
+                    error instanceof from[other],
+                    `${name} instanceof ${other}`,
+                )
+            }
+
+            assert.ok(error instanceof to[name], name)
+            assert.ok(error instanceof to.TradersPostError, name)
+        }
+
+        class Own extends from.RateLimitError {}
+
+        assert.ok(new Own('m') instanceof to.RateLimitError)
+        assert.ok(!(new from.RateLimitError('m') instanceof Own))
+        assert.ok(!(new Error('m') instanceof to.TradersPostError))
+        assert.ok(!(null instanceof to.TradersPostError))
     }
 })

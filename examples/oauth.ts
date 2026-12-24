@@ -38,6 +38,9 @@ async function main(): Promise<void> {
     const issuer = 'https://api.traderspost.io'
     const callback = `${redirectUri}?code=example-code&state=${encodeURIComponent(request.state)}&iss=${encodeURIComponent(issuer)}`
 
+    // The one refresh that is running, if any. It goes on when the call that started it gives up.
+    let renewing: Promise<string> | undefined
+
     try {
         // 4. Read the redirect: the state and the issuer must match, or the code is not used.
         const code = parseCallback(callback, request.state, issuer)
@@ -52,7 +55,6 @@ async function main(): Promise<void> {
         // 6. Give the client a function that returns the current access token: it is called before every request and every
         //    streaming session. It renews the token when it is (nearly) expired. The margin is two hours so that the fake token of
         //    one hour takes this path; use a minute or so in an app. The refresh token changes at each renewal, so store the new one.
-        let renewing: Promise<string> | undefined
         let unsent: string | undefined = tokens.refreshToken // the refresh token that was never sent
         const tokenProvider = (): Promise<string> =>
             (renewing ??= (async () => {
@@ -79,8 +81,12 @@ async function main(): Promise<void> {
 
         console.log('signed in for', tokens.scopes.join(' '))
     } catch (error) {
+        // Let a running refresh finish before this program exits, so that its new tokens are kept; its failure is not news here.
+        await renewing?.catch(() => undefined)
+
         if (error instanceof OAuthError) {
-            // The server or the redirect refused: `code` says why (invalid_grant: sign the person in again).
+            // The server or the redirect refused: `code` says why (invalid_grant: sign the person in again). After
+            // `bad_response`, an answer the SDK could not use, the code or the refresh token counts as spent too.
             console.error(error.code, error.description)
             process.exit(1)
         }
@@ -89,8 +95,8 @@ async function main(): Promise<void> {
             error instanceof APIConnectionError ||
             error instanceof APITimeoutError
         ) {
-            // No answer: nothing was decided; try again later.
-            console.error('could not reach the server:', error.message)
+            // No whole answer: the code or the refresh token may already be spent, so do not send it again: start the sign-in again.
+            console.error('no whole answer from the server:', error.message)
             process.exit(1)
         }
 

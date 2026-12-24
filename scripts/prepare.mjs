@@ -12,12 +12,18 @@ const run = command => execSync(command, { cwd: root, stdio: ['ignore', 2, 2] })
 
 // The outer npm tells its scripts where it is installing; the nested one must install here.
 for (const name of Object.keys(process.env)) {
-    if (/^npm_config_(local_prefix|prefix|global|save|package_lock_only|dry_run|workspaces?|include|omit)$/i.test(name)) {
+    if (
+        /^npm_config_(local_prefix|prefix|global|save|package_lock_only|dry_run|workspaces?|include|omit)$/i.test(
+            name,
+        )
+    ) {
         delete process.env[name]
     }
 }
 
-if (!existsSync(new URL('../node_modules/tsup/package.json', import.meta.url))) {
+if (
+    !existsSync(new URL('../node_modules/tsup/package.json', import.meta.url))
+) {
     run('npm ci --ignore-scripts --include=dev --no-audit --no-fund')
 }
 

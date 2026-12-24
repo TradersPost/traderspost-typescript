@@ -8,7 +8,9 @@ export default {
                   setup(build) {
                       build.onEnd(result => {
                           if (result.warnings.length > 0) {
-                              throw new Error(`esbuild reported ${result.warnings.length} warning(s): fix them, none is accepted`)
+                              throw new Error(
+                                  `esbuild reported ${result.warnings.length} warning(s): fix them, none is accepted`,
+                              )
                           }
                       })
                   },

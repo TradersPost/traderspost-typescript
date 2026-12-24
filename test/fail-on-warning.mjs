@@ -4,7 +4,9 @@
 if (process.env.TRADERSPOST_STRICT) {
     process.throwDeprecation = true
     process.on('warning', warning => {
-        process.stderr.write(`Node raised a warning: ${warning.stack ?? warning}\n`)
+        process.stderr.write(
+            `Node raised a warning: ${warning.stack ?? warning}\n`,
+        )
         process.exitCode = 1
     })
 }

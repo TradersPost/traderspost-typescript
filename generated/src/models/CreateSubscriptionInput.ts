@@ -706,7 +706,7 @@ export function CreateSubscriptionInputToJSONTyped(value?: CreateSubscriptionInp
         'entry_market_price_type': MarketPriceTypeToJSON(value['entryMarketPriceType']),
         'exit_market_price_type': MarketPriceTypeToJSON(value['exitMarketPriceType']),
         'exit_breakeven_offset': value['exitBreakevenOffset'],
-        'trading_windows': value['tradingWindows'] == null ? undefined : ((value['tradingWindows'] as Array<any>).map(TradingWindowInputToJSON)),
+        'trading_windows': value['tradingWindows'] === undefined ? undefined : value['tradingWindows'] === null ? null : ((value['tradingWindows'] as Array<any>).map(TradingWindowInputToJSON)),
         'entry_order_type': OrderTypeToJSON(value['entryOrderType']),
         'exit_order_type': OrderTypeToJSON(value['exitOrderType']),
         'entry_time_in_force': TimeInForceToJSON(value['entryTimeInForce']),
