@@ -1,9 +1,15 @@
 import {
-    DEFAULT_BASE_URL,
-    DEFAULT_TIMEOUT,
+    BODY_LEFT_OUT,
+    decompressed,
     MAX_SERVER_SECONDS,
+    readLimited,
     retryAfterSeconds,
-} from './client'
+    foreignFailure,
+    bounded,
+    flattened,
+    discardBody,
+} from './internal'
+import { DEFAULT_BASE_URL, DEFAULT_TIMEOUT, inBrowser } from './client'
 import {
     APIConnectionError,
     APITimeoutError,
@@ -74,11 +80,14 @@ export interface OAuthErrorOptions {
 /**
  * What the OAuth helpers raise when an endpoint refuses the request (RFC 6749 section 5.2: `invalid_grant`, `invalid_client`,
  * `invalid_scope`, `invalid_target`, `temporarily_unavailable`, ...), when the person refused the approval (`access_denied` on the
- * redirect), or when the redirect is not the answer to this request ({@link OAuthErrorCode}). It is not an `ApiError`. A failure to
- * reach the server is not one either: it is an `APIConnectionError` or `APITimeoutError`. It is a `TradersPostError`, and
+ * redirect), or when the redirect is not the answer to this request ({@link OAuthErrorCode}). It is not an `ApiError`. A request that got
+ * no whole answer is not one either: it is an `APIConnectionError` or `APITimeoutError`. It is a `TradersPostError`, and
  * `retryable` is true exactly for a 429, which does not spend the code.
  */
 export class OAuthError extends TradersPostError {
+    /** @internal */
+    static override readonly brand: string = 'OAuthError'
+
     /** The `error` of the answer. */
     readonly code: string
     /** The `error_description`, for a person to read; empty when there is none. */
@@ -175,7 +184,7 @@ export function withMetadata<Config extends OAuthConfig>(
     checkGivenUrl(metadata.registrationEndpoint, 'the registration endpoint')
 
     return {
-        ...config,
+        ...flattened(config),
         authorizationEndpoint:
             metadata.authorizationEndpoint || config.authorizationEndpoint,
         tokenEndpoint: metadata.tokenEndpoint || config.tokenEndpoint,
@@ -621,10 +630,9 @@ export function parseCallback(
 
     try {
         parsed = new URL(callbackUrl)
-    } catch (cause) {
-        throw new InvalidArgumentError('the redirect is not an address', {
-            cause,
-        })
+    } catch {
+        // No cause: the parser's error holds the address, and with it the code and the state.
+        throw new InvalidArgumentError('the redirect is not an address')
     }
 
     const query = parsed.searchParams
@@ -802,6 +810,13 @@ export class OAuth {
         const baseUrl = (config.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
 
         checkSecureUrl(baseUrl, 'the base URL')
+
+        // The paths of the server are appended to it.
+        if (/[?#]/.test(baseUrl)) {
+            throw new ConfigurationError(
+                'the base URL of the OAuth helpers must have no query or fragment',
+            )
+        }
         checkConfiguredUrl(
             config.authorizationEndpoint,
             'the authorization endpoint',
@@ -900,7 +915,7 @@ export class OAuth {
         if (metadata.issuer !== this.#baseUrl) {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: `the issuer of the description (${metadata.issuer === '' ? 'none' : metadata.issuer}) is not exactly ${this.#baseUrl}, which it was read from`,
+                description: `the issuer of the description is not exactly ${this.#baseUrl}, which it was read from`,
                 status: 200,
             })
         }
@@ -984,7 +999,8 @@ export class OAuth {
         if (registered.clientId === '') {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: 'the registration answer has no client_id',
+                description:
+                    'the registration answer has no client_id.' + BODY_LEFT_OUT,
             })
         }
 
@@ -1042,7 +1058,13 @@ export class OAuth {
         })
     }
 
-    /** Trades the code for tokens. A code works once: using it again is an `invalid_grant` that also revokes what it issued. */
+    /**
+     * Trades the code for tokens. A code works once: using it again is an `invalid_grant` that also revokes what it issued.
+     *
+     * After an abort, a timeout, a connection error or an answer the SDK could not use (`bad_response`: a 5xx from a proxy, not
+     * JSON, too large) the code may have reached the server: treat it as spent and start the authorization again.
+     * `outcomeUnknown` speaks about API writes, not this call.
+     */
     async exchange(
         params: ExchangeParams,
         signal?: AbortSignal,
@@ -1084,6 +1106,10 @@ export class OAuth {
     /**
      * Renews the access token. The refresh token rotates: store the one in the result. A server that answers none keeps the old one
      * valid, so the result carries it.
+     *
+     * After an abort, a timeout, a connection error or an answer the SDK could not use (`bad_response`: a 5xx from a proxy, not
+     * JSON, too large) the server may have rotated the token: treat it as spent and do not send it again, which revokes the
+     * whole grant. Ask the person to authorize again. `outcomeUnknown` speaks about API writes, not this call.
      */
     async refresh(
         params: RefreshParams,
@@ -1157,7 +1183,8 @@ export class OAuth {
         if (accessToken === '') {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: 'the token answer has no access_token',
+                description:
+                    'the token answer has no access_token.' + BODY_LEFT_OUT,
                 status: 200,
             })
         }
@@ -1168,7 +1195,9 @@ export class OAuth {
         if (tokenType !== '' && tokenType.toLowerCase() !== 'bearer') {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: `the token answer has the token type ${tokenType}, and this SDK handles bearer tokens only`,
+                description:
+                    'the token answer has a token type other than Bearer, and this SDK handles bearer tokens only.' +
+                    BODY_LEFT_OUT,
                 status: 200,
             })
         }
@@ -1193,7 +1222,8 @@ export class OAuth {
         request: Request,
         caller: AbortSignal | undefined,
     ): Promise<unknown> {
-        const base = this.#fetch ?? globalThis.fetch
+        // A browser's `fetch` refuses to be called on anything but the global object.
+        const base = (this.#fetch ?? globalThis.fetch).bind(globalThis)
         const host = new URL(request.url).host
         const controller = new AbortController()
         let timedOut = false
@@ -1212,44 +1242,76 @@ export class OAuth {
         const headers = new Headers(request.headers)
 
         headers.set('Accept', 'application/json')
-        headers.set('User-Agent', `traderspost-typescript/${VERSION}`)
+
+        if (!inBrowser()) {
+            headers.set('User-Agent', `traderspost-typescript/${VERSION}`)
+            // An unpacker loses what arrived when the connection breaks, and with it the tokens. A browser does not let a
+            // caller set this header.
+            headers.set('Accept-Encoding', 'identity')
+        }
 
         let response: Response
         let body: string | undefined
 
         try {
-            response = await base(request.url, {
-                method: request.method,
-                headers,
-                body:
-                    request.method === 'GET' ? undefined : await request.text(),
-                redirect: 'manual',
-                signal: controller.signal,
-            })
-            body = await readLimited(response)
+            const form =
+                request.method === 'GET' ? undefined : await request.text()
+            // A `fetch` of the caller's may ignore the signal, so an aborted request is never handed to it.
+            controller.signal.throwIfAborted()
+            response = await bounded(
+                Promise.resolve(
+                    base(request.url, {
+                        method: request.method,
+                        headers,
+                        body: form,
+                        redirect: 'manual',
+                        signal: controller.signal,
+                    }),
+                ),
+                controller.signal,
+                discardBody,
+            )
+            body = await readText(response, controller.signal, caller)
         } catch (cause) {
             if (caller?.aborted) {
                 throw cause
             }
 
+            const failure =
+                this.#fetch === undefined
+                    ? {
+                          text:
+                              cause instanceof Error
+                                  ? cause.message
+                                  : 'unknown reason',
+                          cause,
+                      }
+                    : foreignFailure(cause)
+
             throw timedOut
                 ? new APITimeoutError(
                       `The OAuth request to ${host} timed out after ${this.#timeout} ms.`,
-                      { cause },
+                      { cause: failure.cause },
                   )
                 : new APIConnectionError(
-                      `The OAuth request to ${host} failed: ${cause instanceof Error ? cause.message : 'unknown reason'}`,
-                      { cause },
+                      `The OAuth request to ${host} failed: ${failure.text}`,
+                      { cause: failure.cause },
                   )
         } finally {
             clearTimeout(timer)
             caller?.removeEventListener('abort', abort)
         }
 
+        // The answer to a POST (a token, a registration) holds a secret; the metadata read with a GET holds none.
+        const leftOut =
+            request.method === 'POST' && response.status < 300
+                ? `.${BODY_LEFT_OUT}`
+                : ''
+
         if (body === undefined) {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: `the answer of ${host} is larger than 1 MiB`,
+                description: `the answer of ${host} is larger than 1 MiB${leftOut}`,
                 status: response.status,
             })
         }
@@ -1295,7 +1357,7 @@ export class OAuth {
         } catch {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: `the answer of ${host} is not JSON`,
+                description: `the answer of ${host} is not JSON${leftOut}`,
                 status: response.status,
             })
         }
@@ -1307,7 +1369,7 @@ export class OAuth {
         ) {
             throw new OAuthError({
                 code: OAuthErrorCode.BadResponse,
-                description: `the answer of ${host} is not a JSON object`,
+                description: `the answer of ${host} is not a JSON object${leftOut}`,
                 status: response.status,
             })
         }
@@ -1316,41 +1378,52 @@ export class OAuth {
     }
 }
 
-/** The body of an answer, at most 1 MiB: an OAuth endpoint's answer is small, and a larger one is not one of theirs (undefined). */
-async function readLimited(response: Response): Promise<string | undefined> {
-    if (response.body === null) {
-        return ''
-    }
+/** The text of an answer, undefined when it is over 1 MiB: an OAuth endpoint's answer is small, and a larger one is not one of theirs. */
+async function readText(
+    response: Response,
+    signal: AbortSignal,
+    caller: AbortSignal | undefined,
+): Promise<string | undefined> {
+    let cut: Uint8Array<ArrayBuffer> | undefined
 
-    const reader = response.body.getReader()
-    const chunks: Uint8Array[] = []
-    let size = 0
+    try {
+        const received = await readLimited(
+            response,
+            BODY_LIMIT,
+            signal,
+            part => (cut = part),
+        )
+        const bytes =
+            received === undefined
+                ? undefined
+                : await decompressed(response, received, BODY_LIMIT)
 
-    for (;;) {
-        const { done, value } = await reader.read()
+        return bytes === undefined ? undefined : new TextDecoder().decode(bytes)
+    } catch (cause) {
+        const text = new TextDecoder().decode(cut)
 
-        if (done) {
-            break
+        // A whole token answer is kept however the connection ended, a stall until the timeout included: the code or
+        // refresh token that bought it is spent. An error answer keeps its status, except when the time ran out.
+        if (
+            caller?.aborted ||
+            (response.ok ? !isObject(text) : signal.aborted)
+        ) {
+            throw cause
         }
 
-        size += value.byteLength
-
-        if (size > BODY_LIMIT) {
-            await reader.cancel().catch(() => undefined)
-
-            return undefined
-        }
-
-        chunks.push(value)
+        return text
     }
+}
 
-    const bytes = new Uint8Array(size)
-    let offset = 0
+/** Whether the text is a whole JSON object: one cut anywhere does not parse. */
+function isObject(text: string): boolean {
+    try {
+        const value: unknown = JSON.parse(text)
 
-    for (const chunk of chunks) {
-        bytes.set(chunk, offset)
-        offset += chunk.byteLength
+        return (
+            typeof value === 'object' && value !== null && !Array.isArray(value)
+        )
+    } catch {
+        return false
     }
-
-    return new TextDecoder().decode(bytes)
 }

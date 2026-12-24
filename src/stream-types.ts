@@ -208,7 +208,7 @@ export interface SourceStatusMessage {
 export interface AccessChangedMessage {
     type: 'access.changed'
     ts?: Date
-    grantVersion?: string
+    grantVersion?: number
     [field: string]: unknown
 }
 
@@ -220,7 +220,13 @@ export interface ReauthorizedMessage {
 
 export interface GoodbyeMessage {
     type: 'goodbye'
-    reason?: Tolerant<'replaced' | 'idle' | 'restart' | 'access_removed'>
+    reason?: Tolerant<
+        | 'going_away'
+        | 'replaced'
+        | 'session_expired'
+        | 'access_removed'
+        | 'idle'
+    >
     reconnectAfterMs?: number
 }
 
@@ -303,8 +309,10 @@ export interface ClosedEvent {
         | 'session-refused'
         | 'subscription-refused'
         | 'handshake-refused'
-        | 'closed'
-    /** Set when the stream ends with an error (it is thrown out of the iterator and rejects `start()`). */
+    /**
+     * Set when the endpoint ended with an error. The stream ends with it (it is thrown out of the iterator and rejects `start()`),
+     * except for a `no-scope` of an endpoint that only `subscribe()` asked for while something else is subscribed: the rest goes on.
+     */
     error?: Error
 }
 

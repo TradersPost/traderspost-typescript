@@ -2106,3 +2106,254 @@ test('register and discover need no clientId; the calls that do say so', async (
         assert.equal(server.seen.length, 1)
     })
 })
+
+test('a base URL with a query or a fragment is a configuration error', () => {
+    for (const baseUrl of [
+        'https://api.example?x=1',
+        'https://api.example#f',
+        'https://api.example/?',
+    ]) {
+        assert.throws(
+            () => new OAuth({ clientId: 'a', baseUrl }),
+            ConfigurationError,
+            baseUrl,
+        )
+    }
+})
+
+test('the global fetch is called on the global object, as a browser requires', async () => {
+    const original = globalThis.fetch
+    let called: unknown
+
+    globalThis.fetch = async function (this: unknown) {
+        called = this
+
+        return new Response('{}', { status: 500 })
+    } as typeof fetch
+
+    try {
+        await new OAuth({ clientId: 'a' }).discover().catch(() => undefined)
+    } finally {
+        globalThis.fetch = original
+    }
+
+    assert.equal(called, globalThis)
+})
+
+test('an error of a successful token or registration answer says the body was left out and repeats none of it', async () => {
+    const oauth = (body: string) =>
+        new OAuth({
+            clientId: 'app-1',
+            fetch: (async () =>
+                new Response(body, {
+                    status: 200,
+                })) as unknown as typeof fetch,
+        })
+
+    for (const body of [
+        '<html>s3cret</html>',
+        '["s3cret"]',
+        '{"token_type":"s3cret"}',
+        '{"access_token":"a","token_type":"s3cret"}',
+    ]) {
+        for (const call of [
+            () => oauth(body).refresh({ refreshToken: 'r' }),
+            () =>
+                oauth(body).register({
+                    redirectUris: ['https://app.example/callback'],
+                }),
+        ]) {
+            const error = await call().then(
+                () => undefined,
+                (thrown: unknown) => thrown,
+            )
+            assert.ok(error instanceof OAuthError, String(error))
+            assert.match(error.message, /body was left out/)
+            assert.doesNotMatch(inspect(error, { depth: 9 }), /s3cret/)
+        }
+    }
+})
+
+test('an OAuth request whose signal is already aborted is not handed to a fetch that ignores the signal', async () => {
+    let sends = 0
+    const oauth = new OAuth({
+        clientId: 'app-1',
+        fetch: (async () => {
+            sends++
+
+            return new Response('{"access_token":"a"}')
+        }) as unknown as typeof fetch,
+    })
+    const refused = { name: 'AbortError' }
+    const aborted = AbortSignal.abort()
+
+    await assert.rejects(oauth.refresh({ refreshToken: 'r' }, aborted), refused)
+    await assert.rejects(
+        oauth.exchange(
+            {
+                code: 'c',
+                redirectUri: 'https://app.example/callback',
+                codeVerifier: newCodeVerifier(),
+            },
+            aborted,
+        ),
+        refused,
+    )
+    await assert.rejects(oauth.discover(aborted), refused)
+
+    // Aborted while the body of the request is still being read.
+    const caller = new AbortController()
+    const refreshing = oauth.refresh({ refreshToken: 'r' }, caller.signal)
+
+    caller.abort()
+
+    await assert.rejects(refreshing, refused)
+    assert.equal(sends, 0)
+})
+
+test('a late answer to an OAuth request without a web body does not crash', async () => {
+    for (const answer of [{ status: 200, body: {} }, undefined]) {
+        const oauth = new OAuth({
+            clientId: 'app-1',
+            timeout: 5,
+            fetch: (async () => {
+                await new Promise(resolve => setTimeout(resolve, 30))
+
+                return answer
+            }) as unknown as typeof fetch,
+        })
+
+        await assert.rejects(oauth.refresh({ refreshToken: 'r' }), {
+            name: 'APITimeoutError',
+        })
+        // An unhandled rejection from the late answer would fail this test.
+        await new Promise(resolve => setTimeout(resolve, 60))
+    }
+})
+
+test('withMetadata keeps what a config class has on its prototype', () => {
+    class Config {
+        get clientId() {
+            return 'app-1'
+        }
+        get baseUrl() {
+            return 'https://mine.example'
+        }
+    }
+
+    const config = withMetadata(new Config(), {
+        issuer: 'https://mine.example',
+        authorizationEndpoint: '',
+        tokenEndpoint: 'https://mine.example/token',
+        registrationEndpoint: '',
+        scopesSupported: [],
+    } as unknown as OAuthMetadata)
+
+    assert.equal(config.clientId, 'app-1')
+    assert.equal(config.baseUrl, 'https://mine.example')
+})
+
+const TOKENS = '{"access_token":"a","refresh_token":"r2","client_id":"c"}'
+
+/** A token endpoint that sends `body` and then breaks the connection, or stalls, before the announced end of the answer. */
+async function breaking(
+    body: string,
+    how: 'fin' | 'rst' | 'stall',
+    status = 200,
+): Promise<{ url: string; accepted: string[]; close: () => void }> {
+    const accepted: string[] = []
+    const server = createServer((request, response) => {
+        accepted.push(String(request.headers['accept-encoding']))
+        request.resume().on('end', () => {
+            response.writeHead(status, {
+                'Content-Type': 'application/json',
+                'Content-Length': '999',
+            })
+            response.write(body)
+
+            if (how !== 'stall') {
+                setTimeout(
+                    () =>
+                        how === 'fin'
+                            ? request.socket.end()
+                            : request.socket.resetAndDestroy(),
+                    50,
+                )
+            }
+        })
+    })
+
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+
+    return {
+        url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+        accepted,
+        close: () => {
+            server.closeAllConnections()
+            server.close()
+        },
+    }
+}
+
+test('a whole token answer is kept when the connection then breaks or stalls; a cut one is not', async t => {
+    for (const how of ['fin', 'rst', 'stall'] as const) {
+        for (const [body, whole] of [
+            [TOKENS, true],
+            [TOKENS.slice(0, -1), false],
+        ] as const) {
+            const server = await breaking(body, how)
+            t.after(server.close)
+            const oauth = new OAuth({
+                clientId: 'app-1',
+                baseUrl: server.url,
+                timeout: 300,
+            })
+            const calls = [
+                () => oauth.refresh({ refreshToken: 'r' }),
+                () =>
+                    oauth.exchange({
+                        code: 'c',
+                        redirectUri: 'https://app.example/callback',
+                        codeVerifier: newCodeVerifier(),
+                    }),
+                () =>
+                    oauth.register({
+                        redirectUris: ['https://app.example/callback'],
+                    }),
+            ]
+
+            // At once: each of them waits out the timeout where the answer stalls.
+            await Promise.all(
+                calls.map(call =>
+                    whole
+                        ? assert.doesNotReject(call(), how)
+                        : assert.rejects(
+                              call(),
+                              {
+                                  name:
+                                      how === 'stall'
+                                          ? 'APITimeoutError'
+                                          : 'APIConnectionError',
+                              },
+                              how,
+                          ),
+                ),
+            )
+
+            assert.deepEqual(new Set(server.accepted), new Set(['identity']))
+            server.close()
+        }
+    }
+})
+
+test('an error answer of the token endpoint that breaks keeps its status', async t => {
+    const server = await breaking('{"error":"invalid_', 'fin', 400)
+    t.after(server.close)
+
+    await assert.rejects(
+        new OAuth({ clientId: 'app-1', baseUrl: server.url }).refresh({
+            refreshToken: 'r',
+        }),
+        { name: 'OAuthError', status: 400 },
+    )
+})

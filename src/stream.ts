@@ -5,6 +5,7 @@ import {
     InvalidArgumentError,
     TradersPostError,
 } from './errors'
+import { retryAfterSeconds, BODY_LEFT_OUT, flattened } from './internal'
 import { Queue } from './queue'
 import { decode } from './stream-decode'
 import type {
@@ -20,9 +21,13 @@ export * from './stream-types'
 
 /**
  * The stream ended with an error and will not reconnect: the access was removed (close 4403), the client broke the protocol (4400), or a
- * newer connection replaced this one (4409, a {@link StreamReplacedError}). Any error that stops an endpoint ends the other one too.
+ * newer connection replaced this one (4409, a {@link StreamReplacedError}). An error that stops an endpoint ends the other one too,
+ * except a `no-scope` of an endpoint that only `subscribe()` asked for while something else is subscribed: the rest goes on.
  */
 export class StreamClosedError extends TradersPostError {
+    /** @internal */
+    static override readonly brand: string = 'StreamClosedError'
+
     /** The endpoint whose socket ended. */
     readonly endpoint: StreamEndpointName
     /** The WebSocket close code (4400, 4403, 4409), when the server closed the socket. `status` (of the base class) is the HTTP status of a refused handshake. */
@@ -52,13 +57,19 @@ export class StreamClosedError extends TradersPostError {
  * A newer connection replaced this one (close 4409). It ends the whole stream, both endpoints, unless `reconnectOnReplaced` is set:
  * two programs that reconnected would replace each other for ever.
  */
-export class StreamReplacedError extends StreamClosedError {}
+export class StreamReplacedError extends StreamClosedError {
+    /** @internal */
+    static override readonly brand: string = 'StreamReplacedError'
+}
 
 /**
  * The server refused a subscription and the stream has no other one, accepted or waiting, so there is nothing left to receive: it
  * ends. (While another subscription is live, the refusal is only the `error` event and the stream goes on.)
  */
 export class StreamSubscriptionRefusedError extends StreamClosedError {
+    /** @internal */
+    static override readonly brand: string = 'StreamSubscriptionRefusedError'
+
     constructor(
         message: string,
         endpoint: StreamEndpointName,
@@ -75,6 +86,9 @@ export class StreamSubscriptionRefusedError extends StreamClosedError {
 
 /** There is no WebSocket in this runtime and the optional package `ws` is not installed: `npm install ws`. */
 export class StreamUnavailableError extends TradersPostError {
+    /** @internal */
+    static override readonly brand: string = 'StreamUnavailableError'
+
     override get retryable(): boolean {
         return false
     }
@@ -87,6 +101,10 @@ export interface WebSocketLike {
     send(data: string): void
     close(code?: number, reason?: string): void
     addEventListener(type: string, listener: (event: any) => void): void // eslint-disable-line @typescript-eslint/no-explicit-any
+    /** 3 once closed. A socket that says nothing of its state is not waited for. */
+    readonly readyState?: number
+    /** Only the `ws` package has it: destroys the connection of a peer that does not answer the close. */
+    terminate?(): void
     removeEventListener(type: string, listener: (event: any) => void): void // eslint-disable-line @typescript-eslint/no-explicit-any
     /**
      * Only the `ws` package has it: its `unexpected-response` event is how a refused handshake (HTTP 503, 429) shows its status and
@@ -111,7 +129,7 @@ export interface HandshakeResponse {
 export type WebSocketConstructor = new (
     url: string,
     protocols?: string | string[],
-    options?: { headers?: Record<string, string> },
+    options?: { headers?: Record<string, string>; maxPayload?: number },
 ) => WebSocketLike
 
 /** Time, so a test can run a stream without waiting. */
@@ -120,6 +138,9 @@ export interface StreamClock {
     setTimeout(callback: () => void, milliseconds: number): unknown
     clearTimeout(handle: unknown): void
 }
+
+/** The longest delay a timer takes: a larger one, `Infinity` included, would fire at once. */
+const MAX_TIMER_DELAY = 2_147_483_647
 
 const systemClock: StreamClock = {
     now: () => Date.now(),
@@ -134,35 +155,71 @@ interface Transport {
     header: boolean
 }
 
-async function transportFor(
-    custom: WebSocketConstructor | undefined,
-): Promise<Transport> {
+async function transportFor({
+    webSocket: custom,
+    webSocketOptions,
+    ticketIn,
+}: StreamOptions): Promise<Transport> {
     if (custom !== undefined) {
         return { create: custom, header: false }
     }
 
     const global = (globalThis as { WebSocket?: unknown }).WebSocket
+    // The global `WebSocket` takes no third argument, so it would drop `webSocketOptions` and a ticket sent as a header.
+    const needsWs = webSocketOptions !== undefined || ticketIn === 'header'
+    const standard =
+        !needsWs && typeof global === 'function'
+            ? {
+                  create: global as WebSocketConstructor,
+                  header: false,
+              }
+            : undefined
 
-    if (typeof global === 'function') {
-        return { create: global as WebSocketConstructor, header: false }
+    // On Node.js `ws` comes first: the global `WebSocket` hides the status of a refused handshake, so a 403 would be retried for ever.
+    if (standard === undefined || isNode()) {
+        const ws = await wsPackage()
+
+        if (ws !== undefined) {
+            return { create: ws, header: true }
+        }
     }
 
+    if (standard !== undefined) {
+        return standard
+    }
+
+    throw new StreamUnavailableError(
+        needsWs
+            ? "webSocketOptions and ticketIn: 'header' need the ws package or a webSocket of your own: the global WebSocket takes neither. Install it: npm install ws"
+            : 'Streaming needs a WebSocket, and this runtime has none (Node.js 20 has no global one). Install the optional package: npm install ws',
+    )
+}
+
+/** Node.js itself: Bun and Deno say they are too, but their `ws` is a stand-in of their own `WebSocket`. */
+function isNode(): boolean {
+    const versions =
+        typeof process === 'undefined' ? undefined : process.versions
+
+    return (
+        versions?.node !== undefined &&
+        versions['bun'] === undefined &&
+        versions['deno'] === undefined
+    )
+}
+
+async function wsPackage(): Promise<WebSocketConstructor | undefined> {
     try {
         const name = 'ws'
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const module: any = await import(name)
         const create = module.WebSocket ?? module.default ?? module
 
-        if (typeof create === 'function') {
-            return { create: create as WebSocketConstructor, header: true }
-        }
+        return typeof create === 'function'
+            ? (create as WebSocketConstructor)
+            : undefined
     } catch {
-        // falls through to the error below
+        return undefined
     }
-
-    throw new StreamUnavailableError(
-        'Streaming needs a WebSocket, and this runtime has none (Node.js 20 has no global one). Install the optional package: npm install ws',
-    )
 }
 
 // ------------------------------------------------------------------------------------------------------------- options
@@ -172,7 +229,7 @@ export type StreamChannelName = 'quotes' | 'orders' | 'positions'
 /** What to receive. `quotes` come from the market endpoint, `orders` and `positions` from the trading one; the stream opens what it needs. */
 export interface SubscriptionRequest {
     channels: StreamChannelName[]
-    /** The symbols to quote: required for `quotes` unless `sources` are named (`AAPL`, `BTC-USD`, `ESZ2026`). */
+    /** The symbols to quote: required for `quotes`, with `sources` too (`AAPL`, `BTC-USD`, `ESZ2026`). */
     symbols?: string[] | undefined
     /** `'all'` (the default, accounts added later included) or the accounts: ids, or `{ connectionAccountId, mode }`. */
     accounts?:
@@ -202,7 +259,7 @@ export interface StreamOptions {
     /** Ends the stream when aborted, like `stream.close()`. */
     signal?: AbortSignal | undefined
     /**
-     * The most events held for a consumer that reads slowly. Default 1000. Quotes are conflated first (an unread quote of a symbol
+     * The most data events of one endpoint held for a consumer that reads slowly. Default 1000. Quotes are conflated first (an unread quote of a symbol, for the same subscriptions,
      * is replaced by the newer one, so a slow reader sees the latest value, never a backlog); orders, positions and snapshots are never
      * replaced. When the bound is reached all the same, the unread data of that endpoint is dropped, a `stream.gap` event tells you
      * so, and the endpoint reconnects to receive fresh snapshots. Events are never dropped silently.
@@ -210,7 +267,7 @@ export interface StreamOptions {
     maxQueue?: number | undefined
     /** Reconnect after close 4409 (a newer connection replaced this one) instead of ending with a {@link StreamReplacedError}. Default false: two clients would take the stream from each other forever. */
     reconnectOnReplaced?: boolean | undefined
-    /** The WebSocket to use: a class like the global `WebSocket`, or the `ws` package's (`import WebSocket from 'ws'`). Default: the global `WebSocket`, else the `ws` package. */
+    /** The WebSocket to use: a class like the global `WebSocket`, or the `ws` package's (`import WebSocket from 'ws'`). Default: on Node.js the `ws` package when it is installed, else the global `WebSocket`, else the `ws` package. */
     webSocket?: WebSocketConstructor | undefined
     /**
      * Passed to the WebSocket constructor as its third argument, for what the global `WebSocket` cannot take: with `ws`, `{ ca }` to
@@ -248,7 +305,10 @@ export interface StreamOptions {
     backoffBaseMs?: number | undefined
     /** The longest back-off wait. Default 30000. */
     backoffMaxMs?: number | undefined
-    /** Called with the error a listener of `on()` threw. Default: it is rethrown as an uncaught error, as `EventEmitter` does. */
+    /**
+     * Called with the error a listener of `on()` threw, or an `async` one rejected with. Default: it is rethrown as an uncaught
+     * error, as `EventEmitter` does; so is what this callback itself throws or rejects with.
+     */
     onListenerError?: ((error: unknown) => void) | undefined
 }
 
@@ -279,6 +339,96 @@ const KNOWN = new Set([
     'goodbye',
     'error',
 ])
+/**
+ * Takes the accounts of `gone` out of what `part` subscribes: it holds ids and `id mode` pairs (see {@link accountKeys}), and an
+ * entry that names a mode goes with its pair, one that does not only with its id. False when that leaves no account and no source: the command is then
+ * unchanged, because an empty list, or none, would not say what was meant.
+ */
+function narrow(part: Part, gone: Set<string>): boolean {
+    const accounts = part.command['accounts']
+
+    if (!Array.isArray(accounts)) {
+        return true
+    }
+
+    const left = accounts.filter(account => {
+        if (typeof account === 'string') {
+            return !gone.has(account)
+        }
+
+        const { connection_account_id: id, mode } = account as {
+            connection_account_id: string
+            mode?: string
+        }
+
+        return !gone.has(mode === undefined ? id : `${id} ${mode}`)
+    })
+
+    if (left.length === accounts.length) {
+        return true
+    }
+
+    if (left.length > 0) {
+        part.command = { ...part.command, accounts: left }
+
+        return true
+    }
+
+    if (part.command['sources'] === undefined) {
+        return false
+    }
+
+    const { accounts: _removed, ...command } = part.command
+    part.command = command
+
+    return true
+}
+/** The ids and modes of the accounts a message lists, as the server sent them, which need not be what the type says. */
+function accountModes(list: unknown): [id: string, mode: string][] {
+    return (Array.isArray(list) ? list : []).flatMap(entry => {
+        const { connectionAccountId, mode } = (entry ?? {}) as {
+            connectionAccountId?: unknown
+            mode?: unknown
+        }
+
+        return isName(connectionAccountId)
+            ? [[connectionAccountId, String(isName(mode) ? mode : '')]]
+            : []
+    })
+}
+/** What is listed when these accounts are: each id, and each id with its mode. */
+function accountKeys(modes: [id: string, mode: string][]): string[] {
+    return modes.flatMap(([id, mode]) => [id, `${id} ${mode}`])
+}
+/** The events no later quote is moved ahead of: what came after them must not be read before them. */
+const BOUNDARIES = new Set([
+    'hello',
+    'subscribed',
+    'unsubscribed',
+    'stream.connected',
+    'stream.reconnecting',
+    'stream.gap',
+    'stream.closed',
+])
+/** Runs `call`, and hands what it throws, or rejects with when it is `async`, to `failed`. */
+function attempt(call: () => unknown, failed: (error: unknown) => void): void {
+    try {
+        const result = call() as PromiseLike<unknown> | undefined
+
+        if (typeof result?.then === 'function') {
+            result.then(undefined, failed)
+        }
+    } catch (error) {
+        failed(error)
+    }
+}
+function uncaught(error: unknown): void {
+    queueMicrotask(() => {
+        throw error
+    })
+}
+/** How long a closing socket is given to answer before it is abandoned, or terminated where the transport can. */
+const CLOSE_GRACE = 1_000
 /** The events a slow consumer may lose to a gap (the snapshots of the reconnect restore them). */
 const DATA = new Set([
     'quote',
@@ -301,13 +451,27 @@ const MIN_RECONNECT_WAIT = 1_000
 const LONGEST_RETRY_AFTER = 3_600_000
 /** The least wait before a session is renewed, so one that ends at once is not renewed in a loop. */
 const MIN_RENEW_WAIT = 10_000
+/**
+ * The most one message of the gateway may hold: it splits snapshots well below this. `ws` refuses a larger one before reading it; the
+ * global `WebSocket` cannot, so there it is dropped once it has arrived.
+ */
+const MAX_MESSAGE_SIZE = 1 << 20
 /** A session opened for one endpoint is handed to the other one too (once each) when that asks within this time: one request, not two. */
 const SESSION_SHARE_MS = 10_000
 
 interface Part {
     readonly local: number
     readonly endpoint: StreamEndpointName
-    readonly command: Record<string, unknown>
+    /** What is subscribed, on every connection: narrowed, never widened, when an account is removed. */
+    command: Record<string, unknown>
+    /** It has been sent on some connection. */
+    sent?: boolean
+    /** Its `subscribe` waits for its turn, on this connection or since one that dropped before it came. */
+    queued?: boolean
+    /** The account list it was last sent with. */
+    sentAccounts?: string
+    /** No account and no source is left: it is not held any more. */
+    emptied?: boolean
     /** The id the server gave this subscription on the current connection. */
     serverId?: string
     /** Unsubscribed by the caller: told to the server when its `subscribed` answer brings the id. */
@@ -357,21 +521,66 @@ function asError(value: unknown): Error {
     return value instanceof Error ? value : new Error(String(value))
 }
 
-function accountsOf(
-    accounts: NonNullable<SubscriptionRequest['accounts']>,
-): unknown {
-    return accounts === 'all'
-        ? 'all'
-        : accounts.map(account =>
-              typeof account === 'string'
-                  ? account
-                  : {
-                        connection_account_id: account.connectionAccountId,
-                        ...(account.mode === undefined
-                            ? {}
-                            : { mode: account.mode }),
-                    },
-          )
+function isName(value: unknown): value is string {
+    return typeof value === 'string' && value !== ''
+}
+
+/**
+ * The list of names of a subscription: plain JavaScript may give one name as a string, which is that name; anything else that is
+ * not a list of names is refused here, not sent for the server to refuse.
+ */
+function namesOf(value: unknown, what: string): string[] | undefined {
+    if (value === undefined) {
+        return undefined
+    }
+
+    const names = typeof value === 'string' ? [value] : value
+
+    if (!Array.isArray(names) || !names.every(isName)) {
+        throw new InvalidArgumentError(
+            `The ${what} of a subscription are a list of non-empty strings.`,
+        )
+    }
+
+    return [...names]
+}
+
+/** Account ids go in lower case: the API takes either, the gateway compares exactly. */
+function accountsOf(accounts: unknown): unknown {
+    if (accounts === undefined || accounts === 'all') {
+        return accounts
+    }
+
+    const list = typeof accounts === 'string' ? [accounts] : accounts
+
+    if (Array.isArray(list)) {
+        const sent = list.map(account => {
+            if (isName(account)) {
+                return account.toLowerCase()
+            }
+
+            const { connectionAccountId, mode } = (account ?? {}) as {
+                connectionAccountId?: unknown
+                mode?: unknown
+            }
+
+            return isName(connectionAccountId) &&
+                (mode === undefined || isName(mode))
+                ? {
+                      connection_account_id: connectionAccountId.toLowerCase(),
+                      ...(mode === undefined ? {} : { mode }),
+                  }
+                : undefined
+        })
+
+        if (!sent.includes(undefined)) {
+            return sent
+        }
+    }
+
+    throw new InvalidArgumentError(
+        "The accounts of a subscription are 'all', or a list of ids or `{ connectionAccountId, mode }`.",
+    )
 }
 
 /**
@@ -388,13 +597,22 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     private readonly loops = new Map<StreamEndpointName, Endpoint>()
     private readonly listeners = new Map<string, Set<Listener>>()
     private readonly items = new Queue<Held>()
+    /** The unread data events in `items`, of each endpoint: the bound is each one's own, so quotes leave orders their room. */
+    private readonly unread = new Map<StreamEndpointName, number>()
     private readonly pending = new Map<string, Held>()
     private readonly waiters: Waiter[] = []
     private readonly finished: Promise<void>
+    /** The sockets that were closed and have not said so yet. */
+    private readonly draining = new Set<Promise<void>>()
+    private readonly aborted = (): void => void this.close()
     private resolveFinished!: () => void
     private rejectFinished!: (error: unknown) => void
     private nextLocal = 0
+    /** The endpoints of `options.subscriptions`: a session without one of them ends the stream. */
+    private readonly built = new Set<StreamEndpointName>()
     private active = 0
+    /** An endpoint has said `hello`: from then on a failing token provider is asked again, for every endpoint. @internal */
+    connected = false
     private started = false
     private iterating = false
     private ended = false
@@ -407,13 +625,42 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         | { protocol: 'ws:' | 'wss:'; host: string; prefix: string }
         | undefined
 
+    /**
+     * Read through a getter of the instance, so that printing or serializing the stream shows none of it (`webSocketOptions` can
+     * hold a proxy password) and a `Proxy` of the stream still reads it. @internal
+     */
+    declare readonly options: StreamOptions
+
     /** @internal */
     constructor(
         private readonly openSession: (
             signal: AbortSignal,
         ) => Promise<StreamingSession>,
-        readonly options: StreamOptions = {},
+        given: StreamOptions = {},
+        /** The client's `gatewayUrl`, where the options name none. */
+        gatewayUrl?: string,
     ) {
+        // Taken now: a caller that changes its object later must not change a running stream. `webSocketOptions` is copied one
+        // level deep only, because it can hold an agent.
+        const options = flattened(given)
+
+        options.gatewayUrl ??= gatewayUrl
+        options.webSocketOptions = flattened(options.webSocketOptions)
+        Object.defineProperty(this, 'options', {
+            configurable: true,
+            get: () => options,
+        })
+
+        for (const name of ['pingIntervalMs', 'silenceTimeoutMs'] as const) {
+            const value = options[name]
+
+            if (value !== undefined && !(value > 0)) {
+                throw new ConfigurationError(
+                    `${name} must be a number of milliseconds above 0.`,
+                )
+            }
+        }
+
         this.gateway =
             options.gatewayUrl === undefined
                 ? undefined
@@ -427,18 +674,20 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         this.finished.catch(() => undefined)
 
         for (const request of options.subscriptions ?? []) {
-            this.register(request)
+            const local = this.register(request)
+
+            for (const part of this.parts.get(local) ?? []) {
+                this.built.add(part.endpoint)
+            }
         }
 
         if (options.signal !== undefined) {
             if (options.signal.aborted) {
                 void this.close()
             } else {
-                options.signal.addEventListener(
-                    'abort',
-                    () => void this.close(),
-                    { once: true },
-                )
+                options.signal.addEventListener('abort', this.aborted, {
+                    once: true,
+                })
             }
         }
     }
@@ -509,6 +758,43 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         return [...this.parts.values()].flat().every(part => part.refused)
     }
 
+    /**
+     * Drops an endpoint that only `subscribe()` asked for and the session has no address for, with its subscriptions: true when the
+     * rest of the stream goes on, false when this would leave nothing subscribed. @internal
+     */
+    drop(endpoint: StreamEndpointName): boolean {
+        const others = [...this.parts.values()]
+            .flat()
+            .some(part => part.endpoint !== endpoint && part.refused !== true)
+
+        if (this.built.has(endpoint) || !others) {
+            return false
+        }
+
+        for (const [local, parts] of this.parts) {
+            this.parts.set(
+                local,
+                parts.filter(part => part.endpoint !== endpoint),
+            )
+        }
+
+        this.retire(endpoint)
+
+        return true
+    }
+
+    /** Stops holding one part of a subscription: it is not subscribed again. @internal */
+    forget(part: Part): void {
+        const parts = this.parts.get(part.local)
+
+        if (parts !== undefined) {
+            this.parts.set(
+                part.local,
+                parts.filter(other => other !== part),
+            )
+        }
+    }
+
     /** @internal */
     partsOf(endpoint: StreamEndpointName): Part[] {
         return [...this.parts.values()]
@@ -538,13 +824,15 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         const quotes = channels.filter(channel => channel === 'quotes')
         const trading = channels.filter(channel => channel !== 'quotes')
 
-        if (
-            quotes.length > 0 &&
-            (request.symbols ?? []).length === 0 &&
-            (request.sources ?? []).length === 0
-        ) {
+        const symbols = namesOf(request.symbols, 'symbols')
+        const sources = namesOf(request.sources, 'sources')
+        const assetClasses = namesOf(request.assetClasses, 'assetClasses')
+        const events = namesOf(request.events, 'events')
+        const accounts = accountsOf(request.accounts)
+
+        if (quotes.length > 0 && (symbols ?? []).length === 0) {
             throw new InvalidArgumentError(
-                'A quotes subscription needs symbols (or sources).',
+                'A quotes subscription needs symbols.',
             )
         }
 
@@ -552,8 +840,8 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         const parts: Part[] = []
         const shared: Record<string, unknown> = {}
 
-        if (request.accounts !== undefined) {
-            shared.accounts = accountsOf(request.accounts)
+        if (accounts !== undefined) {
+            shared.accounts = accounts
         }
 
         if (quotes.length > 0) {
@@ -562,12 +850,8 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
                 endpoint: 'market',
                 command: {
                     channels: quotes,
-                    ...(request.symbols === undefined
-                        ? {}
-                        : { symbols: request.symbols }),
-                    ...(request.sources === undefined
-                        ? {}
-                        : { sources: request.sources }),
+                    ...(symbols === undefined ? {} : { symbols }),
+                    ...(sources === undefined ? {} : { sources }),
                     ...(request.minIntervalMs === undefined
                         ? {}
                         : { min_interval_ms: request.minIntervalMs }),
@@ -582,12 +866,10 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
                 endpoint: 'trading',
                 command: {
                     channels: trading,
-                    ...(request.assetClasses === undefined
+                    ...(assetClasses === undefined
                         ? {}
-                        : { asset_classes: request.assetClasses }),
-                    ...(request.events === undefined
-                        ? {}
-                        : { events: request.events }),
+                        : { asset_classes: assetClasses }),
+                    ...(events === undefined ? {} : { events }),
                     ...shared,
                 },
             })
@@ -642,7 +924,9 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     ): void {
         for (const part of this.partsOf('trading')) {
             if (subscription === undefined || part.local === subscription.id) {
-                this.loops.get('trading')?.resyncNow(part, connectionAccountId)
+                this.loops
+                    .get('trading')
+                    ?.resyncNow(part, connectionAccountId?.toLowerCase())
             }
         }
     }
@@ -679,7 +963,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     start(): Promise<void> {
         if (!this.started) {
             this.started = true
-            void transportFor(this.options.webSocket).then(
+            void transportFor(this.options).then(
                 transport => {
                     this.transport = transport
 
@@ -702,6 +986,11 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         return this.finished
     }
 
+    /** Forgets an endpoint that ended without an error, so that the next subscribe opens it afresh. @internal */
+    retire(name: StreamEndpointName): void {
+        this.loops.delete(name)
+    }
+
     /** @internal */
     failed(error: Error): void {
         this.failure ??= error
@@ -720,12 +1009,16 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
 
         this.ended = true
         this.failure ??= error
+        // A signal may outlive the stream, a process-wide shutdown signal for one: it must not keep the stream alive.
+        this.options.signal?.removeEventListener('abort', this.aborted)
 
-        if (this.failure === undefined) {
-            this.resolveFinished()
-        } else {
-            this.rejectFinished(this.failure)
-        }
+        void Promise.all(this.draining).then(() => {
+            if (this.failure === undefined) {
+                this.resolveFinished()
+            } else {
+                this.rejectFinished(this.failure)
+            }
+        })
 
         this.release()
     }
@@ -751,6 +1044,7 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     async close(): Promise<void> {
         if (!this.closing) {
             this.items.clear()
+            this.unread.clear()
             this.pending.clear()
             this.halt()
 
@@ -761,6 +1055,29 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         }
 
         await this.finished.catch(() => undefined)
+    }
+
+    /** Waits a short while for a socket that was told to close, then terminates it where it can be. @internal */
+    drain(socket: WebSocketLike): void {
+        if (socket.readyState === undefined || socket.readyState === 3) {
+            return
+        }
+
+        const drained: Promise<void> = new Promise<void>(resolve => {
+            const done = (): void => {
+                this.time.clearTimeout(timer)
+                socket.removeEventListener('close', done)
+                this.draining.delete(drained)
+                resolve()
+            }
+            const timer = this.time.setTimeout(() => {
+                socket.terminate?.()
+                done()
+            }, CLOSE_GRACE)
+            socket.addEventListener('close', done)
+        })
+
+        this.draining.add(drained)
     }
 
     /** Stops every endpoint and the session being opened; unread events are kept. @internal */
@@ -805,26 +1122,30 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
             this.listeners.get('*'),
         ]) {
             for (const listener of set ?? []) {
-                try {
-                    listener(event)
-                } catch (error) {
-                    // A listener that throws must not stop the stream: `onListenerError`, else an uncaught error, as an EventEmitter does.
-                    const report = this.options.onListenerError
-
-                    if (report !== undefined) {
-                        report(error)
-                    } else {
-                        queueMicrotask(() => {
-                            throw error
-                        })
-                    }
-                }
+                // A listener that fails must not stop the stream, or hold up the frames when it is `async`.
+                attempt(
+                    () => listener(event),
+                    error => this.listenerFailed(error),
+                )
             }
         }
 
         if (this.iterating && !this.ended) {
             this.enqueue(event)
         }
+    }
+
+    /** `onListenerError`, else an uncaught error, as an EventEmitter does; so is what `onListenerError` itself throws or rejects. */
+    private listenerFailed(error: unknown): void {
+        const report = this.options.onListenerError
+
+        if (report === undefined) {
+            uncaught(error)
+
+            return
+        }
+
+        attempt(() => report(error), uncaught)
     }
 
     /** The address of a session's endpoint, with the scheme, host and port of the gateway when one is set; its path follows the gateway's path prefix. @internal */
@@ -835,6 +1156,8 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
 
         const url = new URL(address)
         url.protocol = this.gateway.protocol
+        // Setting a host without a port would keep the port the address had.
+        url.port = ''
         url.host = this.gateway.host
         url.pathname = this.gateway.prefix + url.pathname
 
@@ -842,6 +1165,10 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     }
 
     private enqueue(event: StreamEvent): void {
+        if (BOUNDARIES.has(event.type)) {
+            this.pending.clear()
+        }
+
         const waiter = this.waiters.shift()
 
         if (waiter !== undefined) {
@@ -852,7 +1179,15 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
 
         const key =
             event.type === 'quote'
-                ? `${event.endpoint}|${event.source?.connectionAccountId ?? event.source?.source ?? ''}|${event.data?.symbol}`
+                ? JSON.stringify([
+                      event.endpoint,
+                      event.source?.connectionAccountId ?? event.source?.source,
+                      event.data?.symbol,
+                      // As the server sent them, which need not be what the type says.
+                      Array.isArray(event.subscriptions)
+                          ? event.subscriptions.filter(isName).sort()
+                          : undefined,
+                  ])
                 : undefined
         const held = key === undefined ? undefined : this.pending.get(key)
 
@@ -862,12 +1197,16 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
             return
         }
 
-        const max = this.options.maxQueue ?? 1000
+        if (DATA.has(event.type) && 'endpoint' in event) {
+            const unread = this.unread.get(event.endpoint) ?? 0
 
-        if (this.items.length >= max) {
-            this.overflow(event)
+            if (unread >= (this.options.maxQueue ?? 1000)) {
+                this.overflow(event.endpoint)
 
-            return
+                return
+            }
+
+            this.unread.set(event.endpoint, unread + 1)
         }
 
         const entry: Held = key === undefined ? { event } : { event, key }
@@ -878,15 +1217,8 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         }
     }
 
-    /** The queue is full of events nobody reads: drop the unread data of the endpoint, say so, and reconnect it for fresh snapshots. */
-    private overflow(event: StreamEvent): void {
-        if (!DATA.has(event.type) || !('endpoint' in event)) {
-            this.items.push({ event }) // a few control events may exceed the bound
-
-            return
-        }
-
-        const endpoint = event.endpoint
+    /** An endpoint's data piles up unread: drop it, say so, and reconnect the endpoint for fresh snapshots. */
+    private overflow(endpoint: StreamEndpointName): void {
         const removed = this.items.removeWhere(
             held =>
                 'endpoint' in held.event &&
@@ -900,9 +1232,13 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
             }
         }
 
-        const dropped = removed.length + 1
-
-        this.items.push({ event: { type: 'stream.gap', endpoint, dropped } })
+        this.unread.delete(endpoint)
+        // Emitted, not only queued, so the listeners of `on()` hear it too.
+        this.emit({
+            type: 'stream.gap',
+            endpoint,
+            dropped: removed.length + 1,
+        })
         this.loops.get(endpoint)?.reset()
     }
 
@@ -920,7 +1256,17 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
         const held = this.items.shift()
 
         if (held !== undefined) {
-            if (held.key !== undefined) {
+            const { event } = held
+
+            if (DATA.has(event.type) && 'endpoint' in event) {
+                this.unread.set(
+                    event.endpoint,
+                    this.unread.get(event.endpoint)! - 1,
+                )
+            }
+
+            // A later quote of the same key may be the one waiting by now.
+            if (held.key !== undefined && this.pending.get(held.key) === held) {
                 this.pending.delete(held.key)
             }
 
@@ -949,12 +1295,107 @@ export class Stream implements AsyncIterableIterator<StreamEvent> {
     }
 }
 
+// --------------------------------------------------------------------------------------------------------------- commands
+
+/**
+ * The gateway takes 20 commands at once, then 10 a second, refuses the rest with `limit_exceeded`, and closes a socket it has
+ * refused too often: a connection writes fewer than that. Pings are not counted.
+ */
+const COMMAND_BURST = 15
+const COMMAND_INTERVAL_MS = 125
+
+/** Makes a command when its turn has come: undefined when there is nothing left to say. */
+type Command = () => object | undefined
+
+/** Writes the commands of one connection in order, at the pace the gateway takes them. Only the commands wait. */
+class CommandQueue {
+    private readonly waiting: Command[] = []
+    private urgent: Command | undefined
+    private allowance = COMMAND_BURST
+    private refilledAt: number
+    private timer: unknown
+    private stopped = false
+
+    constructor(
+        private readonly clock: StreamClock,
+        private readonly write: (command: object) => void,
+    ) {
+        this.refilledAt = clock.now()
+    }
+
+    push(command: Command): void {
+        this.waiting.push(command)
+        this.flush()
+    }
+
+    /** Ahead of those that wait, and in place of an earlier one given here: for `reauthorize`, whose ticket expires. */
+    first(command: Command): void {
+        this.urgent = command
+        this.flush()
+    }
+
+    stop(): void {
+        this.stopped = true
+        this.clock.clearTimeout(this.timer)
+    }
+
+    private flush(): void {
+        if (this.stopped || this.timer !== undefined) {
+            return
+        }
+
+        this.refill()
+
+        while (this.urgent !== undefined || this.waiting.length > 0) {
+            if (this.allowance === 0) {
+                this.timer = this.clock.setTimeout(
+                    () => {
+                        this.timer = undefined
+                        this.flush()
+                    },
+                    this.refilledAt + COMMAND_INTERVAL_MS - this.clock.now(),
+                )
+
+                return
+            }
+
+            const next = this.urgent ?? this.waiting.shift()!
+
+            if (next === this.urgent) {
+                this.urgent = undefined
+            }
+
+            const command = next()
+
+            if (command !== undefined) {
+                this.allowance--
+                this.write(command)
+            }
+        }
+    }
+
+    private refill(): void {
+        const now = this.clock.now()
+        const passed = Math.floor((now - this.refilledAt) / COMMAND_INTERVAL_MS)
+
+        this.allowance = Math.min(
+            COMMAND_BURST,
+            this.allowance + Math.max(passed, 0),
+        )
+        // A full allowance counts from now, and so does a clock that was set back.
+        this.refilledAt =
+            this.allowance === COMMAND_BURST || passed < 0
+                ? now
+                : this.refilledAt + passed * COMMAND_INTERVAL_MS
+    }
+}
+
 // --------------------------------------------------------------------------------------------------------------- endpoint
 
 /** One endpoint, for good: new session, connect, hello, subscribe, ping, renew, and reconnect with a back-off. */
 class Endpoint {
     private connection:
-        | { send(command: object): void; end(outcome: Outcome): void }
+        | { commands: CommandQueue; end(outcome: Outcome): void }
         | undefined
     private wake: (() => void) | undefined
     private subscribeCounter = 0
@@ -975,7 +1416,7 @@ class Endpoint {
     subscribeNow(part: Part): void {
         // Before `hello` it is not sent here: it goes with the others when `hello` arrives.
         if (this.subscribed) {
-            this.connection?.send(this.subscribeCommand(part))
+            this.queueSubscribe(part)
         }
     }
 
@@ -983,24 +1424,30 @@ class Endpoint {
         part.withdrawn = true
 
         if (part.serverId !== undefined) {
-            this.connection?.send({
+            const command = {
                 op: 'unsubscribe',
                 id: `u${++this.subscribeCounter}`,
                 subscription_id: part.serverId,
-            })
+            }
+
+            this.connection?.commands.push(() => command)
         }
     }
 
     resyncNow(part: Part, connectionAccountId: string | undefined): void {
         if (part.serverId !== undefined) {
-            this.connection?.send({
+            const command = {
                 op: 'resync',
                 id: `y${++this.subscribeCounter}`,
                 subscription_id: part.serverId,
                 ...(connectionAccountId === undefined
                     ? {}
                     : { connection_account_id: connectionAccountId }),
-            })
+            }
+
+            this.connection?.commands.push(() =>
+                part.withdrawn === true ? undefined : command,
+            )
         }
     }
 
@@ -1023,15 +1470,119 @@ class Endpoint {
         })
     }
 
+    /** A part withdrawn, or left with nothing, while it waits is never written; one that is narrowed is written as it is then. */
+    private queueSubscribe(part: Part): void {
+        part.queued = true
+        // From now on it is waiting, not refused: a refusal of another one must not end the stream.
+        part.refused = false
+        this.connection?.commands.push(() => {
+            delete part.queued
+
+            return part.withdrawn === true || part.emptied === true
+                ? undefined
+                : this.subscribeCommand(part)
+        })
+    }
+
     private subscribeCommand(part: Part): Record<string, unknown> {
         const id = `s${++this.subscribeCounter}`
         this.pendingIds.set(id, part)
-        part.refused = false
+        part.sent = true
+        part.sentAccounts = JSON.stringify(part.command['accounts'])
 
         return { op: 'subscribe', id, ...part.command }
     }
 
     private pendingIds = new Map<string, Part>()
+
+    /** The accounts, as `id mode`, that may be streamed now, and every id and pair ever listed to this endpoint. */
+    private listed = new Set<string>()
+    private readonly everListed = new Set<string>()
+
+    /**
+     * The accounts of a `hello`: an id, or an id and mode, an earlier connection listed and this one does not was removed in between. A part that would
+     * be left with nothing is sent as it was, so that the refusal tells the caller.
+     */
+    private greeted(accounts: unknown): Part[] {
+        const modes = accountModes(accounts)
+        const keys = new Set(accountKeys(modes))
+        const gone = new Set([...this.everListed].filter(key => !keys.has(key)))
+
+        this.listed = new Set(modes.map(([id, mode]) => `${id} ${mode}`))
+        keys.forEach(key => this.everListed.add(key))
+
+        return this.hub
+            .partsOf(this.name)
+            .filter(
+                part =>
+                    (part.sent === true || part.queued === true) &&
+                    !narrow(part, gone),
+            )
+    }
+
+    /**
+     * `access.changed`: what is subscribed again after a reconnect names only the accounts that are left, as the gateway has already
+     * narrowed what it holds. An account that comes back is not restored.
+     */
+    private accessChanged(added: unknown, removed: unknown): void {
+        for (const [id, mode] of accountModes(removed)) {
+            this.listed.delete(`${id} ${mode}`)
+        }
+
+        for (const [id, mode] of accountModes(added)) {
+            this.listed.add(`${id} ${mode}`)
+        }
+
+        accountKeys(accountModes(added)).forEach(key =>
+            this.everListed.add(key),
+        )
+
+        // An id is still listed while any of its modes is.
+        const left = new Set(
+            [...this.listed].flatMap(pair => [pair, pair.split(' ')[0]!]),
+        )
+        const gone = new Set(
+            accountKeys(accountModes(removed)).filter(key => !left.has(key)),
+        )
+
+        for (const part of this.hub.partsOf(this.name)) {
+            if (
+                (part.sent === true || part.queued === true) &&
+                !narrow(part, gone)
+            ) {
+                part.emptied = true
+                this.hub.forget(part)
+            }
+        }
+    }
+
+    /**
+     * Whether an `error` answered a subscribe that `access.changed` overtook: it reached the gateway after the change, so it is
+     * sent again without the removed accounts, or not at all when nothing is left, and is no refusal to report.
+     */
+    private overtaken(message: { id?: string; code: string }): boolean {
+        const part =
+            message.id === undefined
+                ? undefined
+                : this.pendingIds.get(message.id)
+
+        if (
+            part === undefined ||
+            message.code !== 'not_found' ||
+            (part.emptied !== true &&
+                part.sentAccounts === JSON.stringify(part.command['accounts']))
+        ) {
+            return false
+        }
+
+        this.pendingIds.delete(message.id!)
+
+        if (part.emptied !== true && part.withdrawn !== true) {
+            this.queueSubscribe(part)
+        }
+
+        return true
+    }
 
     /** The error that ends the stream when an `error` answered a subscribe and no subscription is left, else undefined. */
     private refusalOf(message: {
@@ -1057,15 +1608,19 @@ class Endpoint {
 
         const channels = part.command['channels'] as StreamChannelName[]
         const symbols = part.command['symbols'] as string[] | undefined
+        // The server's words are interpolated only when they are words: an object there would throw out of the socket handler.
+        const code = typeof message.code === 'string' ? message.code : 'unknown'
+        const text =
+            typeof message.message === 'string' ? message.message : code
 
         return new StreamSubscriptionRefusedError(
             `The ${this.name} stream refused subscription ${part.local} (${channels.join(', ')}${
                 symbols === undefined ? '' : ` of ${symbols.join(', ')}`
-            }): ${message.message ?? message.code} (${message.code}). No other subscription is left, so the stream ended.`,
+            }): ${text} (${code}). No other subscription is left, so the stream ended.`,
             this.name,
             part.local,
             channels,
-            message.code,
+            code,
         )
     }
 
@@ -1129,6 +1684,22 @@ class Endpoint {
             const stop = this.stopFor(outcome)
 
             if (stop !== undefined) {
+                // Before the event: a listener of it may subscribe again.
+                if (stop.error === undefined) {
+                    this.hub.retire(this.name)
+                }
+
+                // Before the event too: an endpoint that ends alone can be subscribed again from its listener.
+                const alone =
+                    stop.cause === 'no-scope' && this.hub.drop(this.name)
+
+                if (stop.error !== undefined && !alone) {
+                    // Every other error is final for the whole stream: the other endpoint ends now, and the events read before stay for
+                    // the reader. Before the event, so that a listener of it cannot subscribe to a stream that is ending.
+                    this.hub.failed(stop.error)
+                    this.hub.halt()
+                }
+
                 this.emit({
                     type: 'stream.closed',
                     endpoint: this.name,
@@ -1137,12 +1708,6 @@ class Endpoint {
                     cause: stop.cause,
                     ...(stop.error === undefined ? {} : { error: stop.error }),
                 })
-
-                if (stop.error !== undefined) {
-                    // Every error is final for the whole stream: the other endpoint ends now, and the events read before stay for the reader.
-                    this.hub.failed(stop.error)
-                    this.hub.halt()
-                }
 
                 return
             }
@@ -1161,6 +1726,12 @@ class Endpoint {
                     ? {}
                     : { error: outcome.error }),
             })
+
+            // A listener may have closed the stream: there was no wait to cancel yet.
+            if (this.hub.isClosing) {
+                return
+            }
+
             await this.sleep(delayMs)
         }
     }
@@ -1192,7 +1763,12 @@ class Endpoint {
                     ),
                 }
             case 4410:
-                return { cause: 'idle' }
+                // Idle: connect again while there is something to watch.
+                return this.hub
+                    .partsOf(this.name)
+                    .some(part => part.refused !== true)
+                    ? undefined
+                    : { cause: 'idle' }
             case 4409:
                 return this.options.reconnectOnReplaced === true
                     ? undefined
@@ -1217,7 +1793,15 @@ class Endpoint {
         let wait: number
 
         if (outcome.goodbyeMs !== undefined) {
-            wait = outcome.goodbyeMs + random() * outcome.goodbyeMs * 1.5
+            // What the server asked, but never less than the back-off of this attempt, and an hour at most: a timer fires at once
+            // for a delay it cannot hold.
+            wait = Math.max(
+                Math.min(
+                    outcome.goodbyeMs + random() * outcome.goodbyeMs * 1.5,
+                    LONGEST_RETRY_AFTER,
+                ),
+                exponential + random() * base,
+            )
         } else if (outcome.retryAfterMs !== undefined) {
             // What the server asked, but never less than the back-off of this attempt: a server that keeps saying 1 s is not hammered.
             wait =
@@ -1255,6 +1839,14 @@ class Endpoint {
 
         try {
             session = await this.hub.session(this.name)
+
+            if (session?.endpoints == null) {
+                throw new ApiError(
+                    'The API answered something other than a streaming session.' +
+                        BODY_LEFT_OUT,
+                    { code: 'unexpected_response' },
+                )
+            }
         } catch (error) {
             const cause = asError(error)
 
@@ -1275,7 +1867,7 @@ class Endpoint {
                 // A client that cannot make its first call (a token provider that fails) is not fixed by asking again; once the
                 // stream has connected, the provider is asked again with the back-off.
                 ...(isRefused(error) ||
-                (error instanceof ConfigurationError && !this.everConnected)
+                (error instanceof ConfigurationError && !this.hub.connected)
                     ? {
                           stop: {
                               cause: 'session-refused' as const,
@@ -1320,8 +1912,12 @@ class Endpoint {
                         ? 'header'
                         : 'subprotocol')) === 'header'
 
+            // `maxPayload` is `ws`'s; the global `WebSocket` ignores the third argument.
+            const limit = { maxPayload: MAX_MESSAGE_SIZE }
+
             socket = header
                 ? new this.transport.create(url, [session.subprotocol], {
+                      ...limit,
                       ...extra,
                       headers: {
                           ...(extra?.['headers'] as
@@ -1333,13 +1929,16 @@ class Endpoint {
                 : new this.transport.create(
                       url,
                       [session.subprotocol, `ticket.${endpoint.ticket}`],
-                      ...(extra === undefined ? [] : [extra]),
+                      { ...limit, ...extra },
                   )
         } catch (error) {
+            // What the constructor says can quote the address and the subprotocols, the ticket among them.
             return {
                 code: 1006,
                 reason: 'could not connect',
-                error: asError(error),
+                error: new Error(
+                    `The WebSocket could not be created: ${asError(error).name}.`,
+                ),
                 stayedUp: false,
             }
         }
@@ -1351,7 +1950,11 @@ class Endpoint {
     private drive(socket: WebSocketLike): Promise<Outcome> {
         const clock = this.hub.time
         const options = this.options
-        const pingMs = options.pingIntervalMs ?? 20_000
+        // A timer fires at once for a delay it cannot hold, `Infinity` included.
+        const pingMs = Math.min(
+            options.pingIntervalMs ?? 20_000,
+            MAX_TIMER_DELAY,
+        )
         const silenceMs = options.silenceTimeoutMs ?? 60_000
         const leadMs = options.renewLeadMs ?? 180_000
         const reconnected = this.everConnected
@@ -1366,6 +1969,7 @@ class Endpoint {
                 | { status: number | undefined; retryAfter: number | undefined }
                 | undefined
             let pingTimer: unknown
+            let silenceTimer: unknown
             let renewTimer: unknown
             let counter = 0
             let failedRenewals = 0
@@ -1384,6 +1988,8 @@ class Endpoint {
                 }
             }
 
+            const commands = new CommandQueue(clock, send)
+
             const end = (outcome: Outcome, closeSocket = true): void => {
                 if (settled) {
                     return
@@ -1391,9 +1997,11 @@ class Endpoint {
 
                 settled = true
                 clock.clearTimeout(pingTimer)
+                clock.clearTimeout(silenceTimer)
                 clock.clearTimeout(renewTimer)
                 socket.removeEventListener('message', onMessage)
                 socket.removeEventListener('close', onClose)
+                commands.stop()
                 this.connection = undefined
                 this.subscribed = false
 
@@ -1410,6 +2018,8 @@ class Endpoint {
                     } catch {
                         // already closed
                     }
+
+                    this.hub.drain(socket)
                 }
 
                 resolve(outcome)
@@ -1420,10 +2030,14 @@ class Endpoint {
                 const at =
                     expiresAt instanceof Date ? expiresAt.getTime() : Number.NaN
                 const left = at - clock.now()
+
+                // An end that is missing, unreadable or past schedules nothing: the server closes the socket when the session
+                // ends, and the reconnect opens the next one.
+                if (!(left > 0)) {
+                    return
+                }
                 // Never sooner than half the life left: a session shorter than the lead, or a clock ahead, must not loop.
-                const wait = Number.isNaN(at)
-                    ? 600_000
-                    : Math.max(left - leadMs, left / 2, MIN_RENEW_WAIT)
+                const wait = Math.max(left - leadMs, left / 2, MIN_RENEW_WAIT)
 
                 renewTimer = clock.setTimeout(() => void renew(), wait)
             }
@@ -1442,7 +2056,13 @@ class Endpoint {
                     }
 
                     if (!settled) {
-                        send({ op: 'reauthorize', id: `r${++counter}`, ticket })
+                        const command = {
+                            op: 'reauthorize',
+                            id: `r${++counter}`,
+                            ticket,
+                        }
+
+                        commands.first(() => command)
                     }
                 } catch (error) {
                     if (!settled && !this.hub.isClosing) {
@@ -1467,33 +2087,85 @@ class Endpoint {
                 }
             }
 
-            const tick = (): void => {
+            const silent = (): boolean => clock.now() - lastSeen >= silenceMs
+
+            const ping = (): void => {
+                if (ready) {
+                    send({ op: 'ping', id: `p${++counter}` })
+                }
+            }
+
+            const keepAlive = (): void => {
+                pingTimer = clock.setTimeout(() => {
+                    if (!settled) {
+                        ping()
+                        keepAlive()
+                    }
+                }, pingMs)
+            }
+
+            // Silence has a timer of its own, so that no ping interval delays or turns off the detection of a dead connection.
+            const watchSilence = (milliseconds: number): void => {
+                const wait = Math.min(milliseconds, MAX_TIMER_DELAY)
+                const due = clock.now() + wait
+
+                silenceTimer = clock.setTimeout(() => judge(due), wait)
+            }
+
+            const judge = (due: number): void => {
                 if (settled) {
                     return
                 }
 
-                if (clock.now() - lastSeen >= silenceMs) {
-                    end({
-                        code: 1006,
-                        reason: 'silent',
-                        stayedUp: stayedUp(),
-                        reachedHello: ready,
-                    })
+                if (!silent()) {
+                    watchSilence(lastSeen + silenceMs - clock.now())
 
                     return
                 }
 
-                if (ready) {
-                    send({ op: 'ping', id: `p${++counter}` })
-                }
+                // A synchronous listener or loop body keeps the socket from being read, and a timer runs first: what arrived is
+                // read in one more turn of the event loop. A timer this late says the process was busy, so nothing may have been
+                // pinged meanwhile: the server gets one more ping, and time to answer it, before the connection counts as dead.
+                const grace = Math.min(pingMs, silenceMs)
+                const busy = clock.now() - due > Math.min(1000, grace / 2)
 
-                pingTimer = clock.setTimeout(tick, pingMs)
+                silenceTimer = clock.setTimeout(() => {
+                    if (settled) {
+                        return
+                    }
+
+                    if (!silent()) {
+                        watchSilence(lastSeen + silenceMs - clock.now())
+                    } else if (busy) {
+                        ping()
+                        watchSilence(grace)
+                    } else {
+                        end({
+                            code: 1006,
+                            reason: 'silent',
+                            stayedUp: stayedUp(),
+                            reachedHello: ready,
+                        })
+                    }
+                }, 0)
             }
 
             const onMessage = (event: { data: unknown }): void => {
                 lastSeen = clock.now()
 
                 if (typeof event.data !== 'string') {
+                    return
+                }
+
+                // UTF-16 units, never more than the bytes of the message.
+                if (event.data.length > MAX_MESSAGE_SIZE) {
+                    end({
+                        code: 1009,
+                        reason: 'message too large',
+                        stayedUp: stayedUp(),
+                        reachedHello: ready,
+                    })
+
                     return
                 }
 
@@ -1548,7 +2220,16 @@ class Endpoint {
                     ready = true
                     openedAt = clock.now()
                     this.everConnected = true
+                    this.hub.connected = true
+                    // Before the event: a listener of it may subscribe.
+                    const last = this.greeted(message.accounts)
                     this.hub.emit({ ...message, endpoint: this.name })
+
+                    // A listener may have closed the stream: nothing more is said, sent or scheduled then.
+                    if (settled) {
+                        return
+                    }
+
                     this.hub.emit({
                         type: 'stream.connected',
                         endpoint: this.name,
@@ -1556,8 +2237,16 @@ class Endpoint {
                         reconnected,
                     })
 
+                    if (settled) {
+                        return
+                    }
+
                     for (const part of this.hub.partsOf(this.name)) {
-                        send(this.subscribeCommand(part))
+                        this.queueSubscribe(part)
+
+                        if (last.includes(part)) {
+                            this.hub.forget(part)
+                        }
                     }
 
                     this.subscribed = true
@@ -1581,12 +2270,20 @@ class Endpoint {
                             : this.pendingIds.get(message.id)
 
                     if (part !== undefined) {
+                        this.pendingIds.delete(message.id!)
                         part.serverId = message.subscriptionId
 
                         if (part.withdrawn === true) {
                             this.unsubscribeNow(part)
                         }
                     }
+                } else if (message.type === 'access.changed') {
+                    this.accessChanged(message['added'], message['removed'])
+                } else if (
+                    message.type === 'error' &&
+                    this.overtaken(message)
+                ) {
+                    return
                 }
 
                 this.hub.emit({ ...message, endpoint: this.name })
@@ -1641,16 +2338,12 @@ class Endpoint {
             socket.addEventListener('close', onClose)
             socket.on?.('unexpected-response', (request, response) => {
                 const header = response.headers['retry-after']
-                const seconds = Number(
-                    Array.isArray(header) ? header[0] : header,
-                )
 
                 handshake = {
                     status: response.statusCode,
-                    retryAfter:
-                        Number.isFinite(seconds) && seconds >= 0
-                            ? seconds
-                            : undefined,
+                    retryAfter: retryAfterSeconds(
+                        (Array.isArray(header) ? header[0] : header) ?? null,
+                    ),
                 }
                 response.resume?.()
                 request.destroy?.()
@@ -1661,10 +2354,17 @@ class Endpoint {
             })
 
             this.connection = {
-                send,
-                end: outcome => end(outcome),
+                commands,
+                // Asked from outside (a slow reader, a close): whether it stayed up is the connection's to say.
+                end: outcome =>
+                    end({
+                        ...outcome,
+                        stayedUp: stayedUp(),
+                        reachedHello: ready,
+                    }),
             }
-            pingTimer = clock.setTimeout(tick, pingMs)
+            keepAlive()
+            watchSilence(silenceMs)
         })
     }
 }
@@ -1687,7 +2387,7 @@ export function parseGatewayUrl(value: string): {
         url = new URL(value)
     } catch {
         throw new ConfigurationError(
-            `gatewayUrl must be a URL such as wss://relay.internal:8443, got "${value}".`,
+            'gatewayUrl must be a URL such as wss://relay.internal:8443.',
         )
     }
 
@@ -1720,6 +2420,7 @@ export function parseGatewayUrl(value: string): {
 export function createStream(
     openSession: (signal: AbortSignal) => Promise<StreamingSession>,
     options?: StreamOptions,
+    gatewayUrl?: string,
 ): Stream {
-    return new Stream(openSession, options)
+    return new Stream(openSession, options, gatewayUrl)
 }
